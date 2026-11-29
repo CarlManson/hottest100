@@ -5,6 +5,7 @@ import { getWinnerPickers, joinNames } from './winnerPick';
 import { brand } from '../config/brand';
 import { isMobileDevice } from '../hooks/useIsMobile';
 import { useMyMate } from '../hooks/useMyMate';
+import { pushActive, pushSupported, subscribePush, unsubscribePush } from './push';
 
 const STORAGE_KEY = 'song_alerts_enabled';
 // Larger jumps are initial loads or bulk edits, not live reveals
@@ -111,8 +112,9 @@ export function useResultNotifications(
   const member = familyMembers.find(m => m.id === memberId);
 
   const notify = useCallback((title: string, options: NotificationOptions) => {
-    // Alerts are a phone thing; a desktop that turned them on before stays quiet
-    if (!enabled || !document.hidden || !isMobileDevice()) return;
+    // Alerts are a phone thing; a desktop that turned them on before stays quiet.
+    // With push on, the server sends these (even with the app closed), so don't double up.
+    if (!enabled || !document.hidden || !isMobileDevice() || pushActive()) return;
     void showNotification(title, options);
   }, [enabled]);
 
@@ -187,11 +189,22 @@ export function useResultNotifications(
     });
   }, [countdownResults, hottest200Results, songs, familyMembers, member, notify, notifyStart, ready]);
 
+  // Push (alerts with the app closed): subscribe while alerts are on, and keep the mate up to date
+  const [pushOn, setPushOn] = useState(() => pushActive());
+  useEffect(() => {
+    if (!enabled || !pushSupported() || !isMobileDevice()) return;
+    let cancelled = false;
+    subscribePush(memberId).then((ok) => { if (!cancelled) setPushOn(ok); });
+    return () => { cancelled = true; };
+  }, [enabled, memberId]);
+
   const toggle = useCallback(async () => {
     if (!supported) return;
     if (enabled) {
       setEnabled(false);
       writeStored(STORAGE_KEY, 'false');
+      setPushOn(false);
+      void unsubscribePush();
       return;
     }
     const permission = Notification.permission === 'granted'
@@ -205,5 +218,5 @@ export function useResultNotifications(
     }
   }, [supported, enabled]);
 
-  return { supported, enabled, blocked, toggle, member, setMemberId };
+  return { supported, enabled, blocked, toggle, member, setMemberId, pushOn };
 }

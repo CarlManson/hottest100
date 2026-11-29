@@ -4,6 +4,7 @@ import type { AppState, Song, FamilyMember, CountdownResult, MemberProfile, Arch
 import { supabase } from '../lib/supabase';
 import { generateMusicTasteProfileAPI } from '../utils/profileGenerator';
 import { getRandomQuip } from '../data/songQuips';
+import { requestPushSend } from '../utils/push';
 
 interface AppContextType extends AppState {
   loading: boolean;
@@ -531,6 +532,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       console.error('Error adding countdown result:', error);
       throw error;
     }
+    // Alerts for phones with the app closed (the server works out what's new)
+    requestPushSend();
   };
 
   const updateCountdownResults = async (results: Omit<CountdownResult, 'id'>[]) => {
@@ -578,6 +581,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // Manually load the updated results (since we blocked real-time updates during the operation)
       await loadCountdownResults();
     }
+    // Alerts for phones with the app closed (the server works out what's new)
+    requestPushSend();
   };
 
   const addHottest200Result = async (result: Omit<CountdownResult, 'id'>) => {
@@ -598,6 +603,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       console.error('Error adding hottest200 result:', error);
       throw error;
     }
+    // Alerts for phones with the app closed (the server works out what's new)
+    requestPushSend();
   };
 
   const updateHottest200Results = async (results: Omit<CountdownResult, 'id'>[]) => {
@@ -645,6 +652,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // Manually load the updated results (since we blocked real-time updates during the operation)
       await loadCountdownResults();
     }
+    // Alerts for phones with the app closed (the server works out what's new)
+    requestPushSend();
   };
 
   const clearAllData = async () => {

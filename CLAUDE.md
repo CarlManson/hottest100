@@ -70,6 +70,7 @@ Single-page app with tab navigation:
 - `CountdownEntry.tsx` - Enter actual countdown results (separate tabs for 100 vs 200)
 - `Leaderboard.tsx` - Final rankings with scoring breakdown
 - `Archive.tsx` - View historical years (only visible when archives exist)
+- Every screen except Home is lazy-loaded (`lazyScreen` in `src/utils/lazyScreen.ts`); archives load only their years up front, and `loadArchiveData(id)` fetches a year when the Archive page opens
 
 ### Scoring System
 Implemented in `src/utils/scoring.ts`:
@@ -125,7 +126,7 @@ Example hierarchy:
 </div>
 ```
 
-See `PublicHome.tsx` for complete class reference. Custom SCSS can target these classes in `src/styles/` directory.
+See `PublicHome.tsx` for complete class reference. Custom SCSS can target these classes in `src/styles/` directory. Vite compiles `src/styles/index.scss` directly (no checked-in CSS).
 
 ## Key Implementation Details
 
@@ -285,12 +286,19 @@ Dynamic, humorous commentary displayed on the home page during the countdown.
 - Hottest 200 (positions 200→102): No quips shown
 - Position 101 only: Shows grand finale quip when revealed (overall winner across both countdowns)
 
+### "You", pickers and sharing on Home
+- `useMyMate()` (`src/hooks/useMyMate.ts`) is the mate using this device, shared with the alerts sheet's "Which mate are you?" (localStorage only). Home shows `MyStanding` ("You're 3rd · 140 pts", or a picker until chosen), highlights your leaderboard row and your picks
+- `HomeLeaderboard.tsx` is the single Home leaderboard (rank arrows from `rankMovesSinceLastSong` in `src/utils/ranks.ts`, worked out from results so every device agrees). `PickerChips` + `pickersBySong` show who picked each song in Latest Entries; `CurrentSongCard` takes `pickedBy`
+- On phones the podium is hidden (the leaderboard shows the top 3) until the final Winners podium
+- `ShareTop10Button` draws a mate's top 10 as a PNG (`src/utils/shareCard.ts`, loaded on first tap) and opens the share sheet, or downloads it
+
 ### Installable App (PWA)
 - Manifest and icons: `public/manifest.webmanifest` + `public/icons/`; iPhone meta tags in `index.html`
 - `src/utils/installPrompt.ts` is the single `beforeinstallprompt` handler (`installPromptStore`, `promptInstall`, `isInstalledApp`, `isIos`, `isAndroid`). Chrome on Android may hold back its install offer until the site has had some use, so until then the bar shows browser-menu steps instead of an Install button. `InstallBar.tsx` (Home bar + footer link) and TV mode's Install button both use it
 - Service worker: `pwa/service-worker.js`, written to `/sw.js` by the `serviceWorker` plugin in `vite.config.ts` with a per-build version and the main entry's shell to precache. Network-first for the page, cache-first for hashed `/assets/`, never touches other origins (Supabase, album art, stream), `/tv/` or `/cast-receiver.html`. Registered in production builds only (`src/pwa/registerServiceWorker.ts`)
 - Song alerts are phones and tablets only (`useIsMobile`, `src/hooks/useIsMobile.ts`; desktops never fire them). A bell in the header (crossed out when off, next to the menu button) opens `AlertsPanel.tsx`, a bottom sheet with the on/off switch, "Which mate are you?" (saved on the device, for pick alerts) and a note that alerts are for this device only
 - Song alerts use `registration.showNotification` when a service worker exists (required on Android Chrome and iOS home-screen apps)
+- Web push (alerts with the app closed): turning alerts on also subscribes the phone (`src/utils/push.ts`, saved through the `save_push_subscription` RPC from `supabase-add-push.sql`). After each countdown write, AppContext calls `requestPushSend()`, which invokes the `send-push` edge function (Admin/Host only). It plans alerts with `supabase/functions/_shared/pushPlan.ts` (same rules as `useResultNotifications.ts`, change both together), dedupes through `push_log`, and the service worker's `push` handler shows them unless the app is on screen. While push is active the in-app alerts stand down. Public VAPID key: `brand.pushPublicKey`; private key: Supabase secret `VAPID_PRIVATE_KEY`
 
 ### App Icon Upload
 - Settings → Style (`AppIconSetting.tsx`) uploads an icon; `src/hooks/useAppIcon.ts` resizes it to a 256px square PNG on the menu bar colour and stores it as a data URL in `app_settings` (`app_icon`), cached in localStorage
