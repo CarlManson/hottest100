@@ -277,7 +277,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
       </div>
 
       <div className="main-content max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-        {(totalResults > 0 || hasPredictions) && (
+        {totalResults > 0 && (
           <MyStanding
             members={visibleMembers}
             allMembers={familyMembers}
@@ -484,6 +484,16 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                       </div>
                     </div>
                   </div>
+                )}
+
+                {/* Before results the welcome overlaps the hero, so "you" sits below it */}
+                {hasPredictions && (
+                  <MyStanding
+                    members={visibleMembers}
+                    allMembers={familyMembers}
+                    countdownResults={countdownResults}
+                    hottest200Results={hottest200Results}
+                  />
                 )}
 
                 {hasPredictions && (

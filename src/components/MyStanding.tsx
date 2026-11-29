@@ -61,10 +61,9 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
   return (
     <div className="my-standing">
       {started ? (
-        <button type="button" className="my-standing-summary" onClick={jumpToRow}>
-          <span className="my-standing-name">{me.member.name}</span>
+        <button type="button" className="my-standing-summary" onClick={jumpToRow} title={`${me.member.name}: show my row`}>
           {me.score === 0 ? (
-            <span>No points yet</span>
+            <span><strong>{me.member.name}</strong>, no points yet</span>
           ) : (
             <span>
               You're <strong>{tied ? `equal ${ordinal(rank)}` : ordinal(rank)}</strong> · {me.score} pts
