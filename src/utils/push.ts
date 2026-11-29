@@ -10,7 +10,7 @@ import { brand } from '../config/brand';
 const PUSH_FLAG = 'song_alerts_push';
 
 export const pushSupported = () =>
-  !!brand.pushPublicKey &&
+  brand.push &&
   typeof navigator !== 'undefined' &&
   'serviceWorker' in navigator &&
   typeof window !== 'undefined' &&
@@ -39,6 +39,22 @@ const keyBytes = (base64url: string) => {
   return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 };
 
+// The server makes and keeps the key pair; phones only ever see the public half
+let publicKeyPromise: Promise<string> | null = null;
+const fetchPublicKey = () => {
+  publicKeyPromise ??= supabase.functions
+    .invoke('send-push', { body: { action: 'public-key' } })
+    .then(({ data, error }) => {
+      if (error || !data?.publicKey) throw error ?? new Error('No public key');
+      return data.publicKey as string;
+    })
+    .catch((error) => {
+      publicKeyPromise = null;
+      throw error;
+    });
+  return publicKeyPromise;
+};
+
 const callRpc = (fn: string, args: Record<string, unknown>) =>
   (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: unknown }>)(fn, args);
 
@@ -51,7 +67,7 @@ export async function subscribePush(memberId: string | null): Promise<boolean> {
       (await registration.pushManager.getSubscription()) ??
       (await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: keyBytes(brand.pushPublicKey!),
+        applicationServerKey: keyBytes(await fetchPublicKey()),
       }));
     const json = subscription.toJSON();
     const { error } = await callRpc('save_push_subscription', {
@@ -89,6 +105,6 @@ export async function unsubscribePush(): Promise<void> {
  * countdown; the server works out what's new and sends each alert once.
  */
 export function requestPushSend(): void {
-  if (!brand.pushPublicKey) return;
+  if (!brand.push) return;
   void supabase.functions.invoke('send-push', { body: {} }).catch(() => undefined);
 }

@@ -44,11 +44,9 @@ export const brand = {
   // pointing at /cast-receiver.html). Not a secret. Leave null to hide the button.
   castAppId: (import.meta.env.VITE_CAST_APP_ID as string | undefined) || ('535FEFDA' as string | null),
 
-  // Public VAPID key for song alerts when the app is closed (web push). Not a secret: its private half
-  // is the VAPID_PRIVATE_KEY Supabase secret used by the send-push function. Set to null to turn push off
-  // (alerts then only arrive while the app is open in the background).
-  pushPublicKey: (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined)
-    || ('BEqRPFBUyH1jvQy1njR8YBUzg1bUbsfAShFRLReUvWJkTPKwwi7QWHDKiWs2UOLRoJToUTkK3D76xb-NIgjfZIM' as string | null),
+  // Song alerts when the app is closed (web push, via the send-push function). Set to false to turn
+  // push off; alerts then only arrive while the app is open in the background.
+  push: (import.meta.env.VITE_PUSH as string | undefined) !== 'off',
 };
 
 export const COUNTDOWN_YEAR = brand.countdownYear;
