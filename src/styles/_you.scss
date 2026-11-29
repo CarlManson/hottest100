@@ -144,3 +144,24 @@
 @media (prefers-reduced-motion: reduce) {
   .latest-entry-item.picked-arrival { animation: none; }
 }
+
+// --- Share a top 10 as a picture ---------------------------------------------
+.share-top10-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  flex-shrink: 0;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(90deg, var(--brand-primary), var(--brand-secondary));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+
+  &:disabled { opacity: 0.6; }
+}
+
+.my-standing-share {
+  margin-left: auto;
+}

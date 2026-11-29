@@ -2,6 +2,7 @@ import React from 'react';
 import type { MemberProfile } from '../types';
 import { useApp } from '../context/AppContext';
 import { LazyImage } from './LazyImage';
+import { ShareTop10Button } from './ShareTop10Button';
 
 interface ProfileModalProps {
   profile: MemberProfile;
@@ -47,7 +48,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ profile, onClose }) 
 
           return (
             <div className="profile-picks">
-              <h4 className="profile-picks-title text-base sm:text-lg font-bold mb-3 text-gray-800">Their Picks</h4>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                  <h4 className="profile-picks-title text-base sm:text-lg font-bold text-gray-800">Their Picks</h4>
+                  <ShareTop10Button member={member} />
+                </div>
               <div className="profile-picks-grid grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-2">
                 {member.votes.map((vote) => {
                   const song = songs.find((s) => s.id === vote.songId);

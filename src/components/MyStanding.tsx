@@ -3,6 +3,7 @@ import type { CountdownResult, FamilyMember } from '../types';
 import { useMyMate } from '../hooks/useMyMate';
 import { ordinal, rankMap, rankMovesSinceLastSong } from '../utils/ranks';
 import { getLeaderboard } from '../utils/scoring';
+import { ShareTop10Button } from './ShareTop10Button';
 
 interface MyStandingProps {
   /** Mates on the board being shown (a party's, or everyone) */
@@ -81,6 +82,7 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
           <span>{me.member.votes.length}/10 picks in</span>
         </span>
       )}
+      <ShareTop10Button member={me.member} className="my-standing-share">Share</ShareTop10Button>
       <button type="button" className="my-standing-change" onClick={() => setMyMateId(null)} aria-label="Not you? Change mate">
         Not you?
       </button>
