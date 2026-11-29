@@ -5,7 +5,7 @@
 
     background-color: $menu-bg;
 
-    .desktop-menu, .mobile-menu {
+    .site-menu {
         .menu-link {
             color: $menu-link-color;
             background-color: $menu-link-bg;
@@ -30,7 +30,7 @@
     }
 
     // TV Mode: shaped like the active tab, but white
-    .desktop-menu, .mobile-menu {
+    .site-menu {
         .menu-link.nav-tv-link {
             color: $menu-bg;
             background-color: $white;
@@ -43,24 +43,47 @@
         }
     }
 
-    .desktop-menu {
-        gap: 0;
-
-        .menu-link {
-            &.active, &.nav-tv-link {
-                border-radius: $menu-border-radius;
-                margin-top: $menu-border-radius * -1;
-                margin-bottom: $menu-border-radius * -1;
-            }
-        }
-    }
-
-    .mobile-menu {
-        @media (width < 48rem) { display: flex; }
-        
+    // One menu, two layouts. Mobile: a column that opens from the header button.
+    .site-menu {
+        display: none;
         flex-direction: column;
         overflow: hidden;
-
         margin: 0 calc(var(--spacing) * -4) 1px;
+
+        &.is-open { display: flex; }
+
+        // Archive, TV Mode, Settings and Log out join the column on mobile
+        .nav-right { display: contents; }
+    }
+
+    // Desktop: a bar for signed-in users (visitors have no desktop menu).
+    // Below 64rem the full bar doesn't fit, so tablets keep the dropdown.
+    @media (width >= 64rem) {
+        .site-menu {
+            flex-direction: row;
+            gap: 0;
+            margin: 0;
+            overflow: visible;
+
+            &, &.is-open { display: flex; }
+            &.is-visitor { display: none; }
+
+            .menu-link {
+                white-space: nowrap;
+
+                &.active, &.nav-tv-link {
+                    border-radius: $menu-border-radius;
+                    margin-top: $menu-border-radius * -1;
+                    margin-bottom: $menu-border-radius * -1;
+                }
+            }
+
+            .nav-right {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                margin-left: auto;
+            }
+        }
     }
 }

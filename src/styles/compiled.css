@@ -72,7 +72,7 @@ body {
 #main-menu {
   background-color: var(--brand-surface);
 }
-#main-menu .desktop-menu .menu-link, #main-menu .mobile-menu .menu-link {
+#main-menu .site-menu .menu-link {
   color: #ffffff;
   background-color: transparent;
   padding: 0.5rem 1rem;
@@ -83,40 +83,62 @@ body {
   cursor: pointer;
   transition: background-color 0.3s, color 0.3s;
 }
-#main-menu .desktop-menu .menu-link:hover, #main-menu .mobile-menu .menu-link:hover {
+#main-menu .site-menu .menu-link:hover {
   color: #ffffff;
   background-color: color-mix(in srgb, var(--brand-surface) 80%, #111827);
 }
-#main-menu .desktop-menu .menu-link.active, #main-menu .mobile-menu .menu-link.active {
+#main-menu .site-menu .menu-link.active {
   color: #ffffff;
   background-color: var(--brand-primary);
 }
-#main-menu .desktop-menu .menu-link.nav-tv-link, #main-menu .mobile-menu .menu-link.nav-tv-link {
+#main-menu .site-menu .menu-link.nav-tv-link {
   color: var(--brand-surface);
   background-color: #ffffff;
   font-weight: 600;
 }
-#main-menu .desktop-menu .menu-link.nav-tv-link:hover, #main-menu .mobile-menu .menu-link.nav-tv-link:hover {
+#main-menu .site-menu .menu-link.nav-tv-link:hover {
   color: var(--brand-surface);
   background-color: color-mix(in srgb, #ffffff 85%, var(--brand-surface));
 }
-#main-menu .desktop-menu {
-  gap: 0;
-}
-#main-menu .desktop-menu .menu-link.active, #main-menu .desktop-menu .menu-link.nav-tv-link {
-  border-radius: 0.375rem;
-  margin-top: -0.375rem;
-  margin-bottom: -0.375rem;
-}
-@media (width < 48rem) {
-  #main-menu .mobile-menu {
-    display: flex;
-  }
-}
-#main-menu .mobile-menu {
+#main-menu .site-menu {
+  display: none;
   flex-direction: column;
   overflow: hidden;
   margin: 0 calc(var(--spacing) * -4) 1px;
+}
+#main-menu .site-menu.is-open {
+  display: flex;
+}
+#main-menu .site-menu .nav-right {
+  display: contents;
+}
+@media (width >= 64rem) {
+  #main-menu .site-menu {
+    flex-direction: row;
+    gap: 0;
+    margin: 0;
+    overflow: visible;
+  }
+  #main-menu .site-menu, #main-menu .site-menu.is-open {
+    display: flex;
+  }
+  #main-menu .site-menu.is-visitor {
+    display: none;
+  }
+  #main-menu .site-menu .menu-link {
+    white-space: nowrap;
+  }
+  #main-menu .site-menu .menu-link.active, #main-menu .site-menu .menu-link.nav-tv-link {
+    border-radius: 0.375rem;
+    margin-top: -0.375rem;
+    margin-bottom: -0.375rem;
+  }
+  #main-menu .site-menu .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
 }
 
 .header-with-banner {
@@ -1117,5 +1139,3 @@ main {
     display: none;
   }
 }
-
-/*# sourceMappingURL=compiled.css.map */
