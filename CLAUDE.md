@@ -161,6 +161,10 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 4. Reorder via up/down arrows (affects Vote.rank)
 5. Save updates member.votes via `updateFamilyMember()`
 
+### Song List Countdown
+- `SongsReleaseCountdown.tsx` shows signed-in Admin/Host a text line, "Songs added in 1d 4h 12m", under the Home countdown timer and at the top of Mates & Picks. It hides once songs exist or the time passes.
+- The time is `SONGS_RELEASE_AT` in `src/utils/songsRelease.ts` (1 Dec 2026, 8:00 AM AWST). Update it each season.
+
 ### Countdown Entry
 Two separate lists (Hottest 100 vs 200) stored in same table, differentiated by `type` column. Position number determines which list automatically.
 

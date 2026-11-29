@@ -19,6 +19,7 @@ import { useScoreBumps } from '../hooks/useScoreBumps';
 import { useGroupView } from '../hooks/useGroupView';
 import { GroupMenu } from './GroupMenu';
 import { Icon } from './icons/Icon';
+import { SongsReleaseCountdown } from './SongsReleaseCountdown';
 
 interface PublicHomeProps {
   /** Show the hero TV Mode button. Logged-in users get it in the navbar instead. */
@@ -266,6 +267,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                         <div className="small-text">Seconds</div>
                       </div>
                     </div>
+                    <SongsReleaseCountdown className="mt-4 text-white/90 text-center" />
                     {onLoginClick && (
                       <div className="countdown-login">
                         <p className="countdown-login-text">Log in to add mates and your votes</p>
