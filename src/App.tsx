@@ -127,6 +127,29 @@ function AppContent() {
     setMobileMenuOpen(false); // Close mobile menu after tab selection
   };
 
+  // The single source for the menu on every screen size. Visitors see only the public items;
+  // `right` items sit on the right of the desktop bar.
+  type MenuItem = { tab: Tab; label: React.ReactNode; show: boolean; right?: boolean; className?: string };
+  const menuItems: MenuItem[] = [
+    { tab: 'home', label: 'Home', show: true },
+    { tab: 'voting', label: 'Mates & Picks', show: isAuthenticated },
+    { tab: 'countdown', label: 'Countdown', show: isAuthenticated && showCountdownTab },
+    { tab: 'leaderboard', label: 'Leaderboard', show: isAuthenticated && showLeaderboardTab },
+    { tab: 'archive', label: 'Archive', show: isAuthenticated && hasArchives, right: true },
+    { tab: 'tv', label: <><Icon name="tv" /> TV Mode</>, show: true, right: true, className: 'nav-tv-link' },
+    { tab: 'settings', label: 'Settings', show: isAuthenticated, right: true },
+  ];
+
+  const renderMenuItem = (item: MenuItem) => item.show && (
+    <button
+      key={item.tab}
+      onClick={() => handleTabClick(item.tab)}
+      className={`menu-link ${item.className ?? ''} ${activeTab === item.tab && item.tab !== 'tv' ? 'active' : ''}`}
+    >
+      {item.label}
+    </button>
+  );
+
   return (
       <div className="min-h-screen bg-gradient-to-br from-primary-50 via-red-50 to-purple-50">
         {/* Hide header for TV mode */}
@@ -144,13 +167,13 @@ function AppContent() {
               onClick={() => handleTabClick('home')}
             />
             {/* Banner right - hidden on mobile, shown on desktop */}
-            {brand.images.mascot && <img className="banner-right hidden md:block pointer-events-none" src={brand.images.mascot} alt="" />}
+            {brand.images.mascot && <img className="banner-right hidden lg:block pointer-events-none" src={brand.images.mascot} alt="" />}
             {/* Mobile buttons: song alerts and the menu, vertically centred */}
             <div className="header-buttons absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
               {showAlerts && <AlertsBellButton notifications={notifications} onClick={() => { setMobileMenuOpen(false); setAlertsOpen(true); }} />}
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="md:hidden p-2 rounded-lg bg-white/20 hover:bg-white/30 transition"
+                className="lg:hidden p-2 rounded-lg bg-white/20 hover:bg-white/30 transition"
                 aria-label="Toggle menu"
               >
                 <svg
@@ -178,67 +201,13 @@ function AppContent() {
         {activeTab !== 'tv' && (isAuthenticated || mobileMenuOpen) && (
           <nav id="main-menu" className="sticky top-0 z-10">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
-              {/* Mobile current tab label - hidden since menu is now in header */}
-              {/* <div className="md:hidden py-3 text-center">
-                <span className="font-bold text-gray-800">
-                  {activeTab === 'voting' && 'Family Votes'}
-                  {activeTab === 'countdown' && 'Countdown'}
-                  {activeTab === 'leaderboard' && 'Leaderboard'}
-                </span>
-              </div> */}
-
-              {/* Mobile Dropdown Menu */}
-              {mobileMenuOpen && (
-                <div className="mobile-menu md:hidden">
-                  <button
-                    onClick={() => handleTabClick('home')}
-                    className={`menu-link ${activeTab === 'home' ? 'active' : ''}`}
-                  >
-                    Home
-                  </button>
-                  {isAuthenticated && (
-                    <>
-                      <button
-                        onClick={() => handleTabClick('voting')}
-                        className={`menu-link ${activeTab === 'voting' ? 'active' : ''}`}
-                      >
-                        Votes
-                      </button>
-                      <button
-                        onClick={() => handleTabClick('countdown')}
-                        hidden={!showCountdownTab}
-                        className={`menu-link ${activeTab === 'countdown' ? 'active' : ''}`}
-                      >
-                        Countdown
-                      </button>
-                      <button
-                        onClick={() => handleTabClick('leaderboard')}
-                        hidden={!showLeaderboardTab}
-                        className={`menu-link ${activeTab === 'leaderboard' ? 'active' : ''}`}
-                      >
-                        Leaderboard
-                      </button>
-                      {hasArchives && (
-                        <button
-                          onClick={() => handleTabClick('archive')}
-                          className={`menu-link ${activeTab === 'archive' ? 'active' : ''}`}
-                        >
-                          Archive
-                        </button>
-                      )}
-                    </>
-                  )}
-                  <a href="#tv" className="menu-link nav-tv-link text-center" onClick={() => setMobileMenuOpen(false)}>
-                    <Icon name="tv" /> TV Mode
-                  </a>
-                  {isAuthenticated && (
-                    <button
-                      onClick={() => handleTabClick('settings')}
-                      className={`menu-link ${activeTab === 'settings' ? 'active' : ''}`}
-                    >
-                      Settings
-                    </button>
-                  )}
+              {/* One menu for every screen size: a dropdown column on mobile, a bar on desktop.
+                  Desktop visitors have no menu (the footer and hero keep a Log in link). */}
+              <div className={`site-menu ${mobileMenuOpen ? 'is-open' : ''} ${isAuthenticated ? '' : 'is-visitor'}`}>
+                {menuItems.filter(item => !item.right).map(renderMenuItem)}
+                {/* Pinned to the far right on desktop; part of the column on mobile */}
+                <div className="nav-right">
+                  {menuItems.filter(item => item.right).map(renderMenuItem)}
                   {isAuthenticated ? (
                     <button onClick={() => { setMobileMenuOpen(false); handleLogout(); }} className="menu-link menu-auth">
                       Log out{role ? ` (${ROLE_LABELS[role]})` : ''}
@@ -249,83 +218,7 @@ function AppContent() {
                     </button>
                   )}
                 </div>
-              )}
-
-              {/* Desktop Menu */}
-              {isAuthenticated && (
-              <div className="desktop-menu hidden md:flex gap-2">
-                <button
-                  onClick={() => handleTabClick('home')}
-                  className={`menu-link ${
-                    activeTab === 'home'
-                      ? 'active'
-                      : ''
-                  }`}
-                >
-                  Home
-                </button>
-                
-                <button
-                  onClick={() => handleTabClick('voting')}
-                  className={`menu-link whitespace-nowrap ${
-                    activeTab === 'voting'
-                      ? 'active'
-                      : ''
-                  }`}
-                >
-                  Mates &amp; Picks
-                </button>
-                <button
-                  onClick={() => handleTabClick('countdown')}
-                  hidden={!showCountdownTab}
-                                    className={`menu-link ${
-                    activeTab === 'countdown'
-                      ? 'active'
-                      : ''
-                  }`}
-                >
-                  Countdown
-                </button>
-                <button
-                  onClick={() => handleTabClick('leaderboard')}
-                  hidden={!showLeaderboardTab}
-                                    className={`menu-link ${
-                    activeTab === 'leaderboard'
-                      ? 'active'
-                      : ''
-                  }`}
-                >
-                  Leaderboard
-                </button>
-                {/* Archive + TV Mode - pinned to the far right */}
-                <div className="nav-right ml-auto flex items-center gap-2">
-                  {hasArchives && (
-                    <button
-                      onClick={() => handleTabClick('archive')}
-                      className={`menu-link ${
-                        activeTab === 'archive'
-                          ? 'active'
-                          : ''
-                      }`}
-                    >
-                      Archive
-                    </button>
-                  )}
-                  <a href="#tv" className="menu-link nav-tv-link whitespace-nowrap">
-                    <Icon name="tv" /> TV Mode
-                  </a>
-                  <button
-                    onClick={() => handleTabClick('settings')}
-                    className={`menu-link ${activeTab === 'settings' ? 'active' : ''}`}
-                  >
-                    Settings
-                  </button>
-                  <button onClick={handleLogout} className="menu-link menu-auth whitespace-nowrap">
-                    Log out
-                  </button>
-                </div>
               </div>
-              )}
             </div>
           </nav>
         )}
@@ -445,7 +338,7 @@ function AppContent() {
               {isAuthenticated ? (
                 role && <p className="footer-role text-white/80">Logged in as {ROLE_LABELS[role]}</p>
               ) : (
-                <div className="hidden md:block">
+                <div className="hidden lg:block">
                   <button
                     onClick={() => setShowLoginModal(true)}
                     className="text-white/90 hover:text-white underline font-medium"
