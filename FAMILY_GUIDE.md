@@ -53,7 +53,7 @@ Sabrina Carpenter, Espresso
 
 1. Go to "Family Votes" tab
 2. Type a name in the input field
-3. Click "Add Member" or press Enter
+3. Tap "Add mate" or press Enter
 4. Repeat for each person playing
 
 ### 3. Casting Votes

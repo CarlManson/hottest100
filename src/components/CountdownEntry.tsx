@@ -207,6 +207,29 @@ export const CountdownEntry: React.FC = () => {
         </div>
       )}
 
+      {/* Phones: the last add or remove, with Undo, stays in reach at the bottom of the screen */}
+      {lastAction && (() => {
+        const song = songs.find(s => s.id === lastAction.result.songId);
+        return (
+          <div className="countdown-undo-toast lg:hidden fixed bottom-4 inset-x-4 z-40 flex items-center gap-3 rounded-xl bg-gray-900 text-white shadow-2xl px-4 py-3" role="status">
+            <span className="flex-1 min-w-0 truncate text-sm">
+              {lastAction.type === 'add' ? 'Added' : 'Removed'} #{lastAction.result.position}: <strong>{song?.title ?? 'song'}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={isUpdating}
+              className="flex-shrink-0 rounded-lg bg-yellow-500 px-4 py-2 text-sm font-bold text-gray-900 disabled:opacity-50"
+            >
+              <Icon name="undo" /> Undo
+            </button>
+            <button type="button" onClick={() => setLastAction(null)} className="flex-shrink-0 w-8 h-8 text-white/70" aria-label="Dismiss">
+              <Icon name="close" />
+            </button>
+          </div>
+        );
+      })()}
+
       <h2 className="text-xl sm:text-3xl font-bold mb-4 sm:mb-6 hidden sm:block">Countdown Results</h2>
 
       <div className="bg-white rounded-lg shadow-md p-3 sm:p-6 mb-4 sm:mb-6">
@@ -247,22 +270,29 @@ export const CountdownEntry: React.FC = () => {
           <div>
             <h3 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Add Song</h3>
             <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4">
-              Click a song to add it to the countdown. It goes in the highest empty position, counting down from {maxPosition} to {minPosition}.
+              Tap a song to add it at the next spot, counting down from {maxPosition} to {minPosition}.
             </p>
+            {getNextPosition() !== null && (
+              <p className="countdown-next-spot mb-3 sm:mb-4 text-sm font-semibold text-gray-800">
+                Next up: <span className="text-primary-600 text-lg font-black">#{getNextPosition()}</span>
+              </p>
+            )}
 
             <div className="mb-3 sm:mb-4">
               <label className="block text-xs sm:text-sm font-medium mb-2">Search Song</label>
               <input
-                type="text"
-                placeholder="Search songs..."
-                className="w-full p-2 sm:p-3 border border-gray-300 rounded-lg text-sm sm:text-base"
+                type="search"
+                enterKeyHint="search"
+                placeholder="Search title or artist..."
+                className="w-full p-3 border border-gray-300 rounded-lg text-base"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 disabled={isUpdating}
               />
             </div>
 
-            <div className="max-h-48 sm:max-h-96 overflow-y-auto space-y-1.5 sm:space-y-2">
+            {/* Phones: no scroll box inside the page. Until a search, only the first few songs show. */}
+            <div className={`add-song-list lg:max-h-96 lg:overflow-y-auto space-y-1.5 sm:space-y-2 ${searchTerm ? '' : 'is-unsearched'}`}>
               {availableSongs.length === 0 ? (
                 <p className="text-gray-500 text-xs sm:text-sm">
                   {songs.length === 0
@@ -276,10 +306,11 @@ export const CountdownEntry: React.FC = () => {
                   <div
                     key={song.id}
                     onClick={() => !isUpdating && handleAddResult(song.id)}
-                    className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg transition ${
+                    role="button"
+                    className={`add-song-item flex items-center gap-2 sm:gap-3 p-3 min-h-12 bg-gray-50 rounded-lg transition ${
                       isUpdating
                         ? 'cursor-not-allowed opacity-50'
-                        : 'cursor-pointer hover:bg-gray-100'
+                        : 'cursor-pointer hover:bg-gray-100 active:bg-primary-50'
                     }`}
                   >
                     {song.thumbnail && (
@@ -304,6 +335,9 @@ export const CountdownEntry: React.FC = () => {
                 ))
               )}
             </div>
+            {!searchTerm && availableSongs.length > 8 && (
+              <p className="add-song-more lg:hidden mt-2 text-xs text-gray-500">Search to find the other {availableSongs.length - 8} songs</p>
+            )}
           </div>
 
           <div className="bg-gray-900 rounded-lg p-4 sm:p-6">
@@ -316,7 +350,7 @@ export const CountdownEntry: React.FC = () => {
                   <button
                     onClick={handleUndo}
                     disabled={isUpdating}
-                    className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition text-xs sm:text-sm font-semibold ${
+                    className={`hidden lg:inline-block px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition text-xs sm:text-sm font-semibold ${
                       isUpdating
                         ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
                         : 'bg-yellow-500 text-white hover:bg-yellow-600'
@@ -341,7 +375,8 @@ export const CountdownEntry: React.FC = () => {
                 )}
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-gray-400 mb-2">
+            {/* Dragging needs a mouse; on a phone, remove and re-add instead */}
+            <p className="hidden lg:block text-xs sm:text-sm text-gray-400 mb-2">
               Drag and drop to reorder the countdown
             </p>
             {currentResults.length > 5 && (
@@ -362,7 +397,7 @@ export const CountdownEntry: React.FC = () => {
             {currentResults.length === 0 ? (
               <p className="text-gray-500 text-xs sm:text-sm">No results entered yet</p>
             ) : (
-              <div className="max-h-96 overflow-y-auto space-y-1.5 sm:space-y-2">
+              <div className="lg:max-h-96 lg:overflow-y-auto space-y-1.5 sm:space-y-2">
                 {[...currentResults]
                   .sort((a, b) => a.position - b.position)
                   .filter((result) => {
@@ -413,7 +448,8 @@ export const CountdownEntry: React.FC = () => {
                         <button
                           onClick={() => !isUpdating && handleRemoveResult(result.position)}
                           disabled={isUpdating}
-                          className={`px-1 sm:px-2 text-lg sm:text-xl flex-shrink-0 ${
+                          aria-label={`Remove ${song.title} from #${result.position}`}
+                          className={`w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-700 text-lg sm:text-xl flex-shrink-0 ${
                             isUpdating
                               ? 'text-gray-600 cursor-not-allowed'
                               : 'text-red-400 hover:text-red-300'

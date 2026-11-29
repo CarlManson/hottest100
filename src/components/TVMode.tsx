@@ -285,7 +285,7 @@ export const TVMode: React.FC = () => {
       )}
 
       {/* Main Layout: Banner (1/3) | Content (2/3) */}
-      <div className="flex min-h-screen" id="tv-mode-container">
+      <div className="flex flex-col lg:flex-row min-h-screen" id="tv-mode-container">
         {/* Blue Banner - Vertical, 1/3 width */}
         <div
           className="relative w-full lg:w-1/3 left-column"
