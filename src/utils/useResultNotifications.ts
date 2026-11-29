@@ -4,9 +4,9 @@ import { WINNER_PICK_BONUS } from './scoring';
 import { getWinnerPickers, joinNames } from './winnerPick';
 import { brand } from '../config/brand';
 import { isMobileDevice } from '../hooks/useIsMobile';
+import { useMyMate } from '../hooks/useMyMate';
 
 const STORAGE_KEY = 'song_alerts_enabled';
-const MEMBER_KEY = 'song_alerts_member_id';
 // Larger jumps are initial loads or bulk edits, not live reveals
 const MAX_NEW_PER_UPDATE = 3;
 /** One alert per this many songs revealed */
@@ -104,7 +104,7 @@ export function useResultNotifications(
     () => supported && Notification.permission === 'granted' && readStored(STORAGE_KEY) === 'true'
   );
   const [blocked, setBlocked] = useState(() => supported && Notification.permission === 'denied');
-  const [memberId, setMemberIdState] = useState<string | null>(() => readStored(MEMBER_KEY));
+  const [memberId, setMemberId] = useMyMate();
   const snapshot = useRef<{ counts: number[]; ids: Set<string>[] } | null>(null);
   const startAlerted = useRef(false);
 
@@ -186,11 +186,6 @@ export function useResultNotifications(
       });
     });
   }, [countdownResults, hottest200Results, songs, familyMembers, member, notify, notifyStart, ready]);
-
-  const setMemberId = useCallback((id: string | null) => {
-    setMemberIdState(id);
-    writeStored(MEMBER_KEY, id);
-  }, []);
 
   const toggle = useCallback(async () => {
     if (!supported) return;

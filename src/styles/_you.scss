@@ -1,0 +1,146 @@
+// "You" and "who picked it": the mate on this device, rank moves and picker chips on Home
+
+// --- Who picked each song ---------------------------------------------------
+.picker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.picker-chip {
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-primary) 14%, white);
+  color: color-mix(in srgb, var(--brand-primary) 70%, black);
+
+  &.is-you {
+    background: var(--brand-primary);
+    color: white;
+  }
+
+  &--more {
+    background: #e5e7eb;
+    color: #4b5563;
+  }
+}
+
+.latest-entry-item.is-your-pick {
+  box-shadow: inset 3px 0 0 var(--brand-primary);
+}
+
+// A song someone picked lands: a quick confetti-coloured burst on top of the usual arrival glow
+@keyframes picked-burst {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-secondary) 70%, transparent); scale: 1; }
+  30%  { scale: 1.03; }
+  100% { box-shadow: 0 0 0 1.25rem transparent; scale: 1; }
+}
+
+.latest-entry-item.picked-arrival {
+  animation: picked-burst 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+.song-card-pickers {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+// --- Rank moves since the last song -----------------------------------------
+.rank-move {
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+
+  &--up { color: #16a34a; }
+  &--down { color: #dc2626; }
+}
+
+// --- The mate on this device ------------------------------------------------
+.leaderboard-entry.is-you {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -2px;
+}
+
+.you-tag {
+  font-size: 0.625rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: white;
+}
+
+.my-standing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 auto 1.5rem;
+  max-width: 40rem;
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
+  border-radius: 999px;
+  background: white;
+  border: 2px solid color-mix(in srgb, var(--brand-primary) 35%, white);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.06);
+  font-size: 0.95rem;
+  color: #1f2937;
+}
+
+.my-standing-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  strong { color: var(--brand-primary); }
+  .rank-move { font-size: 0.8rem; }
+}
+
+.my-standing-name {
+  font-weight: 800;
+}
+
+.my-standing-change {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-decoration: underline;
+  padding: 0.4rem 0.25rem;
+}
+
+.my-standing--pick {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.my-standing-label {
+  font-weight: 700;
+}
+
+.my-standing-select {
+  border: 2px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  font-weight: 600;
+  background: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .latest-entry-item.picked-arrival { animation: none; }
+}

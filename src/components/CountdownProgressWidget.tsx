@@ -1,7 +1,8 @@
 import React from 'react';
-import type { Song, CountdownResult } from '../types';
+import type { Song, CountdownResult, FamilyMember } from '../types';
 import { COUNTDOWN_YEAR } from '../config/brand';
 import { useNewArrivals } from '../hooks/useNewArrivals';
+import { PickerChips } from './PickerChips';
 
 interface CountdownProgressWidgetProps {
   songs: Song[];
@@ -13,6 +14,9 @@ interface CountdownProgressWidgetProps {
   compact?: boolean;
   /** Hide the progress bar when the page already shows one */
   showProgress?: boolean;
+  /** Who picked each song (by song id): shows name chips on each entry */
+  pickers?: Map<string, FamilyMember[]>;
+  myMateId?: string | null;
 }
 
 export const CountdownProgressWidget: React.FC<CountdownProgressWidgetProps> = ({
@@ -23,6 +27,8 @@ export const CountdownProgressWidget: React.FC<CountdownProgressWidgetProps> = (
   numberOneSong,
   compact = false,
   showProgress = true,
+  pickers,
+  myMateId,
 }) => {
   const isNew = useNewArrivals(recentResults);
   const hasHottest200Started = hottest200Results.length > 0;
@@ -74,7 +80,7 @@ export const CountdownProgressWidget: React.FC<CountdownProgressWidgetProps> = (
               return (
                 <div
                   key={result.songId}
-                  className={`latest-entry-item flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg ${isNew(result) ? 'song-arrival' : ''}`}
+                  className={`latest-entry-item flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg ${isNew(result) ? 'song-arrival' : ''} ${isNew(result) && pickers?.get(result.songId)?.length ? 'picked-arrival' : ''} ${myMateId && pickers?.get(result.songId)?.some(p => p.id === myMateId) ? 'is-your-pick' : ''}`}
                   style={{ '--current-song': result.position } as React.CSSProperties}
                 >
                   {song.thumbnail && (
@@ -94,6 +100,7 @@ export const CountdownProgressWidget: React.FC<CountdownProgressWidgetProps> = (
                         </span>
                       )}
                     </div>
+                    <PickerChips pickers={pickers?.get(result.songId)} myMateId={myMateId} className="mt-1" />
                   </div>
                   <div className="song-position font-bold text-accent text-sm sm:text-lg flex-shrink-0">
                     #{result.position}
