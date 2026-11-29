@@ -276,7 +276,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
         </div>
       </div>
 
-      <div className="main-content max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+      <div className="main-content max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-12">
         {totalResults > 0 && (
           <MyStanding
             members={visibleMembers}
@@ -287,7 +287,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
         )}
         {/* Current Highest Song Card + Countdown Progress - Side by side on md+ */}
         {currentHighestResult && currentHighestSong && totalResults > 0 && (
-          <div className="current-song-and-progress mb-12 grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
+          <div className="current-song-and-progress mb-6 sm:mb-12 grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
             {/* Current Highest Song Card */}
             <CurrentSongCard
               key={currentHighestSong.id}
@@ -323,7 +323,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
 
         {/* Current Highest Song Card - Solo display when no countdown results yet */}
         {currentHighestResult && currentHighestSong && totalResults === 0 && (
-          <div className="current-song-solo mb-12">
+          <div className="current-song-solo mb-6 sm:mb-12">
             <CurrentSongCard
               song={currentHighestSong}
               position={currentHighestResult.position}
@@ -335,7 +335,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
 
         {/* Leader Podium - Visual representation of top 3 */}
         {leaderboard.length > 0 && hasLeaderboardContent && (
-          <div className="leaderboard-section mb-12">
+          <div className="leaderboard-section mb-6 sm:mb-12">
 
             {/* Conditional Layout: Podium + Leaderboard OR Countdown + Leaderboard OR just Leaderboard */}
             {currentHighestResult && currentHighestSong ? (
@@ -344,7 +344,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
               <div className="podium-leaderboard-layout grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-10">
                 {/* Podium Visualization (Top 3) + Commentary */}
                 {/* On phones the leaderboard already shows the top 3, so only the quip stays until the final podium */}
-                <div className="podium-section">
+                <div className={`podium-section ${isHottest200Complete ? '' : 'is-quip-only'}`}>
                   <h2 className={`podium-title ${isHottest200Complete ? '' : 'hidden md:block'} text-center text-2xl sm:text-4xl font-black mb-2 bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent`}>
                 {hottest200Results.length === 100 ? "Winners Podium" : "Current Standings"}</h2>
                 <p className="podium-subtitle hidden md:block text-center text-gray-600 text-sm sm:text-base mb-5">Who's leading the pack?</p>
@@ -548,7 +548,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
 
         {/* Awards Section - when Hottest 100 is complete, hidden while Hottest 200 is in progress */}
         {isHottest100Complete && awards.length > 0 && (!hasHottest200Started || isHottest200Complete) && (
-          <div className="awards-section mb-12">
+          <div className="awards-section mb-6 sm:mb-12">
             <div className="awards-header text-center mb-6">
               <h2 className="awards-title text-2xl sm:text-4xl font-black mb-2 bg-gradient-to-r from-yellow-600 via-primary-600 to-secondary-600 bg-clip-text text-transparent">
                 <span className="text-yellow-600"><Icon name="trophy" /></span> {isHottest200Complete ? 'Hottest 200' : 'Hottest 100'} Awards <span className="text-yellow-600"><Icon name="trophy" /></span>

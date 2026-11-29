@@ -328,7 +328,7 @@ function AppContent() {
 
         {/* Hide footer for TV mode */}
         {activeTab !== 'tv' && (
-        <footer className="bg-gradient-to-r from-primary-500 via-tertiary-500 to-secondary-500 border-t mt-12 py-6">
+        <footer className="bg-gradient-to-r from-primary-500 via-tertiary-500 to-secondary-500 border-t mt-6 sm:mt-12 py-6">
           <div className="max-w-7xl mx-auto px-6 text-center text-white text-sm">
             <p className="font-semibold">{brand.appName}: {brand.tagline}</p>
             <p className="mt-2 text-white/90 text-xs">

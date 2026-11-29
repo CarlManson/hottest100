@@ -162,6 +162,14 @@
   &:disabled { opacity: 0.6; }
 }
 
-.my-standing-share {
-  margin-left: auto;
+
+// Phones show only the podium's quip (no podium above it), so the bubble's tail has nothing to point at
+@media (max-width: 767px) {
+  .podium-section.is-quip-only .commentary-quip {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  .podium-section.is-quip-only .commentary-quip__tail {
+    display: none;
+  }
 }

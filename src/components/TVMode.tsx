@@ -107,13 +107,12 @@ export const TVMode: React.FC = () => {
   // Determine which countdown to feature
   const hasHottest200Started = hottest200Results.length > 0;
 
-  // Winner pick bonus: who's still in the running before #1, who called it after
+  // Winner pick bonus: a callout when one goes out before #1, who called it after
   const tippedSongs = useMemo(
     () => getTippedSongs(visibleMembers, songs, countdownResults, hottest200Results),
     [visibleMembers, songs, countdownResults, hottest200Results]
   );
   const anyWinnerPicks = tippedSongs.length > 0;
-  const aliveTips = tippedSongs.filter(t => t.status === 'alive');
   const winnerPickers = getWinnerPickers(visibleMembers, countdownResults);
   const justKnockedOut = !numberOneSong && revealKey
     ? tippedSongs.find(t => t.song.id === revealKey && t.status === 'out')
@@ -373,24 +372,10 @@ export const TVMode: React.FC = () => {
                   </div>
                 )}
 
-                {/* Winner picks still in the running for the bonus */}
-                {!numberOneSong && !hasHottest200Started && anyWinnerPicks && (
-                  <div className="tv-tipped mt-6 rounded-xl bg-black/30 p-4 text-white">
-                    <div className="text-lg font-bold mb-2">
-                      <Icon name="crown" /> Tipped to win · {aliveTips.length} still alive for +{WINNER_PICK_BONUS}
-                    </div>
-                    {justKnockedOut && (
-                      <div key={justKnockedOut.song.id} className="tv-tipped-knockout song-reveal mb-2 text-base font-semibold text-yellow-300">
-                        That was {joinNames(justKnockedOut.names)}'s winner pick. Out at #{justKnockedOut.position}.
-                      </div>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      {aliveTips.map(t => (
-                        <span key={t.song.id} className="rounded-full bg-white/15 px-3 py-1 text-sm">
-                          <strong>{t.song.title}</strong> · {t.names.join(', ')}
-                        </span>
-                      ))}
-                    </div>
+                {/* A winner pick going out gets a one-line callout; the full list stays on Home */}
+                {!numberOneSong && !hasHottest200Started && justKnockedOut && (
+                  <div key={justKnockedOut.song.id} className="tv-tipped-knockout song-reveal mt-4 rounded-xl bg-black/30 px-4 py-3 text-base font-semibold text-yellow-300">
+                    <Icon name="crown" /> That was {joinNames(justKnockedOut.names)}'s winner pick. Out at #{justKnockedOut.position}.
                   </div>
                 )}
               </div>

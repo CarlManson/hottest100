@@ -1,9 +1,8 @@
 import React, { useMemo } from 'react';
 import type { CountdownResult, FamilyMember } from '../types';
 import { useMyMate } from '../hooks/useMyMate';
-import { ordinal, rankMap, rankMovesSinceLastSong } from '../utils/ranks';
+import { ordinal, rankMap } from '../utils/ranks';
 import { getLeaderboard } from '../utils/scoring';
-import { ShareTop10Button } from './ShareTop10Button';
 
 interface MyStandingProps {
   /** Mates on the board being shown (a party's, or everyone) */
@@ -52,7 +51,6 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
 
   const rank = rankMap(leaderboard).get(me.member.id) ?? 0;
   const tied = leaderboard.filter(e => e.score === me.score).length > 1;
-  const move = started ? rankMovesSinceLastSong(members, countdownResults, hottest200Results).get(me.member.id) : undefined;
 
   const jumpToRow = () => {
     document.getElementById(`leaderboard-${me.member.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -69,11 +67,6 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
               You're <strong>{tied ? `equal ${ordinal(rank)}` : ordinal(rank)}</strong> · {me.score} pts
             </span>
           )}
-          {move ? (
-            <span className={`rank-move ${move > 0 ? 'rank-move--up' : 'rank-move--down'}`}>
-              {move > 0 ? '▲' : '▼'}{Math.abs(move)}
-            </span>
-          ) : null}
         </button>
       ) : (
         <span className="my-standing-summary">
@@ -81,7 +74,6 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
           <span>{me.member.votes.length}/10 picks in</span>
         </span>
       )}
-      <ShareTop10Button member={me.member} className="my-standing-share">Share</ShareTop10Button>
       <button type="button" className="my-standing-change" onClick={() => setMyMateId(null)} aria-label="Not you? Change mate">
         Not you?
       </button>
