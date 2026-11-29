@@ -38,6 +38,9 @@ export interface MemberProfile {
   updatedAt: Date;
 }
 
+/** An archive's year, without its data (loaded only when someone opens that year) */
+export type ArchiveSummary = Omit<Archive, 'data'>;
+
 export interface Archive {
   id: string;
   year: number;

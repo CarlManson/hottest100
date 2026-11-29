@@ -33,3 +33,8 @@
     transform: scale($scale);
   }
 }
+
+// Placeholder while a screen loads for the first time (keeps the footer from jumping up)
+.screen-loading {
+  min-height: 60vh;
+}

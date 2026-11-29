@@ -4,11 +4,13 @@ Everything event-specific lives here and in `src/config/brand.ts`.
 
 | File | Used for | Notes |
 |------|----------|-------|
-| `logo.png` | Header, TV mode | Transparent PNG/SVG, wide format |
-| `mascot.png` | Character/badge in the header corner (desktop) | Set `images.mascot` to `null` to hide |
-| `background.jpg` | Header, home hero and login backgrounds | ~2400px wide, busy textures are fine (it's darkened) |
+| `logo.webp` | Header, TV mode | Transparent WebP (or PNG/SVG), wide format |
+| `mascot.webp` | Character/badge in the header corner (desktop) | Set `images.mascot` to `null` to hide |
+| `background.webp` | Header, home hero and login backgrounds | ~1600px wide, busy textures are fine (it's darkened) |
 | `background-tv.jpg` | TV mode backdrop | Pre-blurred works best |
 | `app-icon.png` | Browser tab icon and the home screen icon when someone adds the site to their phone | Square 512×512 PNG with a solid background (iPhones turn transparent areas black; they round the corners for you) |
+
+Keep the page light: save artwork as WebP (around quality 75). The old 1.2MB background JPG became 120KB as WebP with no visible change.
 
 To rebrand for a new event:
 

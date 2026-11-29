@@ -1,9 +1,9 @@
 // Event branding — the one place to update each year.
 // Drop new artwork into src/assets/brand/ (keep the same filenames, or change the imports below).
 
-import logo from '../assets/brand/logo.png';
-import mascot from '../assets/brand/mascot.png';
-import background from '../assets/brand/background.jpg';
+import logo from '../assets/brand/logo.webp';
+import mascot from '../assets/brand/mascot.webp';
+import background from '../assets/brand/background.webp';
 import backgroundTv from '../assets/brand/background-tv.jpg';
 import appIcon from '../assets/brand/app-icon.png';
 
