@@ -21,6 +21,8 @@ import { TvScreenControls } from './TvScreenControls';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { isCastReceiver } from '../utils/cast';
 import { groupSlug } from '../utils/groups';
+import { pickersBySong } from '../utils/pickers';
+import { PickerChips } from './PickerChips';
 
 // TV Mode - Simplified view for large screens
 export const TVMode: React.FC = () => {
@@ -41,6 +43,7 @@ export const TVMode: React.FC = () => {
 
   const { visibleMembers, selectedGroup } = useGroupView();
   const membersWithPicks = visibleMembers.filter((m) => m.votes.length > 0 || !!m.winnerSongId);
+  const pickers = useMemo(() => pickersBySong(visibleMembers), [visibleMembers]);
 
   // On a Chromecast the page is the TV itself: no on-screen controls, nothing to keep awake
   const onCastReceiver = useMemo(() => isCastReceiver(), []);
@@ -300,6 +303,7 @@ export const TVMode: React.FC = () => {
                     song={numberOneSongData}
                     position={1}
                     isNumberOne
+                    pickedBy={pickers.get(numberOneSongData.id)}
                     variant="tv"
                     size="lg"
                     id="song"
@@ -310,6 +314,7 @@ export const TVMode: React.FC = () => {
                     key={currentHighestSong.id}
                     song={currentHighestSong}
                     position={currentHighestResult.position}
+                    pickedBy={pickers.get(currentHighestSong.id)}
                     variant="tv"
                     size="lg"
                     id="song"
@@ -450,6 +455,7 @@ export const TVMode: React.FC = () => {
                               </span>
                             )}
                           </div>
+                          <PickerChips pickers={pickers.get(song.id)} max={Infinity} className="mt-1" />
                         </div>
                         <div className="font-bold flex-shrink-0 position">
                           #{result.position}

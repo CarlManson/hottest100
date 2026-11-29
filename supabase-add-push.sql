@@ -1,5 +1,5 @@
 -- Song alerts when the app is closed (web push).
--- Run once in the Supabase SQL Editor, then set the VAPID secrets and deploy the send-push function
+-- Run once in the Supabase SQL Editor, then deploy the send-push function
 -- (see supabase/functions/send-push/index.ts). Safe to run again.
 
 -- One row per phone that turned alerts on. member_id is the mate they said they are (for pick alerts).
@@ -54,3 +54,14 @@ REVOKE ALL ON FUNCTION save_push_subscription(TEXT, TEXT, TEXT, UUID) FROM PUBLI
 REVOKE ALL ON FUNCTION remove_push_subscription(TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION save_push_subscription(TEXT, TEXT, TEXT, UUID) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION remove_push_subscription(TEXT) TO anon, authenticated;
+
+-- The VAPID key pair used to sign push alerts. send-push makes it on first use and is the only reader
+-- (service role); Supabase secrets VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY take priority if set.
+CREATE TABLE IF NOT EXISTS push_config (
+  id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  vapid_public_key TEXT NOT NULL,
+  vapid_private_key TEXT NOT NULL,
+  vapid_subject TEXT NOT NULL DEFAULT 'mailto:admin@fairest100.au'
+);
+ALTER TABLE push_config ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON push_config FROM anon, authenticated;

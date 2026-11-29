@@ -100,7 +100,7 @@ export const CountdownProgressWidget: React.FC<CountdownProgressWidgetProps> = (
                         </span>
                       )}
                     </div>
-                    <PickerChips pickers={pickers?.get(result.songId)} myMateId={myMateId} className="mt-1" />
+                    <PickerChips pickers={pickers?.get(result.songId)} myMateId={myMateId} max={Infinity} className="mt-1" />
                   </div>
                   <div className="song-position font-bold text-accent text-sm sm:text-lg flex-shrink-0">
                     #{result.position}

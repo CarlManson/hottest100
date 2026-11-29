@@ -6,8 +6,9 @@
 //
 // Setup (once):
 //   1. Run supabase-add-push.sql
-//   2. supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:you@example.com
-//      (the public key also goes in src/config/brand.ts as pushPublicKey)
+//   2. Nothing: the first call makes a VAPID key pair and keeps it in push_config (service role only).
+//      Phones fetch the public key with { action: 'public-key' }. Supabase secrets VAPID_PUBLIC_KEY /
+//      VAPID_PRIVATE_KEY / VAPID_SUBJECT override the stored pair if set.
 //   3. supabase functions deploy send-push
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -17,9 +18,31 @@ import { planPush, type PlanMember, type PlanResult } from '../_shared/pushPlan.
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY');
-const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY');
-const VAPID_SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@fairest100.au';
+const ENV_VAPID = {
+  publicKey: Deno.env.get('VAPID_PUBLIC_KEY'),
+  privateKey: Deno.env.get('VAPID_PRIVATE_KEY'),
+  subject: Deno.env.get('VAPID_SUBJECT'),
+};
+
+// Secrets win; otherwise the push_config row, which is made here on first use so the private key
+// never leaves the server
+async function vapidKeys(db: ReturnType<typeof createClient>) {
+  if (ENV_VAPID.publicKey && ENV_VAPID.privateKey) {
+    return { ...ENV_VAPID, subject: ENV_VAPID.subject ?? 'mailto:admin@fairest100.au' };
+  }
+  const read = () => db.from('push_config').select('vapid_public_key, vapid_private_key, vapid_subject').eq('id', 1).maybeSingle();
+  let { data } = await read();
+  if (!data) {
+    const keys = webpush.generateVAPIDKeys();
+    await db.from('push_config').upsert(
+      { id: 1, vapid_public_key: keys.publicKey, vapid_private_key: keys.privateKey },
+      { onConflict: 'id', ignoreDuplicates: true },
+    );
+    ({ data } = await read());
+  }
+  if (!data) return null;
+  return { publicKey: data.vapid_public_key, privateKey: data.vapid_private_key, subject: data.vapid_subject };
+}
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -44,11 +67,19 @@ async function callerHasRole(req: Request): Promise<boolean> {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
-  if (!(await callerHasRole(req))) return json({ error: 'Admin or Host login required' }, 403);
-  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return json({ error: 'VAPID keys not set' }, 500);
-
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
   const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const body = await req.json().catch(() => ({}));
+
+  // Phones ask for the public key before subscribing (anyone may: it's public)
+  if (body?.action === 'public-key') {
+    const vapid = await vapidKeys(db);
+    return vapid?.publicKey ? json({ publicKey: vapid.publicKey }) : json({ error: 'No keys' }, 500);
+  }
+
+  if (!(await callerHasRole(req))) return json({ error: 'Admin or Host login required' }, 403);
+  const vapid = await vapidKeys(db);
+  if (!vapid?.publicKey || !vapid.privateKey) return json({ error: 'VAPID keys not set' }, 500);
+  webpush.setVapidDetails(vapid.subject!, vapid.publicKey, vapid.privateKey);
 
   const [resultsRes, songsRes, membersRes, votesRes, logRes] = await Promise.all([
     db.from('countdown_results').select('song_id, position, type'),

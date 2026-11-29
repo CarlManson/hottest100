@@ -94,11 +94,9 @@ works out what's new (`_shared/pushPlan.ts`, tested in `src/utils/pushPlan.test.
 (`push_log` remembers what went out).
 
 1. Run `supabase-add-push.sql` in the SQL Editor (tables `push_subscriptions`, `push_log` and two functions phones use to subscribe)
-2. Set the VAPID keys. The public key is also `pushPublicKey` in `src/config/brand.ts`; the private key is secret:
-   ```bash
-   supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:you@example.com
-   ```
-   New keys: `npx web-push generate-vapid-keys` (then update `brand.ts`; existing phones re-subscribe when they open the app).
+2. Nothing to set for keys: the function makes a VAPID key pair on first use and keeps it in the `push_config` row
+   (service role only). Phones ask it for the public key (`{ action: 'public-key' }`). Supabase secrets
+   `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` override the stored pair if set.
 3. `supabase functions deploy send-push`
 
 Until all three are done the app quietly falls back to in-app alerts (only while the app is open in the background).

@@ -5,6 +5,7 @@ import type { CountdownResult } from '../types';
 import { Icon } from './icons/Icon';
 import { PreCountdownNotice } from './PreCountdownNotice';
 import { TriplejAutoFill } from './TriplejAutoFill';
+import { pickersBySong } from '../utils/pickers';
 
 interface UndoAction {
   type: 'add' | 'remove';
@@ -13,7 +14,9 @@ interface UndoAction {
 }
 
 export const CountdownEntry: React.FC = () => {
-  const { songs, countdownResults, updateCountdownResults, hottest200Results, updateHottest200Results } = useApp();
+  const { songs, familyMembers, countdownResults, updateCountdownResults, hottest200Results, updateHottest200Results } = useApp();
+  const pickers = React.useMemo(() => pickersBySong(familyMembers), [familyMembers]);
+  const pickedBy = (songId: string) => pickers.get(songId)?.map((m) => m.name).join(', ');
 
   // Default to Hottest 200 tab if Hottest 100 is complete
   const defaultTab = countdownResults.length === 100 ? 'hottest200' : 'hottest100';
@@ -330,6 +333,9 @@ export const CountdownEntry: React.FC = () => {
                           </span>
                         )}
                       </div>
+                      {pickedBy(song.id) && (
+                        <div className="song-picked-by text-[10px] sm:text-xs text-primary-600 font-medium">Picked by {pickedBy(song.id)}</div>
+                      )}
                     </div>
                   </div>
                 ))
@@ -444,6 +450,9 @@ export const CountdownEntry: React.FC = () => {
                         <div className="flex-1 min-w-0">
                           <div className="font-semibold text-xs sm:text-sm truncate text-white">{song.title}</div>
                           <div className="text-[10px] sm:text-sm text-gray-400 truncate">{song.artist}</div>
+                          {pickedBy(song.id) && (
+                            <div className="song-picked-by text-[10px] sm:text-xs text-primary-300 font-medium">Picked by {pickedBy(song.id)}</div>
+                          )}
                         </div>
                         <button
                           onClick={() => !isUpdating && handleRemoveResult(result.position)}
