@@ -79,8 +79,8 @@ src/styles/
 ```
 
 ### How to Use
-1. Import in `src/main.tsx`: `import './styles/index.scss'`
-2. Compiled CSS output: `src/styles/compiled.css`
+1. Imported in `src/main.tsx`: `import './styles/index.scss'`
+2. Vite compiles it on the fly in dev and into the build. There is no checked-in CSS file to keep in step.
 
 ---
 
@@ -453,8 +453,7 @@ Simply modify the `className` prop in components:
 
 1. Open the relevant file in `src/styles/`
 2. Make your changes
-3. Save (Vite auto-compiles)
-4. Check `src/styles/compiled.css` (auto-generated)
+3. Save (Vite recompiles and reloads the page)
 
 **Example:** Make countdown bigger
 ```scss

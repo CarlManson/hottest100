@@ -1,10 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { getLeaderboard, calculateMaxPossibleScore, calculateEfficiency } from '../utils/scoring';
+import { getLeaderboard } from '../utils/scoring';
 import { calculateAwards } from '../utils/awards';
 import type { MemberProfile } from '../types';
 import { brand } from '../config/brand';
-import { LazyImage } from './LazyImage';
 import { CountdownQuip } from './CountdownQuip';
 import { Podium } from './Podium';
 import { getPodiumQuip } from '../data/podiumQuips';
@@ -13,9 +12,13 @@ import { CurrentSongCard } from './CurrentSongCard';
 import { useCountdown } from '../hooks/useCountdownSettings';
 import { CountdownProgressWidget } from './CountdownProgressWidget';
 import { MostPickedSongs } from './MostPickedSongs';
-import { TippedToWin, WinnerPickBadge } from './WinnerPick';
+import { TippedToWin } from './WinnerPick';
+import { HomeLeaderboard } from './HomeLeaderboard';
+import { ProfileModal } from './ProfileModal';
+import { MyStanding } from './MyStanding';
+import { useMyMate } from '../hooks/useMyMate';
+import { pickersBySong } from '../utils/pickers';
 import { LiveStreamPlayer } from './LiveStreamPlayer';
-import { useScoreBumps } from '../hooks/useScoreBumps';
 import { useGroupView } from '../hooks/useGroupView';
 import { GroupMenu } from './GroupMenu';
 import { Icon } from './icons/Icon';
@@ -39,8 +42,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
 
   const { visibleMembers, selectedGroup } = useGroupView();
   const leaderboard = getLeaderboard(visibleMembers, countdownResults, hottest200Results);
-  const { bumps, bumpId } = useScoreBumps(leaderboard);
-  const maxPossibleScore = calculateMaxPossibleScore(countdownResults, hottest200Results);
+  const [myMateId] = useMyMate();
+  const pickers = useMemo(() => pickersBySong(visibleMembers), [visibleMembers]);
   const totalResults = countdownResults.length + hottest200Results.length;
   // Before anyone has voted (or there are no songs to vote for) these sections have nothing to show
   const hasSongsToPick = songs.length > 0;
@@ -48,31 +51,6 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
   // Before results, the section below only has the welcome (needs songs), the "It's happening" note or predictions.
   // Leave it out entirely when none apply, so the countdown hero can meet the footer.
   const hasLeaderboardContent = totalResults > 0 || countdownStarted || hasSongsToPick || hasPredictions;
-
-  // Calculate ranks with tie handling
-  const getRank = useMemo(() => {
-    const rankMap = new Map<string, number>();
-    let currentRank = 1;
-
-    for (let i = 0; i < leaderboard.length; i++) {
-      const entry = leaderboard[i];
-      if (i === 0) {
-        rankMap.set(entry.member.id, currentRank);
-      } else {
-        const prevEntry = leaderboard[i - 1];
-        if (entry.score === prevEntry.score) {
-          // Same score = same rank
-          rankMap.set(entry.member.id, rankMap.get(prevEntry.member.id)!);
-        } else {
-          // Different score = rank is current position + 1
-          currentRank = i + 1;
-          rankMap.set(entry.member.id, currentRank);
-        }
-      }
-    }
-
-    return (memberId: string) => rankMap.get(memberId) || 0;
-  }, [leaderboard]);
 
   // Calculate awards when Hottest 100 is complete
   const awards = calculateAwards(visibleMembers, songs, countdownResults, hottest200Results);
@@ -285,6 +263,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                 key={numberOneSongData.id}
                 song={numberOneSongData}
                 position={1}
+                pickedBy={pickers.get(numberOneSongData.id)}
+                myMateId={myMateId}
                 isNumberOne
                 variant="home"
                 size="lg"
@@ -296,15 +276,25 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
         </div>
       </div>
 
-      <div className="main-content max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+      <div className="main-content max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-12">
+        {totalResults > 0 && (
+          <MyStanding
+            members={visibleMembers}
+            allMembers={familyMembers}
+            countdownResults={countdownResults}
+            hottest200Results={hottest200Results}
+          />
+        )}
         {/* Current Highest Song Card + Countdown Progress - Side by side on md+ */}
         {currentHighestResult && currentHighestSong && totalResults > 0 && (
-          <div className="current-song-and-progress mb-12 grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
+          <div className="current-song-and-progress mb-6 sm:mb-12 grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
             {/* Current Highest Song Card */}
             <CurrentSongCard
               key={currentHighestSong.id}
               song={currentHighestSong}
               position={currentHighestResult.position}
+              pickedBy={pickers.get(currentHighestSong.id)}
+              myMateId={myMateId}
               variant="home"
               size="md"
               className="xl:justify-start"
@@ -319,6 +309,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                 hottest200Results={hottest200Results}
                 recentResults={recentResults}
                 numberOneSong={numberOneSong}
+                pickers={pickers}
+                myMateId={myMateId}
                 compact
                 showProgress={false}
               />
@@ -331,7 +323,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
 
         {/* Current Highest Song Card - Solo display when no countdown results yet */}
         {currentHighestResult && currentHighestSong && totalResults === 0 && (
-          <div className="current-song-solo mb-12">
+          <div className="current-song-solo mb-6 sm:mb-12">
             <CurrentSongCard
               song={currentHighestSong}
               position={currentHighestResult.position}
@@ -343,7 +335,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
 
         {/* Leader Podium - Visual representation of top 3 */}
         {leaderboard.length > 0 && hasLeaderboardContent && (
-          <div className="leaderboard-section mb-12">
+          <div className="leaderboard-section mb-6 sm:mb-12">
 
             {/* Conditional Layout: Podium + Leaderboard OR Countdown + Leaderboard OR just Leaderboard */}
             {currentHighestResult && currentHighestSong ? (
@@ -351,114 +343,31 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
               <>
               <div className="podium-leaderboard-layout grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-10">
                 {/* Podium Visualization (Top 3) + Commentary */}
-                <div className="podium-section">
-                  <h2 className="podium-title text-center text-2xl sm:text-4xl font-black mb-2 bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent">
+                {/* On phones the leaderboard already shows the top 3, so only the quip stays until the final podium */}
+                <div className={`podium-section ${isHottest200Complete ? '' : 'is-quip-only'}`}>
+                  <h2 className={`podium-title ${isHottest200Complete ? '' : 'hidden md:block'} text-center text-2xl sm:text-4xl font-black mb-2 bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent`}>
                 {hottest200Results.length === 100 ? "Winners Podium" : "Current Standings"}</h2>
                 <p className="podium-subtitle hidden md:block text-center text-gray-600 text-sm sm:text-base mb-5">Who's leading the pack?</p>
-                  <Podium
-                    entries={leaderboard}
-                    isComplete={hottest200Results.length === 100}
-                  />
+                  <div className={isHottest200Complete ? '' : 'hidden md:block'}>
+                    <Podium
+                      entries={leaderboard}
+                      isComplete={hottest200Results.length === 100}
+                    />
+                  </div>
 
                   {/* Podium Commentator Quip */}
                   <CountdownQuip quip={podiumQuip} />
                 </div>
 
-                {/* Full Leaderboard */}
-                <div className="full-leaderboard xl:col-span-2 bg-white rounded-2xl shadow-lg p-2 sm:p-6 border-2 border-accent-light">
-                  <div className="leaderboard-header flex items-center justify-between mb-4">
-                    <h3 className="leaderboard-title text-xl sm:text-2xl font-bold text-gray-800">
-                      <span className="hidden md:inline">Full</span> Leaderboard
-                    </h3>
-                    {totalResults > 0 && (
-                      <button
-                        onClick={() => setShowDetailedBreakdown(true)}
-                        className="detailed-breakdown-button bg-gradient-to-r from-primary-500 to-secondary-500 hover:from-primary-600 hover:to-secondary-600 text-white px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition shadow-md hover:shadow-lg"
-                      >
-                        <Icon name="chart" /> Detailed Breakdown
-                      </button>
-                    )}
-                  </div>
-                  <div className="leaderboard-grid grid grid-cols-1 2xl:grid-cols-2 gap-2">
-                    {leaderboard.map((entry) => {
-                      const matchCount = entry.member.votes.filter(vote =>
-                        [...countdownResults, ...hottest200Results].some(r => r.songId === vote.songId)
-                      ).length;
-                      const efficiency = calculateEfficiency(entry.score, maxPossibleScore);
-                      const profile = getProfileForMember(entry.member.id);
-
-                      return (
-                        <div
-                          key={entry.member.id}
-                          onClick={() => profile && setSelectedProfile(profile)}
-                          className={`leaderboard-entry relative flex items-center ${bumps.has(entry.member.id) ? 'score-bump' : ''} gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg transition ${
-                            getRank(entry.member.id) <= 3 && entry.score > 0
-                              ? 'bg-gradient-to-r from-yellow-50 to-primary-50 border border-yellow-300'
-                              : 'bg-gray-50'
-                          } ${profile ? 'cursor-pointer hover:shadow-md' : ''}`}
-                        >
-                          <div className={`rank-badge flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full font-bold text-lg sm:text-xl ${
-                            entry.score === 0 ? 'bg-gray-200 text-gray-400' :
-                            getRank(entry.member.id) === 1 ? 'bg-yellow-500 text-white' :
-                            getRank(entry.member.id) === 2 ? 'bg-gray-400 text-white' :
-                            getRank(entry.member.id) === 3 ? 'bg-primary-600 text-white' :
-                            'bg-gray-300 text-gray-700'
-                          }`}>
-                            {entry.score === 0 ? '-' : getRank(entry.member.id)}
-                          </div>
-                          <div className="member-info flex-1 min-w-0">
-                            <div className="member-name-row flex items-center gap-2 flex-wrap">
-                              <div className="member-name font-bold text-sm sm:text-lg text-gray-900">{entry.member.name}</div>
-                              {profile && profile.label && (
-                                <span className="member-label bg-gradient-to-r from-primary-400 to-secondary-400 text-white text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full whitespace-nowrap">
-                                  {profile.label}
-                                </span>
-                              )}
-                            </div>
-                            <div className="member-stats text-xs sm:text-sm text-gray-600">
-                              {matchCount} match{matchCount !== 1 ? 'es' : ''} • {entry.member.votes.length}/10 votes
-                            </div>
-                            <WinnerPickBadge
-                              member={entry.member}
-                              songs={songs}
-                              countdownResults={countdownResults}
-                              hottest200Results={hottest200Results}
-                              className="mt-1"
-                            />
-                            {maxPossibleScore > 0 && (
-                              <div className="efficiency-bar-container mt-1">
-                                <div className="efficiency-bar-wrapper flex items-center gap-2">
-                                  <div className="efficiency-bar flex-1 bg-gray-200 rounded-full h-2 overflow-hidden">
-                                    <div
-                                      className="efficiency-bar-fill bg-gradient-to-r from-green-400 to-blue-500 h-full transition-all"
-                                      style={{ width: `${efficiency}%` }}
-                                    />
-                                  </div>
-                                  <span className="efficiency-percentage text-xs font-semibold text-gray-600 w-12">
-                                    {efficiency}%
-                                  </span>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                          <div className="member-score text-right">
-                            <div className="score-value text-2xl sm:text-3xl font-black text-primary-600">
-                              {entry.score}
-                            </div>
-                            {maxPossibleScore > 0 && (
-                              <div className="score-max text-xs text-gray-500">
-                                of {maxPossibleScore}
-                              </div>
-                            )}
-                            {bumps.has(entry.member.id) && (
-                              <div key={bumpId} className="score-delta">+{bumps.get(entry.member.id)}</div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                <HomeLeaderboard
+                  leaderboard={leaderboard}
+                  songs={songs}
+                  countdownResults={countdownResults}
+                  hottest200Results={hottest200Results}
+                  myMateId={myMateId}
+                  onSelectProfile={setSelectedProfile}
+                  onShowBreakdown={() => setShowDetailedBreakdown(true)}
+                />
               </div>
                 {!hasHottest200Started && (
                   <TippedToWin
@@ -473,7 +382,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
               // No featured song, show podium + countdown + leaderboard
               <>
                 {/* Podium Display for Top 3 */}
-                <div className="podium-standalone mb-8">
+                <div className={`podium-standalone ${isHottest200Complete ? '' : 'hidden md:block'} mb-8`}>
                   <Podium
                     entries={leaderboard}
                     isComplete={hottest200Results.length === 100}
@@ -492,6 +401,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                     hottest200Results={hottest200Results}
                     recentResults={recentResults}
                     numberOneSong={numberOneSong}
+                pickers={pickers}
+                myMateId={myMateId}
                     showProgress={false}
                   />
 
@@ -499,101 +410,15 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                   <CountdownQuip quip={countdownQuip} />
                 </div>
 
-                {/* Full Leaderboard */}
-                <div className="full-leaderboard xl:col-span-2 bg-white rounded-2xl shadow-lg p-4 sm:p-6 border-2 border-primary-200">
-                  <div className="leaderboard-header flex items-center justify-between mb-4">
-                    <h3 className="leaderboard-title text-xl sm:text-2xl font-bold text-gray-800 no-wrap">
-                      Full Leaderboard
-                    </h3>
-                    {totalResults > 0 && (
-                      <button
-                        onClick={() => setShowDetailedBreakdown(true)}
-                        className="detailed-breakdown-button bg-gradient-to-r from-primary-500 to-secondary-500 hover:from-primary-600 hover:to-secondary-600 text-white px-3 sm:px-4 py-2 rounded-lg font-semibold text-xs sm:text-sm transition shadow-md hover:shadow-lg"
-                      >
-                        <Icon name="chart" /> Detailed Breakdown
-                      </button>
-                    )}
-                  </div>
-                  <div className="leaderboard-grid grid grid-cols-1 2xl:grid-cols-2 gap-2">
-                    {leaderboard.map((entry) => {
-                      const matchCount = entry.member.votes.filter(vote =>
-                        [...countdownResults, ...hottest200Results].some(r => r.songId === vote.songId)
-                      ).length;
-                      const efficiency = calculateEfficiency(entry.score, maxPossibleScore);
-                      const profile = getProfileForMember(entry.member.id);
-
-                      return (
-                        <div
-                          key={entry.member.id}
-                          onClick={() => profile && setSelectedProfile(profile)}
-                          className={`leaderboard-entry relative flex items-center ${bumps.has(entry.member.id) ? 'score-bump' : ''} gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg transition ${
-                            getRank(entry.member.id) <= 3 && entry.score > 0
-                              ? 'bg-gradient-to-r from-yellow-50 to-primary-50 border border-yellow-300'
-                              : 'bg-gray-50'
-                          } ${profile ? 'cursor-pointer hover:shadow-md' : ''}`}
-                        >
-                          <div className={`rank-badge flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full font-bold text-lg sm:text-xl ${
-                            entry.score === 0 ? 'bg-gray-200 text-gray-400' :
-                            getRank(entry.member.id) === 1 ? 'bg-yellow-500 text-white' :
-                            getRank(entry.member.id) === 2 ? 'bg-gray-400 text-white' :
-                            getRank(entry.member.id) === 3 ? 'bg-primary-600 text-white' :
-                            'bg-gray-300 text-gray-700'
-                          }`}>
-                            {entry.score === 0 ? '-' : getRank(entry.member.id)}
-                          </div>
-                          <div className="member-info flex-1 min-w-0">
-                            <div className="member-name-row flex items-center gap-2 flex-wrap">
-                              <div className="member-name font-bold text-sm sm:text-lg text-gray-900">{entry.member.name}</div>
-                              {profile && profile.label && (
-                                <span className="member-label bg-gradient-to-r from-primary-400 to-secondary-400 text-white text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full whitespace-nowrap">
-                                  {profile.label}
-                                </span>
-                              )}
-                            </div>
-                            <div className="member-stats text-xs sm:text-sm text-gray-600">
-                              {matchCount} match{matchCount !== 1 ? 'es' : ''} • {entry.member.votes.length}/10 votes
-                            </div>
-                            <WinnerPickBadge
-                              member={entry.member}
-                              songs={songs}
-                              countdownResults={countdownResults}
-                              hottest200Results={hottest200Results}
-                              className="mt-1"
-                            />
-                            {maxPossibleScore > 0 && (
-                              <div className="efficiency-bar-container mt-1">
-                                <div className="efficiency-bar-wrapper flex items-center gap-2">
-                                  <div className="efficiency-bar flex-1 bg-gray-200 rounded-full h-2 overflow-hidden">
-                                    <div
-                                      className="efficiency-bar-fill bg-gradient-to-r from-green-400 to-blue-500 h-full transition-all"
-                                      style={{ width: `${efficiency}%` }}
-                                    />
-                                  </div>
-                                  <span className="efficiency-percentage text-xs font-semibold text-gray-600 w-12">
-                                    {efficiency}%
-                                  </span>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                          <div className="member-score text-right">
-                            <div className="score-value text-2xl sm:text-3xl font-black text-primary-600">
-                              {entry.score}
-                            </div>
-                            {maxPossibleScore > 0 && (
-                              <div className="score-max text-xs text-gray-500">
-                                of {maxPossibleScore}
-                              </div>
-                            )}
-                            {bumps.has(entry.member.id) && (
-                              <div key={bumpId} className="score-delta">+{bumps.get(entry.member.id)}</div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                <HomeLeaderboard
+                  leaderboard={leaderboard}
+                  songs={songs}
+                  countdownResults={countdownResults}
+                  hottest200Results={hottest200Results}
+                  myMateId={myMateId}
+                  onSelectProfile={setSelectedProfile}
+                  onShowBreakdown={() => setShowDetailedBreakdown(true)}
+                />
                 </div>
                 {!hasHottest200Started && (
                   <TippedToWin
@@ -661,6 +486,16 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                   </div>
                 )}
 
+                {/* Before results the welcome overlaps the hero, so "you" sits below it */}
+                {hasPredictions && (
+                  <MyStanding
+                    members={visibleMembers}
+                    allMembers={familyMembers}
+                    countdownResults={countdownResults}
+                    hottest200Results={hottest200Results}
+                  />
+                )}
+
                 {hasPredictions && (
                 <div className="predictions-submitted bg-white rounded-2xl shadow-lg p-4 sm:p-6 border-2 border-primary-200">
                   <h3 className="predictions-submitted-title text-xl sm:text-2xl font-bold mb-4 text-gray-800">
@@ -713,7 +548,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
 
         {/* Awards Section - when Hottest 100 is complete, hidden while Hottest 200 is in progress */}
         {isHottest100Complete && awards.length > 0 && (!hasHottest200Started || isHottest200Complete) && (
-          <div className="awards-section mb-12">
+          <div className="awards-section mb-6 sm:mb-12">
             <div className="awards-header text-center mb-6">
               <h2 className="awards-title text-2xl sm:text-4xl font-black mb-2 bg-gradient-to-r from-yellow-600 via-primary-600 to-secondary-600 bg-clip-text text-transparent">
                 <span className="text-yellow-600"><Icon name="trophy" /></span> {isHottest200Complete ? 'Hottest 200' : 'Hottest 100'} Awards <span className="text-yellow-600"><Icon name="trophy" /></span>
@@ -763,96 +598,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
         )}
       </div>
 
-      {/* Profile Modal */}
       {selectedProfile && (
-        <div
-          className="profile-modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-          onClick={() => setSelectedProfile(null)}
-        >
-          <div
-            className="profile-modal bg-white rounded-lg shadow-xl max-w-2xl w-full p-4 sm:p-6 max-h-[80vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="profile-modal-header flex items-center justify-between mb-4">
-              <h3 className="profile-modal-title text-lg sm:text-xl font-bold">
-                {familyMembers.find(m => m.id === selectedProfile.familyMemberId)?.name}'s Music Taste
-              </h3>
-              <button
-                onClick={() => setSelectedProfile(null)}
-                className="profile-modal-close text-gray-500 hover:text-gray-700 text-2xl"
-              >
-                ×
-              </button>
-            </div>
-
-            {selectedProfile.musicTasteDescription ? (
-              <p className="profile-description text-sm sm:text-base text-gray-700 leading-relaxed mb-6">
-                {selectedProfile.musicTasteDescription}
-              </p>
-            ) : (
-              <p className="profile-description-empty text-sm text-gray-500 italic mb-6">No music taste profile generated yet</p>
-            )}
-
-            {/* Member's Picks */}
-            {(() => {
-              const member = familyMembers.find(m => m.id === selectedProfile.familyMemberId);
-              if (!member || member.votes.length === 0) return null;
-
-              return (
-                <div className="profile-picks">
-                  <h4 className="profile-picks-title text-base sm:text-lg font-bold mb-3 text-gray-800">Their Picks</h4>
-                  <div className="profile-picks-grid grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-2">
-                    {member.votes.map((vote) => {
-                      const song = songs.find((s) => s.id === vote.songId);
-                      if (!song) return null;
-
-                      // Check if song is in countdown
-                      const countdownEntry = [...countdownResults, ...hottest200Results].find(
-                        r => r.songId === vote.songId
-                      );
-                      const isMatched = !!countdownEntry;
-
-                      return (
-                        <div
-                          key={vote.songId}
-                          className={`profile-pick-item flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg ${
-                            isMatched
-                              ? 'bg-green-50 border-2 border-green-500'
-                              : 'bg-gray-50'
-                          }`}
-                        >
-                          {song.thumbnail && (
-                            <LazyImage
-                              src={song.thumbnail}
-                              alt={`${song.title} artwork`}
-                              className="profile-pick-thumbnail w-10 h-10 sm:w-12 sm:h-12 rounded object-cover flex-shrink-0"
-                            />
-                          )}
-                          <div className="profile-pick-info flex-1 min-w-0">
-                            <div className="profile-pick-title font-semibold text-xs sm:text-sm truncate">{song.title}</div>
-                            <div className="profile-pick-artist-row text-[10px] sm:text-xs text-gray-600 flex items-center gap-1">
-                              <span className="profile-pick-artist truncate">{song.artist}</span>
-                              {song.isAustralian && (
-                                <span className="profile-pick-australian-badge bg-primary-500 text-white text-[10px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">
-                                  AUS
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          {countdownEntry && (
-                            <div className="profile-pick-position font-bold text-green-600 text-sm sm:text-lg flex-shrink-0">
-                              #{countdownEntry.position}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
+        <ProfileModal profile={selectedProfile} onClose={() => setSelectedProfile(null)} />
       )}
 
       {/* Detailed Breakdown Modal */}

@@ -1,9 +1,9 @@
 // Event branding — the one place to update each year.
 // Drop new artwork into src/assets/brand/ (keep the same filenames, or change the imports below).
 
-import logo from '../assets/brand/logo.png';
-import mascot from '../assets/brand/mascot.png';
-import background from '../assets/brand/background.jpg';
+import logo from '../assets/brand/logo.webp';
+import mascot from '../assets/brand/mascot.webp';
+import background from '../assets/brand/background.webp';
 import backgroundTv from '../assets/brand/background-tv.jpg';
 import appIcon from '../assets/brand/app-icon.png';
 
@@ -43,6 +43,12 @@ export const brand = {
   // Google Cast receiver app ID for the "Cast" button in TV mode (from the Cast developer console,
   // pointing at /cast-receiver.html). Not a secret. Leave null to hide the button.
   castAppId: (import.meta.env.VITE_CAST_APP_ID as string | undefined) || ('535FEFDA' as string | null),
+
+  // Public VAPID key for song alerts when the app is closed (web push). Not a secret: its private half
+  // is the VAPID_PRIVATE_KEY Supabase secret used by the send-push function. Set to null to turn push off
+  // (alerts then only arrive while the app is open in the background).
+  pushPublicKey: (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined)
+    || ('BEqRPFBUyH1jvQy1njR8YBUzg1bUbsfAShFRLReUvWJkTPKwwi7QWHDKiWs2UOLRoJToUTkK3D76xb-NIgjfZIM' as string | null),
 };
 
 export const COUNTDOWN_YEAR = brand.countdownYear;

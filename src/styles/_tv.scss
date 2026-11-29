@@ -225,6 +225,55 @@
         // max-height: fit-content;
     }
 
+    // Phones and small tablets: TV mode stacks into one column (song, podium, songs, leaderboard)
+    // instead of squeezing the TV's side-by-side layout. TVs and laptops are unchanged.
+    @media (max-width: 1023px) {
+        .left-column {
+            border-right: 0;
+            border-bottom: 1px solid hsl(from var(--accent-col-base) h s l / 0.5);
+        }
+
+        .right-column {
+            height: auto;
+        }
+
+        // The leaderboard is what people check on a phone, so it comes before the song list
+        .leaderboard-wrapper { order: -1; }
+
+        .leaderboard-wrapper > :last-child {
+            overflow-y: visible;
+        }
+
+        .header-group {
+            flex-direction: column;
+            align-items: stretch;
+
+            > :nth-child(2) { max-width: none; }
+            .logo { max-width: 12rem; }
+        }
+
+        .list-table {
+            max-height: 24rem;
+
+            &.leaderboard { grid-template-columns: 1fr; max-height: none; }
+
+            .list-item-song {
+                font-size: 1rem;
+
+                .song-info {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    gap: 0.25rem;
+                    .song-title { font-size: 1.1em; max-width: 100%; }
+                }
+            }
+        }
+
+        .member .member-name { font-size: 1.1rem; }
+
+        .commentary-quip { font-size: 1rem; }
+    }
+
 }
 // Cast / full screen / "Show on your TV" controls, bottom-right of TV mode
 .tv-screen-controls {

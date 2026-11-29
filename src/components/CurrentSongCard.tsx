@@ -1,8 +1,9 @@
 import React from 'react';
-import type { Song } from '../types';
+import type { Song, FamilyMember } from '../types';
 import { getPositionAdjective } from '../data/positionAdjectives';
 import { COUNTDOWN_YEAR } from '../config/brand';
 import { Icon } from './icons/Icon';
+import { joinNames } from '../utils/winnerPick';
 
 export interface CurrentSongCardProps {
   /** The song to display */
@@ -23,6 +24,9 @@ export interface CurrentSongCardProps {
   id?: string;
   /** Optional additional class for the card container (e.g., for CSS hooks) */
   cardClassName?: string;
+  /** Mates who picked this song, shown under the artist */
+  pickedBy?: FamilyMember[];
+  myMateId?: string | null;
 }
 
 /**
@@ -41,6 +45,8 @@ export const CurrentSongCard: React.FC<CurrentSongCardProps> = ({
   className = '',
   id = 'song',
   cardClassName = '',
+  pickedBy,
+  myMateId,
 }) => {
   // Determine fallback gradient based on variant
   const fallbackGradient = isNumberOne
@@ -57,6 +63,12 @@ export const CurrentSongCard: React.FC<CurrentSongCardProps> = ({
   };
 
   // Default label if not provided - uses position-based adjective
+  const others = (pickedBy ?? []).filter(p => p.id !== myMateId).map(p => p.name);
+  const isMine = !!myMateId && !!pickedBy?.some(p => p.id === myMateId);
+  const pickersLine = isMine
+    ? (others.length ? `Your pick! Also ${joinNames(others)}` : 'Your pick!')
+    : others.length ? `Picked by ${joinNames(others)}` : '';
+
   const displayLabel = label ?? (isNumberOne ? `#1 Song of ${COUNTDOWN_YEAR}` : getPositionAdjective(position));
 
   return (
@@ -96,6 +108,7 @@ export const CurrentSongCard: React.FC<CurrentSongCardProps> = ({
                 <span className="aus-badge">AUS</span>
               )}
             </p>
+            {pickersLine && <p className="song-card-pickers">{pickersLine}</p>}
           </div>
         </div>
 

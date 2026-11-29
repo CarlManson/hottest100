@@ -85,3 +85,20 @@ ANTHROPIC_API_KEY=your_anthropic_api_key_here
 - Verify your Anthropic API key is valid
 - Check you have sufficient credits in your Anthropic account
 - Confirm the secret is set: `supabase secrets list`
+
+## Song alerts with the app closed (`send-push`)
+
+Phones that turn on song alerts also subscribe to web push, so alerts arrive even when Fairest 100 is closed.
+The Admin/Host browser calls `send-push` after each countdown change; the function reads the countdown,
+works out what's new (`_shared/pushPlan.ts`, tested in `src/utils/pushPlan.test.ts`) and sends each alert once
+(`push_log` remembers what went out).
+
+1. Run `supabase-add-push.sql` in the SQL Editor (tables `push_subscriptions`, `push_log` and two functions phones use to subscribe)
+2. Set the VAPID keys. The public key is also `pushPublicKey` in `src/config/brand.ts`; the private key is secret:
+   ```bash
+   supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:you@example.com
+   ```
+   New keys: `npx web-push generate-vapid-keys` (then update `brand.ts`; existing phones re-subscribe when they open the app).
+3. `supabase functions deploy send-push`
+
+Until all three are done the app quietly falls back to in-app alerts (only while the app is open in the background).

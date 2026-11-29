@@ -8,7 +8,6 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "sass:watch": "sass --watch src/styles/index.scss:src/styles/compiled.css",
     "test": "vitest run"
   },
   "dependencies": {

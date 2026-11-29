@@ -33,3 +33,22 @@
     transform: scale($scale);
   }
 }
+
+// Placeholder while a screen loads for the first time (keeps the footer from jumping up)
+.screen-loading {
+  min-height: 60vh;
+}
+
+// Countdown entry on phones: before a search, show only the first few songs to tap
+@media (max-width: 1023px) {
+  .add-song-list.is-unsearched > .add-song-item:nth-child(n + 9) {
+    display: none;
+  }
+}
+
+// Room for the Undo bar at the bottom of the Countdown page on phones
+@media (max-width: 1023px) {
+  main:has(.countdown-undo-toast) {
+    padding-bottom: 5rem;
+  }
+}

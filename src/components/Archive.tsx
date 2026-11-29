@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getLeaderboard } from '../utils/scoring';
 import { membersInGroup } from '../utils/groups';
@@ -6,11 +6,25 @@ import type { Archive as ArchiveType } from '../types';
 import { Icon } from './icons/Icon';
 
 export const Archive: React.FC = () => {
-  const { archives } = useApp();
-  const [selectedArchive, setSelectedArchive] = useState<ArchiveType | null>(
-    archives.length > 0 ? archives[0] : null
-  );
+  const { archives, loadArchiveData } = useApp();
+  const [selectedId, setSelectedId] = useState<string>(archives[0]?.id ?? '');
+  // Fetched when a year is picked: archives are big and only this page needs them
+  const [loaded, setLoaded] = useState<{ id: string; data: ArchiveType['data'] | null } | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
+
+  useEffect(() => {
+    if (!selectedId && archives[0]) setSelectedId(archives[0].id);
+  }, [archives, selectedId]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    let cancelled = false;
+    loadArchiveData(selectedId).then((data) => {
+      if (!cancelled) setLoaded({ id: selectedId, data });
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
 
   if (archives.length === 0) {
     return (
@@ -22,6 +36,11 @@ export const Archive: React.FC = () => {
       </div>
     );
   }
+
+  const summary = archives.find(a => a.id === selectedId) ?? null;
+  const loading = !loaded || loaded.id !== selectedId;
+  const selectedArchive: ArchiveType | null =
+    summary && !loading && loaded?.data ? { ...summary, data: loaded.data } : null;
 
   // Each archive keeps the groups that existed that season
   const archiveGroups = (selectedArchive?.data.groups ?? []).filter(g => g.memberIds.length > 0);
@@ -43,10 +62,9 @@ export const Archive: React.FC = () => {
       <div className="mb-6">
         <label className="block text-sm font-bold text-gray-700 mb-2">Select Year:</label>
         <select
-          value={selectedArchive?.id || ''}
+          value={selectedId}
           onChange={(e) => {
-            const archive = archives.find(a => a.id === e.target.value);
-            setSelectedArchive(archive || null);
+            setSelectedId(e.target.value);
             setSelectedGroupId('');
           }}
           className="p-3 border-2 border-gray-200 rounded-lg focus:border-primary-500 focus:outline-none text-lg font-semibold"
@@ -58,6 +76,13 @@ export const Archive: React.FC = () => {
           ))}
         </select>
       </div>
+
+      {loading && (
+        <div className="bg-white rounded-lg shadow-md p-8 text-center text-gray-500" role="status">Loading {summary?.year}…</div>
+      )}
+      {!loading && !selectedArchive && (
+        <div className="bg-white rounded-lg shadow-md p-8 text-center text-gray-600">Couldn't load that year. Check your connection and try again.</div>
+      )}
 
       {selectedArchive && (
         <>

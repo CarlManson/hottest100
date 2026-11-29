@@ -146,7 +146,9 @@ export const AlertsPanel: React.FC<PanelProps> = ({ notifications, members, open
           </div>
 
           <p className="text-xs text-white/70 leading-relaxed">
-            Keep Fairest 100 open in the background. If you close it completely, the alerts stop.
+            {notifications.pushOn
+              ? 'Alerts arrive even when Fairest 100 is closed. Turn them off here any time.'
+              : 'Keep Fairest 100 open in the background. If you close it completely, the alerts stop.'}
           </p>
         </div>
       </div>

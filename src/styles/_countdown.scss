@@ -63,7 +63,7 @@
         backdrop-filter: blur(20px) brightness(0.7);
         border-radius: 1rem;
         padding: 1rem;
-        outline: 1px solid fade-out($white, 0.9);
+        outline: 1px solid rgba($white, 0.1);
         
 
         .big-number {

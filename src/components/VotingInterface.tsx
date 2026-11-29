@@ -216,7 +216,7 @@ export const VotingInterface: React.FC = () => {
           <input
             type="text"
             placeholder="Enter name"
-            className="flex-1 p-2 sm:p-3 border-2 border-gray-300 rounded-lg focus:border-primary-500 focus:outline-none text-sm sm:text-base"
+            className="flex-1 min-w-0 p-2 sm:p-3 border-2 border-gray-300 rounded-lg focus:border-primary-500 focus:outline-none text-sm sm:text-base"
             value={newMemberName}
             onChange={(e) => setNewMemberName(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleAddMember()}
@@ -225,7 +225,7 @@ export const VotingInterface: React.FC = () => {
             onClick={handleAddMember}
             className="bg-primary-500 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-primary-600 transition font-bold text-sm sm:text-base whitespace-nowrap"
           >
-            Add Member
+            Add mate
           </button>
         </div>
 
@@ -247,15 +247,17 @@ export const VotingInterface: React.FC = () => {
               </button>
               <button
                 onClick={() => handleStartEdit(member)}
-                className="text-blue-600 hover:text-blue-800 font-bold text-sm sm:text-base"
-                title="Manage Member"
+                className="text-blue-600 hover:text-blue-800 font-bold text-sm sm:text-base p-2 rounded-lg hover:bg-blue-50"
+                title="Manage mate"
+                aria-label={`Manage ${member.name}`}
               >
                 <Icon name="edit" />
               </button>
               <button
                 onClick={() => handleDeleteMember(member)}
-                className="text-red-600 hover:text-red-800 font-bold text-lg sm:text-xl"
+                className="text-red-600 hover:text-red-800 font-bold text-lg sm:text-xl p-2 rounded-lg hover:bg-red-50"
                 title="Delete"
+                aria-label={`Delete ${member.name}`}
               >
                 <Icon name="close" />
               </button>

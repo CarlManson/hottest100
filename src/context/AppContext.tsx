@@ -1,15 +1,18 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import type { AppState, Song, FamilyMember, CountdownResult, MemberProfile, Archive, Group } from '../types';
+import type { AppState, Song, FamilyMember, CountdownResult, MemberProfile, Archive, ArchiveSummary, Group } from '../types';
 import { supabase } from '../lib/supabase';
 import { generateMusicTasteProfileAPI } from '../utils/profileGenerator';
 import { getRandomQuip } from '../data/songQuips';
+import { requestPushSend } from '../utils/push';
 
 interface AppContextType extends AppState {
   loading: boolean;
   isGeneratingProfiles: boolean;
   profileError: string;
-  archives: Archive[];
+  /** Archived years, newest first. Their data is fetched with loadArchiveData when needed. */
+  archives: ArchiveSummary[];
+  loadArchiveData: (archiveId: string) => Promise<Archive['data'] | null>;
   groups: Group[];
   /** False until supabase-add-groups.sql has been run */
   groupsAvailable: boolean;
@@ -51,7 +54,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     hottest200Results: [],
     profiles: [],
   });
-  const [archives, setArchives] = useState<Archive[]>([]);
+  const [archives, setArchives] = useState<ArchiveSummary[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [groupsAvailable, setGroupsAvailable] = useState(false);
   const [winnerPickAvailable, setWinnerPickAvailable] = useState(false);
@@ -297,10 +300,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setState((prev) => ({ ...prev, profiles }));
   };
 
+  // Only the list of years: each year's data is a few hundred KB, and only the Archive page needs it
   const loadArchives = async () => {
     const { data, error } = await (supabase
       .from('archives') as any)
-      .select('*')
+      .select('id, year, archived_at')
       .order('year', { ascending: false });
 
     if (error) {
@@ -308,14 +312,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return;
     }
 
-    const archives: Archive[] = (data || []).map((row: any) => ({
+    const archives: ArchiveSummary[] = (data || []).map((row: any) => ({
       id: row.id,
       year: row.year,
       archivedAt: new Date(row.archived_at),
-      data: row.data,
     }));
 
     setArchives(archives);
+  };
+
+  const loadArchiveData = async (archiveId: string): Promise<Archive['data'] | null> => {
+    const { data, error } = await (supabase
+      .from('archives') as any)
+      .select('data')
+      .eq('id', archiveId)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Error loading archive:', error);
+      return null;
+    }
+    return (data?.data as Archive['data']) ?? null;
   };
 
   const loadGroups = async () => {
@@ -515,6 +532,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       console.error('Error adding countdown result:', error);
       throw error;
     }
+    // Alerts for phones with the app closed (the server works out what's new)
+    requestPushSend();
   };
 
   const updateCountdownResults = async (results: Omit<CountdownResult, 'id'>[]) => {
@@ -562,6 +581,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // Manually load the updated results (since we blocked real-time updates during the operation)
       await loadCountdownResults();
     }
+    // Alerts for phones with the app closed (the server works out what's new)
+    requestPushSend();
   };
 
   const addHottest200Result = async (result: Omit<CountdownResult, 'id'>) => {
@@ -582,6 +603,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       console.error('Error adding hottest200 result:', error);
       throw error;
     }
+    // Alerts for phones with the app closed (the server works out what's new)
+    requestPushSend();
   };
 
   const updateHottest200Results = async (results: Omit<CountdownResult, 'id'>[]) => {
@@ -629,6 +652,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // Manually load the updated results (since we blocked real-time updates during the operation)
       await loadCountdownResults();
     }
+    // Alerts for phones with the app closed (the server works out what's new)
+    requestPushSend();
   };
 
   const clearAllData = async () => {
@@ -934,6 +959,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isGeneratingProfiles,
         profileError,
         archives,
+        loadArchiveData,
         groups,
         groupsAvailable,
         winnerPickAvailable,

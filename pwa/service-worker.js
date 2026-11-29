@@ -92,3 +92,26 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
+
+// Song alerts sent by the server (supabase/functions/send-push), so they arrive with the app closed.
+// If someone is looking at the app right now they can see the songs, so skip the buzz.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'Fairest 100', body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (windows.some((client) => client.visibilityState === 'visible')) return;
+    await self.registration.showNotification(data.title || 'Fairest 100', {
+      body: data.body || '',
+      tag: data.tag,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      data: { url: '/' },
+    });
+  })());
+});
+

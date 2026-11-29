@@ -1,15 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ROLE_LABELS } from './utils/auth';
 import { PublicHome } from './components/PublicHome';
-import { TVMode } from './components/TVMode';
-import { VotingInterface } from './components/VotingInterface';
-import { CountdownEntry } from './components/CountdownEntry';
-import { Leaderboard } from './components/Leaderboard';
-import { DetailedBreakdown } from './components/DetailedBreakdown';
-import { Settings } from './components/Settings';
-import { Archive } from './components/Archive';
+import { lazyScreen } from './utils/lazyScreen';
+
+// Home is in the main bundle. Every other screen loads the first time someone opens it,
+// so visitors on a phone don't download the Admin and Host screens.
+const TVMode = lazyScreen(() => import('./components/TVMode'), 'TVMode');
+const VotingInterface = lazyScreen(() => import('./components/VotingInterface'), 'VotingInterface');
+const CountdownEntry = lazyScreen(() => import('./components/CountdownEntry'), 'CountdownEntry');
+const Leaderboard = lazyScreen(() => import('./components/Leaderboard'), 'Leaderboard');
+const DetailedBreakdown = lazyScreen(() => import('./components/DetailedBreakdown'), 'DetailedBreakdown');
+const Settings = lazyScreen(() => import('./components/Settings'), 'Settings');
+const Archive = lazyScreen(() => import('./components/Archive'), 'Archive');
 import { AlertsBellButton, AlertsPanel } from './components/AlertsPanel';
 import { useIsMobile } from './hooks/useIsMobile';
 import { InstallBar, FooterInstall } from './components/InstallBar';
@@ -224,6 +228,7 @@ function AppContent() {
         )}
 
         <main>
+          <Suspense fallback={<div className="screen-loading" role="status" aria-label="Loading" />}>
           {activeTab === 'home' && <InstallBar />}
           {activeTab === 'home' && <PublicHome showTvButton={!isAuthenticated} onLoginClick={isAuthenticated ? undefined : () => setShowLoginModal(true)} onVoteClick={() => handleTabClick('voting')} />}
           {activeTab === 'tv' && <TVMode />}
@@ -233,6 +238,7 @@ function AppContent() {
           {activeTab === 'detailed-breakdown' && isAuthenticated && <DetailedBreakdown />}
           {activeTab === 'settings' && isAuthenticated && <Settings />}
           {activeTab === 'archive' && isAuthenticated && hasArchives && <Archive />}
+          </Suspense>
         </main>
 
         {showAlerts && activeTab !== 'tv' && (
@@ -322,7 +328,7 @@ function AppContent() {
 
         {/* Hide footer for TV mode */}
         {activeTab !== 'tv' && (
-        <footer className="bg-gradient-to-r from-primary-500 via-tertiary-500 to-secondary-500 border-t mt-12 py-6">
+        <footer className="bg-gradient-to-r from-primary-500 via-tertiary-500 to-secondary-500 border-t mt-6 sm:mt-12 py-6">
           <div className="max-w-7xl mx-auto px-6 text-center text-white text-sm">
             <p className="font-semibold">{brand.appName}: {brand.tagline}</p>
             <p className="mt-2 text-white/90 text-xs">
