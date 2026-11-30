@@ -399,7 +399,7 @@ export const TVMode: React.FC = () => {
 
               <div className="">
                 <div className="flex justify-between text-sm mb-1">
-                  <span className="font-semibold text-accent">
+                  <span className="font-semibold text-accent-light">
                     {hasHottest200Started ? 'Overall Progress' : 'Hottest 100 Progress'}
                   </span>
                   <span className="text-gray-400">
@@ -493,7 +493,7 @@ export const TVMode: React.FC = () => {
                         entry.score === 0 ? 'bg-gray-200 text-gray-400' :
                         getRank(entry.member.id) === 1 ? 'bg-yellow-500 text-white' :
                         getRank(entry.member.id) === 2 ? 'bg-gray-400 text-white' :
-                        getRank(entry.member.id) === 3 ? 'bg-primary-600 text-white' :
+                        getRank(entry.member.id) === 3 ? 'bg-amber-600 text-white' :
                         'bg-gray-300 text-gray-700'
                       }`}>
                         {entry.score === 0 ? '-' : getRank(entry.member.id)}

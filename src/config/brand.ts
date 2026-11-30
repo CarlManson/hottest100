@@ -4,7 +4,8 @@
 import logo from '../assets/brand/logo.webp';
 import mascot from '../assets/brand/mascot.webp';
 import background from '../assets/brand/background.webp';
-import backgroundTv from '../assets/brand/background-tv.jpg';
+import backgroundTv from '../assets/brand/background-tv.webp';
+import backgroundDark from '../assets/brand/background-dark.webp';
 import appIcon from '../assets/brand/app-icon.png';
 
 export const brand = {
@@ -20,6 +21,8 @@ export const brand = {
     mascot: mascot as string | null,
     background,
     backgroundTv,
+    // Deep-water backdrop for the dark sections (timer page, tracker during the countdown, TV mode)
+    backgroundDark,
     // Square app icon (512x512 PNG, solid background): browser tab, iPhone/Android home screen
     appIcon,
     // Optional different browser tab icon; falls back to appIcon
@@ -28,13 +31,15 @@ export const brand = {
 
   // Brand colours. The UI derives light/dark shades from these automatically.
   colors: {
-    primary: '#f97316',   // main brand colour (buttons, active tabs, highlights)
-    secondary: '#ec4899', // second gradient colour
-    tertiary: '#ef4444',  // middle stop of the signature gradient
-    surface: '#292e47',   // menu bar / dark panels
+    primary: '#2552c8',   // main brand colour (buttons, active tabs, highlights): the logo's "100" blue
+    secondary: '#e04fb8', // second gradient colour: coral pink
+    tertiary: '#7b5cf0',  // middle stop of the signature gradient: bubble violet
+    surface: '#18235c',   // menu bar / dark panels: deep-water navy
+    highlight: '#ff85e4', // call-to-action pink (dark text on it)
+    ink: '#18235c',       // headings and big numbers on the light pages
     // Countdown "hotness" scale used for accents that heat up as the countdown nears #1
-    cold: '#6ea4bc',
-    hot: '#ff9d00',
+    cold: '#3fc8e4',
+    hot: '#ff5fcf',
   },
 
   // Optional live radio stream for the "Listen live" button. Leave unset to hide it.
@@ -59,10 +64,14 @@ export function applyBrand() {
   root.setProperty('--brand-secondary', colors.secondary);
   root.setProperty('--brand-tertiary', colors.tertiary);
   root.setProperty('--brand-surface', colors.surface);
+  root.setProperty('--brand-highlight', colors.highlight);
+  root.setProperty('--brand-ink', colors.ink);
   root.setProperty('--hotness-cold', colors.cold);
   root.setProperty('--hotness-hot', colors.hot);
   root.setProperty('--brand-background', `url(${images.background})`);
   root.setProperty('--brand-background-tv', `url(${images.backgroundTv})`);
+  root.setProperty('--brand-background-dark', `url(${images.backgroundDark})`);
+  root.setProperty('--brand-mascot', images.mascot ? `url(${images.mascot})` : 'none');
 
   document.title = brand.appName;
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');

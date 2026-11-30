@@ -117,7 +117,7 @@ export const Archive: React.FC = () => {
                       text-2xl font-black w-10 h-10 flex items-center justify-center rounded-full
                       ${index === 0 ? 'bg-yellow-400 text-white' : ''}
                       ${index === 1 ? 'bg-gray-300 text-white' : ''}
-                      ${index === 2 ? 'bg-primary-600 text-white' : ''}
+                      ${index === 2 ? 'bg-amber-600 text-white' : ''}
                       ${index > 2 ? 'bg-gray-100 text-gray-600' : ''}
                     `}>
                       {index + 1}

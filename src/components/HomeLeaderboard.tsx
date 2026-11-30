@@ -97,7 +97,7 @@ export const HomeLeaderboard: React.FC<HomeLeaderboardProps> = ({
                   entry.score === 0 ? 'bg-gray-200 text-gray-400' :
                   rank === 1 ? 'bg-yellow-500 text-white' :
                   rank === 2 ? 'bg-gray-400 text-white' :
-                  rank === 3 ? 'bg-primary-600 text-white' :
+                  rank === 3 ? 'bg-amber-600 text-white' :
                   'bg-gray-300 text-gray-700'
                 }`}>
                   {entry.score === 0 ? '-' : rank}

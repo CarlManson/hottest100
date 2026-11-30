@@ -2,10 +2,12 @@
 
 /* Brand defaults; overridden at runtime from src/config/brand.ts */
 :root {
-  --brand-primary: #f97316;
-  --brand-secondary: #ec4899;
-  --brand-tertiary: #ef4444;
-  --brand-surface: #292e47;
+  --brand-primary: #2552c8;
+  --brand-secondary: #e04fb8;
+  --brand-tertiary: #7b5cf0;
+  --brand-surface: #18235c;
+  --brand-highlight: #ff85e4;
+  --brand-ink: #18235c;
 }
 
 /* Shade scales derived from the brand colours, exposed as Tailwind utilities
@@ -30,7 +32,23 @@
   --color-secondary-700: color-mix(in oklab, var(--brand-secondary) 70%, black);
 
   --color-tertiary-500: var(--brand-tertiary);
+  --color-highlight: var(--brand-highlight);
+  --color-ink: var(--brand-ink);
   --color-surface: var(--brand-surface);
+}
+
+/* Greys tinted towards the deep-water navy so text and panels sit with the brand */
+@theme {
+  --color-gray-50: #f5f8fe;
+  --color-gray-100: #ecf1fa;
+  --color-gray-200: #dde5f3;
+  --color-gray-300: #c6d0e5;
+  --color-gray-400: #97a2c0;
+  --color-gray-500: #69739a;
+  --color-gray-600: #4d5679;
+  --color-gray-700: #384066;
+  --color-gray-800: #222a55;
+  --color-gray-900: #151b47;
 }
 
 /* Fairest 100 icon set (src/components/icons). Icons take the text colour;
@@ -41,6 +59,6 @@
   vertical-align: -0.22em;
   overflow: visible;
 }
-:root { --icon-print: #ff6fae; }
+:root { --icon-print: #ff85e4; }
 /* On white-text buttons and dark panels, print in translucent white so it reads on any colour. */
 .text-white .icon { --icon-print: rgb(255 255 255 / 0.35); }
