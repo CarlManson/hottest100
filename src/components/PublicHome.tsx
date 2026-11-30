@@ -156,7 +156,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
   const isSplitBanner = hasBannerRightContent && !isCountdownFeature;
 
   return (
-    <div className="public-home min-h-screen">
+    <div className={`public-home min-h-screen ${totalResults > 0 ? 'is-live' : ''}`}>
       {/* Hero Section with Banner Background */}
       <div
         className={`hero-banner ${isCountdownFeature ? 'hero-banner--feature' : ''} relative py-6 sm:py-20 mb-8`}

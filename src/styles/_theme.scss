@@ -175,3 +175,36 @@ h1, h2, h3,
 
     a, button { color: $highlight; }
 }
+
+// Dark tracker section: white text on deep navy
+@mixin dark-hero {
+    background: linear-gradient(180deg, #121c52 0%, #0f1848 100%);
+
+    .hero-title-section,
+    .countdown {
+        color: white;
+        .text-white { color: white; }
+        [class*='text-white/'] { color: rgb(255 255 255 / 0.8); }
+    }
+
+    .hero-title { text-shadow: 0 2px 12px rgb(0 0 0 / 0.35); }
+
+    .hero-progress-bar {
+        background: rgb(255 255 255 / 0.1);
+        border-color: rgb(255 255 255 / 0.25);
+    }
+
+    .countdown {
+        h3, &-ticker { background: rgb(255 255 255 / 0.1); box-shadow: none; }
+        &-login-text { color: white; }
+    }
+}
+
+// While the timer is the only thing on Home, everything below the header is dark
+.app-shell:has(.hero-banner--feature) {
+    background: linear-gradient(180deg, #121c52 0%, #0d1440 100%);
+}
+.hero-banner--feature { @include dark-hero; }
+
+// During the countdown the tracker section (hero) goes dark; the rest stays light
+.public-home.is-live .hero-banner { @include dark-hero; }
