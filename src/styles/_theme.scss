@@ -136,18 +136,15 @@ h1, h2, h3,
 // --- Countdown timer (before the countdown) ------------------------------
 .countdown {
     h3 {
-        display: inline-block;
-        color: white;
-        background: rgb(24 35 92 / 0.78);
-        padding: 0.15em 0.5em;
-        border-radius: 0.25rem;
+        color: $ink;
         text-transform: none;
         letter-spacing: 0;
     }
 
+    // Light number cards
     &-ticker {
-        color: white;
-        background: rgb(24 35 92 / 0.72);
+        color: $ink;
+        background: rgb(255 255 255 / 0.92);
         backdrop-filter: none;
         outline: none;
         border-radius: 0.375rem;
@@ -195,8 +192,8 @@ h1, h2, h3,
     }
 
     .countdown {
-        h3, &-ticker { background: rgb(255 255 255 / 0.1); box-shadow: none; }
-        &-login-text { color: white; }
+        h3, &-login-text { color: white; }
+        .countdown-ticker { color: $ink; }
     }
 }
 
