@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] - 2026-11-27
+## [Unreleased] - 2026-11-30
 
 ### Action needed before the countdown
 - **Run the SQL scripts** in the Supabase SQL Editor, if not done yet (new projects get most of these from `supabase-schema.sql`):
@@ -13,8 +13,40 @@
 - **Redeploy the AI profile function** (`supabase functions deploy generate-profile`) so only a signed-in Admin or Host can spend API credit
 - **Delete the old `VITE_AUTH_USERNAME` / `VITE_AUTH_PASSWORD` secrets** from GitHub; the app no longer reads them
 - **Set the countdown date** in Settings → Event once Triple J announces it ("Use default" picks the fourth Saturday of January)
-- **Drop in the new event branding**: see `src/assets/brand/README.md` and `src/config/brand.ts`
+- **Update `SONGS_RELEASE_AT`** in `src/utils/songsRelease.ts` each season (the Admin/Host "Songs added in …" line)
 - Optional: set `VITE_STREAM_URL` to show the "Listen live" button, and `VITE_CAST_APP_ID` (or `brand.castAppId`) for the Cast button
+
+### Changed — 2026 underwater brand (#96)
+- New Fairest 100 logo, light water header with the seaweed artwork on the right (desktop), and a pale water-to-periwinkle page gradient, taking its mood from this year's Hottest 100 page
+- Colours: logo blue, coral pink and bubble violet gradients, a deep-navy menu bar, footer and headings, and pink uppercase call-to-action buttons (TV Mode, Log in, the active menu tab). Greys are tinted navy. Third place is bronze (amber) again
+- Archivo for headings, condensed for big numbers (countdown tiles, positions, scores)
+- Home goes dark while the timer is the only thing showing: a deep-water background, white text, light number cards and faint seaweed in the corner. During the countdown the tracker section (title, progress bar, TV Mode) stays dark and the cards below stay light
+- TV mode uses the deep-water background with faint seaweed; the lite `/tv` page and the Cast receiver use the new colours
+- New app icon: the logo's "100" with the seaweed behind it (tab, iPhone, Android and installed app)
+- All artwork is WebP (dark background 31KB, light background 11KB). Brand colours, including the new `highlight` and `ink`, live in `src/config/brand.ts`; the theme is `src/styles/_theme.scss`
+
+### Added — who picked it (#94, #95)
+- "Which mate are you?" on Home (shared with the alerts sheet, this device only), then a "You're 3rd · 140 pts" chip that jumps to your row. Your row and picks are highlighted
+- Name chips for every picker on Latest Entries (Home and TV), "Picked by …" on the now-playing card and on the Countdown page's song list and results, with a burst when a picked song lands
+- Rank arrows (▲2 / ▼1) on each leaderboard row for the latest song, worked out from the results so every device agrees
+- **Share top 10** in a mate's profile draws a picture of their picks, where each landed and their score, and opens the share sheet (or downloads it on a computer)
+
+### Added — alerts with the app closed (#94, #95)
+- Turning alerts on also subscribes the phone to web push. After each countdown change the `send-push` function sends the same alerts as the app (start, every 10 songs, your pick), each once, and drops dead subscriptions. In-app alerts stand down while push is on
+- The function makes and keeps its own keys, so there are no secrets to set. `VITE_PUSH=off` turns push off. Already live on Supabase
+
+### Added — triple j auto-fill (#91)
+- **Auto-fill from triple j** on the Countdown page: when switched on, it checks triple j's live countdown every minute and adds the songs it can match. **Check now** is a dry run
+- Songs it can't match, close calls and positions already holding a different song are listed for a person; nothing is overwritten, and two browsers can't add duplicates
+- Runs through the `triplej-countdown` edge function (Admin/Host only, deployed 27 Nov 2026). `?triplejYear=25` tests against last year
+
+### Added — songs countdown for Admin and Host (#92)
+- A text line, "Songs added in 1d 4h 12m", under the Home timer and at the top of Mates & Picks, until the song list goes in (1 Dec 2026, 8:00 AM AWST). Visitors never see it
+
+### Changed — one menu, phone polish and speed (#93, #94)
+- The mobile dropdown and the desktop bar are now one list, so labels always match ("Mates & Picks", "Log out (Admin)"). The dropdown is used below 1024px
+- Phones: no podium until the final one, tighter sections, shorter labels ("5 of 10 picks in", "pts"); TV mode stacks into one column below 1024px; bigger buttons on Mates & Picks and the Countdown page, with "Next up: #44" and an Undo bar
+- Faster: artwork as WebP, every screen except Home loads when first opened, and an archive year's data loads only on the Archive page
 
 ### Added — Admin and Host logins
 - Real Supabase Auth logins (email + password, sign-ups off, users created in the Supabase dashboard) replace the old shared username/password that was baked into the site's JavaScript
@@ -53,7 +85,7 @@
 - Three kinds of alert: a round-up every 10 songs (Hottest 100 and 200), "your pick is in" when one of your mate's songs is played, and one when the countdown starts
 - Alerts are now for **phones and tablets only**. A bell next to the menu button (crossed out when off) opens a panel from the bottom of the screen with the on/off switch, "Which mate are you?" (for pick alerts) and a note that alerts are for this device only
 - The Home alerts bar and footer toggle are gone; desktops no longer send alerts
-- Alerts go through the service worker, which Android Chrome and iPhone home-screen apps require. They still only fire while the app is open in the background; alerts with the app fully closed would need a web push service
+- Alerts go through the service worker, which Android Chrome and iPhone home-screen apps require. Since the web push update below, they also arrive with the app fully closed
 
 ### Added — Parties (member groups)
 - Parties (e.g. The Fair Family, Work, Friends) are managed on the **Mates & Picks** page (formerly Votes), below the list of mates. The panel appears once there are more than two mates (or a party already exists). A mate can be in several parties
