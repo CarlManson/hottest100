@@ -5,6 +5,7 @@ import logo from '../assets/brand/logo.webp';
 import mascot from '../assets/brand/mascot.webp';
 import background from '../assets/brand/background.webp';
 import backgroundTv from '../assets/brand/background-tv.webp';
+import backgroundDark from '../assets/brand/background-dark.webp';
 import appIcon from '../assets/brand/app-icon.png';
 
 export const brand = {
@@ -20,6 +21,8 @@ export const brand = {
     mascot: mascot as string | null,
     background,
     backgroundTv,
+    // Deep-water backdrop for the dark sections (timer page, tracker during the countdown, TV mode)
+    backgroundDark,
     // Square app icon (512x512 PNG, solid background): browser tab, iPhone/Android home screen
     appIcon,
     // Optional different browser tab icon; falls back to appIcon
@@ -67,6 +70,7 @@ export function applyBrand() {
   root.setProperty('--hotness-hot', colors.hot);
   root.setProperty('--brand-background', `url(${images.background})`);
   root.setProperty('--brand-background-tv', `url(${images.backgroundTv})`);
+  root.setProperty('--brand-background-dark', `url(${images.backgroundDark})`);
   root.setProperty('--brand-mascot', images.mascot ? `url(${images.mascot})` : 'none');
 
   document.title = brand.appName;

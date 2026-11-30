@@ -7,7 +7,8 @@ Everything event-specific lives here and in `src/config/brand.ts`.
 | `logo.webp` | Header, TV mode | Transparent WebP (or PNG/SVG), wide format |
 | `mascot.webp` | Seaweed growing up from the bottom corners of the home hero and TV mode | Transparent, artwork sitting on its bottom edge. Set `images.mascot` to `null` to hide |
 | `background.webp` | Header, home hero and login backgrounds | ~1600px wide, busy textures are fine (it's darkened) |
-| `background-tv.webp` | TV mode backdrop (tinted navy in `_tv.scss` so white text reads) | Pre-blurred works best |
+| `background-tv.webp` | Spare TV backdrop (TV mode now uses the dark one) | Pre-blurred works best |
+| `background-dark.webp` | Deep-water backdrop for the dark sections: Home while the timer shows, the tracker during the countdown, and TV mode | Dark enough for white text |
 | `app-icon.png` | Browser tab icon and the home screen icon when someone adds the site to their phone | Square 512×512 PNG with a solid background (iPhones turn transparent areas black; they round the corners for you) |
 
 Keep the page light: save artwork as WebP (around quality 75). The old 1.2MB background JPG became 120KB as WebP with no visible change.

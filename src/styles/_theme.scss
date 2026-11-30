@@ -178,7 +178,7 @@ h1, h2, h3,
 
 // Dark tracker section: white text on deep navy
 @mixin dark-hero {
-    background: linear-gradient(180deg, #121c52 0%, #0f1848 100%);
+    background: #0f1f5c var(--brand-background-dark) no-repeat center / cover;
 
     .hero-title-section,
     .countdown {
@@ -202,7 +202,7 @@ h1, h2, h3,
 
 // While the timer is the only thing on Home, everything below the header is dark
 .app-shell:has(.hero-banner--feature) {
-    background: linear-gradient(180deg, #121c52 0%, #0d1440 100%);
+    background: #0f1f5c var(--brand-background-dark) no-repeat center / cover;
 }
 .hero-banner--feature { @include dark-hero; }
 

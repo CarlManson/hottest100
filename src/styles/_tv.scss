@@ -2,11 +2,10 @@
 
 [data-display-mode=tv] {
 
-    // Deep water: the pale brand water, tinted navy so white text holds up on a TV
+    // Deep water backdrop so white text holds up on a TV
     #tv-mode-container {
         background:
-            linear-gradient(180deg, rgb(24 35 92 / 0.45) 0%, rgb(14 22 66 / 0.82) 100%),
-            var(--brand-background-tv) no-repeat center center / cover;
+            #0f1f5c var(--brand-background-dark) no-repeat center center / cover;
         isolation: isolate;
 
         // Seaweed along the bottom edge
