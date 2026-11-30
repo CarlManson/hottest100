@@ -201,7 +201,27 @@ h1, h2, h3,
 .app-shell:has(.hero-banner--feature) {
     background: #0f1f5c var(--brand-background-dark) no-repeat center / cover;
 }
-.hero-banner--feature { @include dark-hero; }
+.hero-banner--feature {
+    @include dark-hero;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+
+    // Faint seaweed in the bottom corner, as in TV mode
+    &::after {
+        content: '';
+        position: absolute;
+        right: -2vw;
+        bottom: -1px;
+        width: max(30vw, 14rem);
+        aspect-ratio: 800 / 557;
+        background: var(--brand-mascot) no-repeat right bottom / contain;
+        opacity: 0.35;
+        pointer-events: none;
+        z-index: -1;
+        transform: scaleX(-1);
+    }
+}
 
 // During the countdown the tracker section (hero) goes dark; the rest stays light
 .public-home.is-live .hero-banner { @include dark-hero; }
