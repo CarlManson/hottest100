@@ -155,11 +155,11 @@ function AppContent() {
   );
 
   return (
-      <div className="min-h-screen bg-gradient-to-br from-primary-50 via-red-50 to-purple-50">
+      <div className="app-shell min-h-screen">
         {/* Hide header for TV mode */}
         {activeTab !== 'tv' && (
         <header
-          className="bg-gradient-to-r from-primary-500 via-tertiary-500 to-secondary-500 shadow-lg header-with-banner"
+          className="site-header header-with-banner"
           style={{ '--banner-image': `url(${brand.images.background})` } as React.CSSProperties}
         >
           <div className="max-w-7xl mx-auto px-6 py-6 relative">
@@ -170,8 +170,6 @@ function AppContent() {
               alt={`${brand.appName} logo`}
               onClick={() => handleTabClick('home')}
             />
-            {/* Banner right - hidden on mobile, shown on desktop */}
-            {brand.images.mascot && <img className="banner-right hidden lg:block pointer-events-none" src={brand.images.mascot} alt="" />}
             {/* Mobile buttons: song alerts and the menu, vertically centred */}
             <div className="header-buttons absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
               {showAlerts && <AlertsBellButton notifications={notifications} onClick={() => { setMobileMenuOpen(false); setAlertsOpen(true); }} />}
@@ -328,7 +326,7 @@ function AppContent() {
 
         {/* Hide footer for TV mode */}
         {activeTab !== 'tv' && (
-        <footer className="bg-gradient-to-r from-primary-500 via-tertiary-500 to-secondary-500 border-t mt-6 sm:mt-12 py-6">
+        <footer className="site-footer mt-6 sm:mt-12 py-8">
           <div className="max-w-7xl mx-auto px-6 text-center text-white text-sm">
             <p className="font-semibold">{brand.appName}: {brand.tagline}</p>
             <p className="mt-2 text-white/90 text-xs">

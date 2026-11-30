@@ -2,8 +2,27 @@
 
 [data-display-mode=tv] {
 
+    // Deep water: the pale brand water, tinted navy so white text holds up on a TV
     #tv-mode-container {
-        background: var(--brand-background-tv) no-repeat center center / cover;
+        background:
+            linear-gradient(180deg, rgb(24 35 92 / 0.45) 0%, rgb(14 22 66 / 0.82) 100%),
+            var(--brand-background-tv) no-repeat center center / cover;
+        isolation: isolate;
+
+        // Seaweed along the bottom edge
+        &::after {
+            content: '';
+            position: fixed;
+            right: -2vw;
+            bottom: -1vh;
+            width: 30vw;
+            aspect-ratio: 800 / 557;
+            background: var(--brand-mascot) no-repeat right bottom / contain;
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: -1;
+            transform: scaleX(-1);
+        }
     }
 
     .home-link {
@@ -312,7 +331,7 @@
     padding: 0.4em 0.9em;
     border-radius: 999px;
     border: 1px solid rgb(255 255 255 / 0.5);
-    background: rgb(41 46 71 / 0.75);
+    background: rgb(24 35 92 / 0.75);
     backdrop-filter: blur(8px);
     color: white;
     font-size: 0.875rem;
@@ -340,7 +359,7 @@
     overflow-y: auto;
     padding: 1.25rem 1.25rem 0.5rem;
     border-radius: 1rem;
-    background: rgb(41 46 71 / 0.95);
+    background: rgb(24 35 92 / 0.95);
     backdrop-filter: blur(12px);
     border: 1px solid rgb(255 255 255 / 0.25);
     color: white;

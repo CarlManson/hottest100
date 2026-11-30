@@ -160,10 +160,10 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
     <div className="public-home min-h-screen">
       {/* Hero Section with Banner Background */}
       <div
-        className={`hero-banner ${isCountdownFeature ? 'hero-banner--feature' : ''} relative bg-gradient-to-r from-primary-500 via-tertiary-500 to-secondary-500 py-6 sm:py-20 mb-8 full-banner-background`}
+        className={`hero-banner ${isCountdownFeature ? 'hero-banner--feature' : ''} relative py-6 sm:py-20 mb-8 full-banner-background`}
         style={{ '--banner-image': `url(${brand.images.background})` } as React.CSSProperties}
       >
-        <div className="hero-banner-overlay absolute inset-0 bg-black/30"></div>
+        <div className="hero-banner-overlay" aria-hidden="true"></div>
         <div className="hero-banner-content relative max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className={`hero-banner-grid grid grid-cols-1 ${isSplitBanner ? 'xl:grid-cols-2' : ''} gap-8 lg:gap-12 items-center`}>
             {/* Title and Progress */}
@@ -211,7 +211,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                 {showTvButton && (
                   <a
                     href="#tv"
-                    className="hero-tv-button hidden lg:inline-block bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white font-bold py-3 px-6 rounded-lg transition border-2 border-white/40 hover:border-white/60 shadow-lg"
+                    className="hero-tv-button hidden lg:inline-block py-3 px-6"
                   >
                     <Icon name="tv" /> TV Mode
                   </a>
