@@ -3,7 +3,6 @@ import { useApp } from '../context/AppContext';
 import { getLeaderboard } from '../utils/scoring';
 import { calculateAwards } from '../utils/awards';
 import type { MemberProfile } from '../types';
-import { brand } from '../config/brand';
 import { CountdownQuip } from './CountdownQuip';
 import { Podium } from './Podium';
 import { getPodiumQuip } from '../data/podiumQuips';
