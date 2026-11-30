@@ -170,6 +170,8 @@ function AppContent() {
               alt={`${brand.appName} logo`}
               onClick={() => handleTabClick('home')}
             />
+            {/* Seaweed in the header - desktop only */}
+            {brand.images.mascot && <img className="banner-right hidden lg:block pointer-events-none" src={brand.images.mascot} alt="" />}
             {/* Mobile buttons: song alerts and the menu, vertically centred */}
             <div className="header-buttons absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
               {showAlerts && <AlertsBellButton notifications={notifications} onClick={() => { setMobileMenuOpen(false); setAlertsOpen(true); }} />}

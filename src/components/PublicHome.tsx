@@ -160,10 +160,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
     <div className="public-home min-h-screen">
       {/* Hero Section with Banner Background */}
       <div
-        className={`hero-banner ${isCountdownFeature ? 'hero-banner--feature' : ''} relative py-6 sm:py-20 mb-8 full-banner-background`}
-        style={{ '--banner-image': `url(${brand.images.background})` } as React.CSSProperties}
+        className={`hero-banner ${isCountdownFeature ? 'hero-banner--feature' : ''} relative py-6 sm:py-20 mb-8`}
       >
-        <div className="hero-banner-overlay" aria-hidden="true"></div>
         <div className="hero-banner-content relative max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className={`hero-banner-grid grid grid-cols-1 ${isSplitBanner ? 'xl:grid-cols-2' : ''} gap-8 lg:gap-12 items-center`}>
             {/* Title and Progress */}
