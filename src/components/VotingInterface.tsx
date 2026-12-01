@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useCountdownSettings } from '../hooks/useCountdownSettings';
 import { useApp } from '../context/AppContext';
 import type { FamilyMember, Song } from '../types';
@@ -9,6 +9,24 @@ import { Icon } from './icons/Icon';
 import { PartyManager } from './PartyManager';
 import { MyLoginCard } from './MyLoginCard';
 import { useAuth } from '../context/AuthContext';
+
+/** How the Find songs list is ordered. Remembered per browser. */
+type SongSort = 'artist' | 'title' | 'popular';
+const SONG_SORTS: { value: SongSort; label: string }[] = [
+  { value: 'artist', label: 'Artist' },
+  { value: 'title', label: 'Song' },
+  { value: 'popular', label: 'Most picked' },
+];
+const SONG_SORT_KEY = 'fairest100_song_sort';
+const readSongSort = (): SongSort => {
+  try {
+    const saved = localStorage.getItem(SONG_SORT_KEY);
+    return SONG_SORTS.some((s) => s.value === saved) ? (saved as SongSort) : 'artist';
+  } catch {
+    return 'artist';
+  }
+};
+const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
 /** Most mates one player login can add (the database enforces the same, supabase-add-players.sql) */
 const MAX_MATES_PER_PLAYER = 10;
@@ -40,6 +58,11 @@ export const VotingInterface: React.FC = () => {
   const [adding, setAdding] = useState(false);
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [songSort, setSongSort] = useState<SongSort>(readSongSort);
+  const changeSongSort = (sort: SongSort) => {
+    setSongSort(sort);
+    try { localStorage.setItem(SONG_SORT_KEY, sort); } catch { /* private mode: just don't remember */ }
+  };
   const [expandedMember, setExpandedMember] = useState<string | null>(null);
   const [editingMember, setEditingMember] = useState<FamilyMember | null>(null);
   const [editingName, setEditingName] = useState('');
@@ -254,11 +277,29 @@ export const VotingInterface: React.FC = () => {
   const winnerPickSong = (member: FamilyMember) =>
     member.winnerSongId ? songs.find((s) => s.id === member.winnerSongId) : undefined;
 
-  const filteredSongs = songs.filter(
-    (song) =>
-      song.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      song.artist.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // How many mates have each song in their top 10, for the Most picked sort
+  const pickCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const member of familyMembers) {
+      for (const vote of member.votes) counts.set(vote.songId, (counts.get(vote.songId) ?? 0) + 1);
+    }
+    return counts;
+  }, [familyMembers]);
+
+  const filteredSongs = useMemo(() => {
+    const term = searchTerm.toLowerCase();
+    const byArtist = (a: Song, b: Song) => compareText(a.artist, b.artist) || compareText(a.title, b.title);
+    const byTitle = (a: Song, b: Song) => compareText(a.title, b.title) || compareText(a.artist, b.artist);
+    const compare =
+      songSort === 'title'
+        ? byTitle
+        : songSort === 'popular'
+        ? (a: Song, b: Song) => (pickCounts.get(b.id) ?? 0) - (pickCounts.get(a.id) ?? 0) || byArtist(a, b)
+        : byArtist;
+    return songs
+      .filter((song) => song.title.toLowerCase().includes(term) || song.artist.toLowerCase().includes(term))
+      .sort(compare);
+  }, [songs, searchTerm, songSort, pickCounts]);
 
   const selectedSongIds = selectedMember?.votes.map((v) => v.songId) || [];
 
@@ -448,7 +489,7 @@ export const VotingInterface: React.FC = () => {
             )}
             {!votesLocked && canEdit(selectedMember) && (
               <p className="picks-tip mb-0">
-                Tap a song to add it, tap again to take it out. Order doesn't matter.
+                Tap <Icon name="plus" /> to add a song, tap <Icon name="check" /> to take it out. Order doesn't matter.
                 {winnerPickAvailable && <> Tap the <Icon name="crown" /> on the one you reckon wins #1 for 50 bonus points.</>}
               </p>
             )}
@@ -458,25 +499,37 @@ export const VotingInterface: React.FC = () => {
             <input
               type="search"
               placeholder="Search by song or artist"
-              className="w-full p-2 sm:p-3 border border-gray-300 rounded-lg mb-3 sm:mb-4 text-sm sm:text-base"
+              className="w-full p-2 sm:p-3 border border-gray-300 rounded-lg mb-2 sm:mb-3 text-sm sm:text-base"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
+            <div className="song-sort mb-3 sm:mb-4" role="radiogroup" aria-label="Sort songs by">
+              <span className="song-sort-label" aria-hidden="true">Sort</span>
+              {SONG_SORTS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={songSort === value}
+                  className={`song-sort-option${songSort === value ? ' is-active' : ''}`}
+                  onClick={() => changeSongSort(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="max-h-[55vh] sm:max-h-[600px] overflow-y-auto space-y-1.5 sm:space-y-2">
               {filteredSongs.map((song) => {
                 const isSelected = selectedSongIds.includes(song.id);
                 return (
                   <div
                     key={song.id}
-                    onClick={() => handleToggleSong(song.id)}
                     className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg transition ${
-                      votesLocked ? 'cursor-not-allowed' : 'cursor-pointer'
-                    } ${
                       isSelected
                         ? 'bg-green-50 border-2 border-green-500'
                         : votesLocked
                         ? 'bg-gray-50 opacity-60'
-                        : 'bg-gray-50 hover:bg-gray-100'
+                        : 'bg-gray-50'
                     }`}
                   >
                     <SongArtwork song={song} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
@@ -491,14 +544,28 @@ export const VotingInterface: React.FC = () => {
                         )}
                       </div>
                     </div>
-                    {isSelected && (
-                      <span className="text-green-600 font-bold text-lg sm:text-xl flex-shrink-0"><Icon name="check" /></span>
+                    {songSort === 'popular' && (pickCounts.get(song.id) ?? 0) > 0 && (
+                      <span className="song-pick-count" title="Mates who have it in their top 10">
+                        {pickCounts.get(song.id)} {pickCounts.get(song.id) === 1 ? 'pick' : 'picks'}
+                      </span>
                     )}
                     {winnerPickAvailable && (
                       <WinnerPickButton
                         picked={selectedMember.winnerSongId === song.id}
                         disabled={votesLocked}
                         onClick={() => handleWinnerPick(song.id)}
+                      />
+                    )}
+                    {votesLocked || !canEdit(selectedMember) ? (
+                      isSelected && (
+                        <span className="text-green-600 font-bold text-lg sm:text-xl flex-shrink-0"><Icon name="check" /></span>
+                      )
+                    ) : (
+                      <AddSongButton
+                        added={isSelected}
+                        full={selectedSongIds.length >= 10}
+                        songTitle={song.title}
+                        onClick={() => handleToggleSong(song.id)}
                       />
                     )}
                   </div>
@@ -563,7 +630,7 @@ export const VotingInterface: React.FC = () => {
                 {!votesLocked && Array.from({ length: 10 - selectedMember.votes.length }, (_, i) => (
                   <div key={`empty-${i}`} className="picks-slot-empty">
                     <span className="picks-slot-number">{selectedMember.votes.length + i + 1}</span>
-                    {i === 0 ? 'Tap a song to add it here' : 'Empty'}
+                    {i === 0 ? 'Tap + on a song to add it here' : 'Empty'}
                   </div>
                 ))}
               </div>
@@ -901,6 +968,32 @@ export const VotingInterface: React.FC = () => {
         );
       })()}
     </div>
+  );
+};
+
+/** Adds a song to the top 10 (or takes it out). Only this button picks: tapping the row does nothing, so scrolling can't add songs by accident. */
+const AddSongButton: React.FC<{
+  added: boolean;
+  full: boolean;
+  songTitle: string;
+  onClick: () => void;
+}> = ({ added, full, songTitle, onClick }) => {
+  const blocked = full && !added;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!blocked) onClick();
+      }}
+      disabled={blocked}
+      aria-pressed={added}
+      aria-label={added ? `Take ${songTitle} out of the top 10` : `Add ${songTitle} to the top 10`}
+      title={added ? 'In the top 10 (tap to take out)' : blocked ? 'Top 10 is full' : 'Add to the top 10'}
+      className={`song-add-button${added ? ' is-added' : ''}`}
+    >
+      <Icon name={added ? 'check' : 'plus'} />
+    </button>
   );
 };
 
