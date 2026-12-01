@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { groupSlug } from '../utils/groups';
 import type { Group } from '../types';
 
@@ -10,6 +11,9 @@ const emptyDraft: Draft = { name: '', emoji: '', memberIds: [] };
 /** Party management on the Mates & Picks page (stored in the `groups` tables) */
 export const PartyManager: React.FC = () => {
   const { groups, groupsAvailable, familyMembers, saveGroup, removeGroup } = useApp();
+  const { isStaff, userId } = useAuth();
+  // Anyone can make a party with anyone's mates in it; only its maker (or Admin/Host) changes it
+  const canEditGroup = (group: Group) => isStaff || (!!userId && group.ownerId === userId);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -91,7 +95,7 @@ export const PartyManager: React.FC = () => {
           )}
         </div>
         <p className="text-sm text-gray-600 mb-4">
-          Everyone can switch the home page, leaderboard and TV mode to a party. Mates can be in more than one party.
+          Everyone can switch the home page, leaderboard and TV mode to a party. Put anyone's mates in yours; mates can be in more than one party.{!isStaff && ' You can change the parties you made.'}
         </p>
 
         {draft && (
@@ -192,12 +196,14 @@ export const PartyManager: React.FC = () => {
                     <button onClick={() => copyLink(group, true)} className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">
                       {copied === `${group.id}-true` ? 'Copied!' : 'Copy TV link'}
                     </button>
-                    <button onClick={() => { startEdit(group); setError(''); }} className="px-3 py-1.5 rounded-lg bg-primary-100 text-primary-700 hover:bg-primary-200 font-semibold">
-                      Edit
-                    </button>
-                    <button onClick={() => handleDelete(group)} className="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold">
-                      Delete
-                    </button>
+                    {canEditGroup(group) && <>
+                      <button onClick={() => { startEdit(group); setError(''); }} className="px-3 py-1.5 rounded-lg bg-primary-100 text-primary-700 hover:bg-primary-200 font-semibold">
+                        Edit
+                      </button>
+                      <button onClick={() => handleDelete(group)} className="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold">
+                        Delete
+                      </button>
+                    </>}
                   </div>
                 </div>
               </li>

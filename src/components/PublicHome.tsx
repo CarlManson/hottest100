@@ -23,6 +23,7 @@ import { GroupMenu } from './GroupMenu';
 import { Icon } from './icons/Icon';
 import { SongsReleaseCountdown } from './SongsReleaseCountdown';
 import { PreCountdownGuide } from './PreCountdownGuide';
+import { useAuth } from '../context/AuthContext';
 import { useCountdownSettings } from '../hooks/useCountdownSettings';
 
 interface PublicHomeProps {
@@ -30,11 +31,14 @@ interface PublicHomeProps {
   showTvButton?: boolean;
   /** Opens the login modal. Only passed for logged-out visitors, who then see a login prompt under the countdown timer. */
   onLoginClick?: () => void;
+  /** Visitors: open the Join screen (needs the group's join code) */
+  onJoinClick?: () => void;
   /** Opens Mates & Picks (or the login box for logged-out visitors). Before the countdown this is the "Add you and your mates" button. */
   onVoteClick?: () => void;
 }
 
-export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onLoginClick, onVoteClick }) => {
+export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onLoginClick, onJoinClick, onVoteClick }) => {
+  const { isPlayer } = useAuth();
   const { familyMembers, countdownResults, hottest200Results, songs, getProfileForMember, winnerPickAvailable } = useApp();
   const [selectedProfile, setSelectedProfile] = useState<MemberProfile | null>(null);
   const countdown = useCountdown();
@@ -259,15 +263,22 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                     )}
                     {onLoginClick ? (
                       <div className="countdown-login">
-                        <p className="countdown-login-text">{hasSongsToPick ? 'Log in to add you and your mates' : 'Log in to add mates and your picks'}</p>
-                        <button type="button" onClick={onLoginClick} className="countdown-login-button">
-                          <Icon name="unlock" /> Log in
-                        </button>
+                        <p className="countdown-login-text">{hasSongsToPick ? 'Join or log in to add you and your mates' : 'Join or log in to add mates and your picks'}</p>
+                        <div className="countdown-login-buttons">
+                          {onJoinClick && (
+                            <button type="button" onClick={onJoinClick} className="countdown-login-button countdown-join-button">
+                              <Icon name="people" /> Join
+                            </button>
+                          )}
+                          <button type="button" onClick={onLoginClick} className="countdown-login-button">
+                            <Icon name="unlock" /> Log in
+                          </button>
+                        </div>
                       </div>
                     ) : isPickingPhase && onVoteClick && (
                       <div className="countdown-cta">
                         <button type="button" onClick={onVoteClick} className="countdown-cta-button">
-                          <Icon name="people" /> Add you and your mates
+                          <Icon name="people" /> {isPlayer ? 'Your picks' : 'Add you and your mates'}
                         </button>
                         <div className="countdown-cta-links">
                         <a href="#how-it-works" className="countdown-cta-link"

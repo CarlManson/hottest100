@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { isRole, usernameToEmail, type Role } from '../utils/auth';
+import { isRole, usernameFromEmail, usernameToEmail, type Role } from '../utils/auth';
 
 /**
  * Logins and roles.
@@ -9,6 +9,8 @@ import { isRole, usernameToEmail, type Role } from '../utils/auth';
  * Each one has a row in `user_roles` (see supabase-add-roles.sql) saying what it may do:
  *   - admin: everything
  *   - host:  mates, picks, parties, countdown results and the countdown date
+ *   - player: one per person, made on the Join screen (supabase-add-players.sql). Their own mates,
+ *             those mates' picks until the countdown starts, and parties they made
  * The database enforces the same rules (supabase-lock-writes.sql), so hiding a screen
  * here is only for tidiness, never the actual protection.
  */
@@ -17,8 +19,19 @@ interface AuthContextType {
   ready: boolean;
   role: Role | null;
   isAdmin: boolean;
-  /** Signed in with any role (admin or host) */
+  /** Signed in with any role (admin, host or player) */
   isSignedIn: boolean;
+  /** Admin or Host: may change every mate */
+  isStaff: boolean;
+  isPlayer: boolean;
+  /** The signed-in login's id (family_members.owner_id for the mates it controls) */
+  userId: string | null;
+  /** What they type to log in, e.g. "sam" */
+  username: string | null;
+  /** The name they joined with (players only) */
+  displayName: string | null;
+  /** Resolves to an error message, or null on success */
+  changePassword: (password: string) => Promise<string | null>;
   /** Resolves to an error message, or null on success */
   signIn: (username: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -48,27 +61,34 @@ const clearLegacyLogin = () => {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [ready, setReady] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
+  const [user, setUser] = useState<{ id: string; email?: string; displayName?: string } | null>(null);
 
   useEffect(() => {
     clearLegacyLogin();
     let cancelled = false;
 
-    const applySession = async (hasSession: boolean) => {
-      const nextRole = hasSession ? await fetchRole().catch(() => null) : null;
+    type SessionUser = { id: string; email?: string; user_metadata?: Record<string, unknown> } | null | undefined;
+    const applySession = async (sessionUser: SessionUser) => {
+      const nextRole = sessionUser ? await fetchRole().catch(() => null) : null;
       if (cancelled) return;
       setRole(nextRole);
+      setUser(sessionUser && nextRole ? {
+        id: sessionUser.id,
+        email: sessionUser.email,
+        displayName: typeof sessionUser.user_metadata?.display_name === 'string' ? sessionUser.user_metadata.display_name : undefined,
+      } : null);
       setReady(true);
     };
 
     // If the check fails, carry on logged out rather than leaving the splash up
     supabase.auth.getSession()
-      .then(({ data }) => applySession(!!data.session))
-      .catch(() => applySession(false));
+      .then(({ data }) => applySession(data.session?.user))
+      .catch(() => applySession(null));
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
         // Run outside the auth callback, as Supabase recommends
-        setTimeout(() => applySession(!!session), 0);
+        setTimeout(() => applySession(session?.user), 0);
       }
     });
 
@@ -79,7 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signIn = useCallback(async (username: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email: usernameToEmail(username), password });
+    const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email: usernameToEmail(username), password });
     if (error) {
       return error.message === 'Invalid login credentials' ? 'Wrong username or password' : error.message;
     }
@@ -89,17 +109,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return 'That login has no role yet. Add it to user_roles in Supabase.';
     }
     setRole(nextRole);
+    const signedInUser = signedIn.user;
+    setUser(signedInUser ? {
+      id: signedInUser.id,
+      email: signedInUser.email,
+      displayName: typeof signedInUser.user_metadata?.display_name === 'string' ? signedInUser.user_metadata.display_name : undefined,
+    } : null);
     return null;
+  }, []);
+
+  const changePassword = useCallback(async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    return error ? error.message : null;
   }, []);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setRole(null);
+    setUser(null);
   }, []);
 
   return (
     <AuthContext.Provider
-      value={{ ready, role, isAdmin: role === 'admin', isSignedIn: role !== null, signIn, signOut }}
+      value={{
+        ready,
+        role,
+        isAdmin: role === 'admin',
+        isSignedIn: role !== null,
+        isStaff: role === 'admin' || role === 'host',
+        isPlayer: role === 'player',
+        userId: user?.id ?? null,
+        username: user ? usernameFromEmail(user.email) : null,
+        displayName: user?.displayName ?? null,
+        signIn,
+        signOut,
+        changePassword,
+      }}
     >
       {children}
     </AuthContext.Provider>

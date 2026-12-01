@@ -7,6 +7,11 @@ import { useCountdown } from '../hooks/useCountdownSettings';
 import { SongsReleaseCountdown } from './SongsReleaseCountdown';
 import { Icon } from './icons/Icon';
 import { PartyManager } from './PartyManager';
+import { MyLoginCard } from './MyLoginCard';
+import { useAuth } from '../context/AuthContext';
+
+/** Most mates one player login can add (the database enforces the same, supabase-add-players.sql) */
+const MAX_MATES_PER_PLAYER = 10;
 
 export const VotingInterface: React.FC = () => {
   const {
@@ -27,7 +32,10 @@ export const VotingInterface: React.FC = () => {
     winnerPickAvailable,
     setWinnerPick,
   } = useApp();
+  const { isStaff, isPlayer, userId, displayName, username } = useAuth();
   const [newMemberName, setNewMemberName] = useState('');
+  const [addError, setAddError] = useState('');
+  const [adding, setAdding] = useState(false);
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [expandedMember, setExpandedMember] = useState<string | null>(null);
@@ -37,9 +45,22 @@ export const VotingInterface: React.FC = () => {
 
   const countdown = useCountdown();
   const { countdownDate } = useCountdownSettings();
-  // Name just added, so the new mate can be opened for picking once it arrives from the database
-  const [pendingName, setPendingName] = useState<string | null>(null);
+  // Mate just added, so it can be opened for picking once it arrives from the database
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [scrollToPanel, setScrollToPanel] = useState(false);
+  // A player lands straight on their own picks, once
+  const [autoOpened, setAutoOpened] = useState(false);
+
+  // Admin and Host look after every mate. A player sees (and the database lets them change)
+  // only the mates their login added, themselves first.
+  const canEdit = (member: FamilyMember) => isStaff || (!!userId && member.ownerId === userId);
+  const myMates = isStaff
+    ? familyMembers
+    : familyMembers
+        .filter((m) => !!userId && m.ownerId === userId)
+        .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId));
+  const me = isPlayer ? familyMembers.find((m) => !!userId && m.userId === userId) : undefined;
+  const atMateLimit = isPlayer && myMates.length >= MAX_MATES_PER_PLAYER;
 
   const countdownUnderway =
     (countdown.isEnabled && countdown.isStarted) ||
@@ -63,34 +84,45 @@ export const VotingInterface: React.FC = () => {
     }, 100);
   };
 
-  const handleAddMember = () => {
-    if (!newMemberName.trim()) return;
-    setPendingName(newMemberName.trim());
-
-    const newMember: FamilyMember = {
-      id: `member-${Date.now()}`,
-      name: newMemberName.trim(),
-      votes: [],
-    };
-
-    addFamilyMember(newMember);
-    setNewMemberName('');
+  const addMate = async (name: string, isMe = false) => {
+    if (!name.trim() || adding) return;
+    setAdding(true);
+    setAddError('');
+    try {
+      const id = await addFamilyMember({ name: name.trim() }, { isMe, userId: userId ?? undefined });
+      setPendingId(id);
+      setNewMemberName('');
+    } catch (err) {
+      const message = (err as { message?: string })?.message ?? '';
+      setAddError(/10 mates/.test(message)
+        ? `You can add up to ${MAX_MATES_PER_PLAYER} mates.`
+        : 'Could not add that mate. Please try again.');
+    } finally {
+      setAdding(false);
+    }
   };
+
+  const handleAddMember = () => addMate(newMemberName);
 
   // Open a newly added mate straight away, so the next step (picking songs) is right there.
   // Worked out during render (not in an effect) once the new row arrives from the database.
-  if (pendingName) {
-    const added = familyMembers.find((m) => m.name === pendingName && m.votes.length === 0);
+  if (pendingId) {
+    const added = familyMembers.find((m) => m.id === pendingId);
     if (added) {
-      setPendingName(null);
+      setPendingId(null);
       setSelectedMember(added);
       setScrollToPanel(true);
     }
   }
+  // A player who has just joined goes straight to their own picks
+  if (!autoOpened && me && !selectedMember) {
+    setAutoOpened(true);
+    if (me.votes.length < 10) setSelectedMember(me);
+  }
   useEffect(() => {
     if (!scrollToPanel) return;
     votingPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setScrollToPanel(false);
   }, [scrollToPanel]);
 
@@ -146,7 +178,9 @@ export const VotingInterface: React.FC = () => {
 
   const handleDeleteMember = (member: FamilyMember) => {
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${member.name}? This will remove all their votes.`
+      member.userId && member.userId === userId
+        ? 'Take yourself out of this season? Your picks go too. Your login stays, so you can add yourself back.'
+        : `Are you sure you want to delete ${member.name}? This will remove all their votes.`
     );
     if (confirmed) {
       removeFamilyMember(member.id);
@@ -157,7 +191,7 @@ export const VotingInterface: React.FC = () => {
   };
 
   const handleToggleSong = (songId: string) => {
-    if (!selectedMember || votesLocked) return;
+    if (!selectedMember || votesLocked || !canEdit(selectedMember)) return;
 
     const existingVote = selectedMember.votes.find((v) => v.songId === songId);
 
@@ -191,7 +225,7 @@ export const VotingInterface: React.FC = () => {
   };
 
   const handleWinnerPick = (songId: string) => {
-    if (!selectedMember || votesLocked) return;
+    if (!selectedMember || votesLocked || !canEdit(selectedMember)) return;
     const winnerSongId = selectedMember.winnerSongId === songId ? undefined : songId;
     setWinnerPick(selectedMember.id, winnerSongId ?? null);
     setSelectedMember({ ...selectedMember, winnerSongId });
@@ -212,7 +246,11 @@ export const VotingInterface: React.FC = () => {
     <div className="max-w-7xl mx-auto p-3 sm:p-6">
       <div className="picks-intro">
         <h2 className="text-2xl sm:text-3xl font-black mb-1">Mates &amp; Picks</h2>
-        <p className="picks-intro-text">Add everyone who's playing, then pick 10 songs for each of them.</p>
+        <p className="picks-intro-text">
+          {isPlayer
+            ? 'Pick your 10 songs. You can add mates who don\'t have their own login and pick for them too.'
+            : 'Add everyone who\'s playing, then pick 10 songs for each of them.'}
+        </p>
         {!countdownUnderway && (
           <p className="picks-intro-note">
             Picks save as you go. Change them any time until the countdown starts
@@ -220,14 +258,14 @@ export const VotingInterface: React.FC = () => {
           </p>
         )}
         {!countdownUnderway && (() => {
-          const hasMates = familyMembers.length > 0;
-          const allDone = hasMates && familyMembers.every((m) => m.votes.length === 10);
+          const hasMates = myMates.length > 0;
+          const allDone = hasMates && myMates.every((m) => m.votes.length === 10);
           const stepState = (i: number) => {
-            const done = [hasMates, allDone, hasMates && familyMembers.every((m) => !!m.winnerSongId)][i];
+            const done = [hasMates, allDone, hasMates && myMates.every((m) => !!m.winnerSongId)][i];
             const current = [!hasMates, hasMates && !allDone, allDone][i];
             return done ? 'is-done' : current ? 'is-current' : '';
           };
-          const labels = ['Add mates', 'Pick 10 songs each', winnerPickAvailable ? 'Tip the #1 (optional)' : "You're done"];
+          const labels = [isPlayer ? 'Add you and your mates' : 'Add mates', 'Pick 10 songs each', winnerPickAvailable ? 'Tip the #1 (optional)' : "You're done"];
           return (
             <ol className="picks-steps" aria-label="Steps">
               {labels.map((label, i) => (
@@ -251,28 +289,42 @@ export const VotingInterface: React.FC = () => {
               ? <><Icon name="lock" /> Votes are locked — the countdown has started.</>
               : <><Icon name="unlock" /> Votes unlocked for corrections. Changes affect live scores.</>}
           </p>
-          <button
+          {isStaff && <button
             onClick={() => setLockOverridden(!lockOverridden)}
             className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-white transition ${
               votesLocked ? 'bg-gray-600 hover:bg-gray-700' : 'bg-red-500 hover:bg-red-600'
             }`}
           >
             {votesLocked ? 'Unlock for corrections' : 'Re-lock votes'}
-          </button>
+          </button>}
         </div>
       )}
 
       <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 sm:mb-6 border-2 border-primary-200">
-        <h3 className="picks-section-title"><span className="picks-section-title-number">1</span> Who's playing?</h3>
+        <h3 className="picks-section-title"><span className="picks-section-title-number">1</span> {isPlayer ? 'You and your mates' : 'Who\'s playing?'}</h3>
         <p className="picks-section-hint">
-          {familyMembers.length === 0
-            ? 'Start with your own name, then add your mates one at a time.'
-            : 'Add anyone else who\'s playing. Tap a name to pick their songs.'}
+          {isPlayer
+            ? atMateLimit
+              ? `That's the most one login can add (${MAX_MATES_PER_PLAYER}). Tap a name to pick their songs.`
+              : 'Add mates who don\'t have their own login. Tap a name to pick their songs. You can only change the mates you added.'
+            : myMates.length === 0
+              ? 'Start with your own name, then add your mates one at a time.'
+              : 'Add anyone else who\'s playing. Tap a name to pick their songs.'}
         </p>
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); handleAddMember(); }}>
+        {isPlayer && !me && !countdownUnderway && (
+          <button
+            type="button"
+            className="picks-add-me mb-3 w-full bg-primary-500 text-white px-4 py-3 rounded-lg hover:bg-primary-600 transition font-bold text-sm sm:text-base disabled:opacity-60"
+            disabled={adding || atMateLimit}
+            onClick={() => addMate(displayName || username || 'Me', true)}
+          >
+            <Icon name="add" /> Add yourself ({displayName || username})
+          </button>
+        )}
+        {!atMateLimit && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); handleAddMember(); }}>
           <input
             type="text"
-            placeholder={familyMembers.length === 0 ? 'Your name' : "A mate's name"}
+            placeholder={!isPlayer && myMates.length === 0 ? 'Your name' : "A mate's name"}
             aria-label="Name"
             className="flex-1 min-w-0 p-2 sm:p-3 border-2 border-gray-300 rounded-lg focus:border-primary-500 focus:outline-none text-sm sm:text-base"
             value={newMemberName}
@@ -280,14 +332,16 @@ export const VotingInterface: React.FC = () => {
           />
           <button
             type="submit"
-            className="bg-primary-500 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-primary-600 transition font-bold text-sm sm:text-base whitespace-nowrap"
+            disabled={adding}
+            className="bg-primary-500 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-primary-600 transition font-bold text-sm sm:text-base whitespace-nowrap disabled:opacity-60"
           >
             <Icon name="add" /> Add
           </button>
-        </form>
-        {familyMembers.length > 0 && (
+        </form>}
+        {addError && <p className="picks-add-error mt-2 text-sm text-red-600" role="alert">{addError}</p>}
+        {myMates.length > 0 && (
           <ul className="picks-mate-list">
-            {familyMembers.map((member) => {
+            {myMates.map((member) => {
               const count = member.votes.length;
               const done = count === 10;
               return (
@@ -295,6 +349,7 @@ export const VotingInterface: React.FC = () => {
                   <button type="button" className="picks-mate-main" onClick={() => handleEditVotes(member)}>
                     <span className="picks-mate-name">
                       {member.name}
+                      {isPlayer && member.userId === userId && <span className="picks-mate-you">You</span>}
                       {winnerPickAvailable && member.winnerSongId && <span className="ml-1"><Icon name="crown" title="Winner tipped" /></span>}
                     </span>
                     <span className={`picks-mate-status ${done ? 'is-done' : ''}`}>
@@ -324,7 +379,7 @@ export const VotingInterface: React.FC = () => {
           </ul>
         )}
       </div>
-      {!selectedMember && familyMembers.length > 0 && !votesLocked && (
+      {!selectedMember && myMates.length > 0 && !votesLocked && (
         <div className="bg-white/70 rounded-xl p-4 sm:p-6 mb-4 sm:mb-6 border-2 border-dashed border-primary-200">
           <h3 className="picks-section-title"><span className="picks-section-title-number">2</span> Pick their songs</h3>
           <p className="picks-section-hint mb-0">Tap a name above to choose their 10 songs.</p>
@@ -343,7 +398,10 @@ export const VotingInterface: React.FC = () => {
                 <div className="picks-progress-bar"><div className="picks-progress-fill" style={{ width: `${selectedMember.votes.length * 10}%` }} /></div>
               </div>
             </div>
-            {!votesLocked && (
+            {!canEdit(selectedMember) && (
+              <p className="picks-tip mb-0"><Icon name="lock" /> {selectedMember.name} belongs to someone else's login, so you can look but not change.</p>
+            )}
+            {!votesLocked && canEdit(selectedMember) && (
               <p className="picks-tip mb-0">
                 Tap a song to add it, tap again to take it out. Order doesn't matter.
                 {winnerPickAvailable && <> Tap the <Icon name="crown" /> on the one you reckon wins #1 for 50 bonus points.</>}
@@ -503,7 +561,7 @@ export const VotingInterface: React.FC = () => {
               </div>
             )}
             {selectedMember.votes.length === 10 && !votesLocked && (() => {
-              const next = familyMembers.find((m) => m.id !== selectedMember.id && m.votes.length < 10);
+              const next = myMates.find((m) => m.id !== selectedMember.id && m.votes.length < 10);
               return (
                 <div className="picks-complete">
                   <p className="picks-complete-title"><Icon name="success" /> {selectedMember.name}'s all set</p>
@@ -517,9 +575,11 @@ export const VotingInterface: React.FC = () => {
                         Pick for {next.name} <Icon name="arrow-right" />
                       </button>
                     )}
-                    <button type="button" className="picks-complete-secondary" onClick={() => { setSelectedMember(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-                      Add another mate
-                    </button>
+                    {!atMateLimit && (
+                      <button type="button" className="picks-complete-secondary" onClick={() => { setSelectedMember(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                        Add another mate
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -589,12 +649,14 @@ export const VotingInterface: React.FC = () => {
                       </div>
                     )}
                     {winnerPickAvailable && <WinnerPickSummary song={winnerPickSong(member)} />}
-                    <button
-                      onClick={() => handleEditVotes(member)}
-                      className="w-full bg-primary-500 text-white px-4 py-2 rounded-lg hover:bg-primary-600 transition font-semibold text-sm"
-                    >
-                      Edit picks
-                    </button>
+                    {canEdit(member) && (
+                      <button
+                        onClick={() => handleEditVotes(member)}
+                        className="w-full bg-primary-500 text-white px-4 py-2 rounded-lg hover:bg-primary-600 transition font-semibold text-sm"
+                      >
+                        Edit picks
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -644,17 +706,21 @@ export const VotingInterface: React.FC = () => {
                   </div>
                 )}
                 {winnerPickAvailable && <WinnerPickSummary song={winnerPickSong(member)} />}
-                <button
-                  onClick={() => handleEditVotes(member)}
-                  className="w-full mt-3 sm:mt-4 bg-primary-500 text-white px-4 py-2 rounded-lg hover:bg-primary-600 transition font-semibold text-sm sm:text-base"
-                >
-                  Edit picks
-                </button>
+                {canEdit(member) && (
+                  <button
+                    onClick={() => handleEditVotes(member)}
+                    className="w-full mt-3 sm:mt-4 bg-primary-500 text-white px-4 py-2 rounded-lg hover:bg-primary-600 transition font-semibold text-sm sm:text-base"
+                  >
+                    Edit picks
+                  </button>
+                )}
               </div>
             ))}
           </div>
         </div>
       )}
+
+      {isPlayer && <MyLoginCard />}
 
       {/* Edit Member Modal */}
       {editingMember && (() => {

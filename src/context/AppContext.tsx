@@ -24,7 +24,10 @@ interface AppContextType extends AppState {
   addSong: (song: Omit<Song, 'id'>) => Promise<void>;
   addSongs: (songs: Omit<Song, 'id'>[]) => Promise<void>;
   removeSong: (songId: string) => Promise<void>;
-  addFamilyMember: (member: Omit<FamilyMember, 'id' | 'votes'>) => Promise<void>;
+  /** Resolves to the new mate's id. `isMe` links it to the signed-in player's login. */
+  addFamilyMember: (member: Omit<FamilyMember, 'id' | 'votes'>, options?: { isMe?: boolean; userId?: string }) => Promise<string | null>;
+  /** Admin: hand a mate to another login */
+  setMateOwner: (memberId: string, ownerId: string | null) => Promise<void>;
   updateFamilyMember: (member: FamilyMember) => Promise<void>;
   removeFamilyMember: (memberId: string) => Promise<void>;
   addCountdownResult: (result: Omit<CountdownResult, 'id'>) => Promise<void>;
@@ -226,6 +229,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: member.id,
       name: member.name,
       winnerSongId: member.winner_song_id || undefined,
+      ownerId: member.owner_id || undefined,
+      userId: member.user_id || undefined,
       votes: (votes || [])
         .filter((v: any) => v.family_member_id === member.id)
         .map((v: any) => ({
@@ -354,6 +359,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: row.id,
       name: row.name,
       emoji: row.emoji || undefined,
+      ownerId: row.owner_id || undefined,
       memberIds: (membersRes.data || [])
         .filter((m: any) => m.group_id === row.id)
         .map((m: any) => m.family_member_id),
@@ -437,15 +443,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const addFamilyMember = async (member: Omit<FamilyMember, 'id' | 'votes'>) => {
-    const { error } = await supabase
-      .from('family_members')
-      .insert([{ name: member.name }] as any);
+  const addFamilyMember = async (member: Omit<FamilyMember, 'id' | 'votes'>, options?: { isMe?: boolean; userId?: string }) => {
+    // owner_id defaults to whoever is signed in (the database also enforces it for players)
+    const row: Record<string, unknown> = { name: member.name };
+    if (options?.isMe && options.userId) row.user_id = options.userId;
+    const { data, error } = await (supabase
+      .from('family_members') as any)
+      .insert([row])
+      .select('id')
+      .single();
 
     if (error) {
       console.error('Error adding family member:', error);
       throw error;
     }
+    await loadFamilyMembers();
+    return (data?.id as string | undefined) ?? null;
+  };
+
+  const setMateOwner = async (memberId: string, ownerId: string | null) => {
+    const { error } = await (supabase.from('family_members') as any)
+      .update({ owner_id: ownerId })
+      .eq('id', memberId);
+    if (error) throw error;
+    await loadFamilyMembers();
   };
 
   const updateFamilyMember = async (member: FamilyMember) => {
@@ -973,6 +994,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addSongs,
         removeSong,
         addFamilyMember,
+        setMateOwner,
         updateFamilyMember,
         removeFamilyMember,
         addCountdownResult,
