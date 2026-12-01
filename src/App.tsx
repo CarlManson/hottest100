@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useLayoutEffect, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ROLE_LABELS } from './utils/auth';
@@ -21,6 +21,7 @@ import { useResultNotifications } from './utils/useResultNotifications';
 import { useCountdownSettings, useCountdownDateReached } from './hooks/useCountdownSettings';
 import { brand } from './config/brand';
 import { Icon } from './components/icons/Icon';
+import { AppLoading } from './components/AppLoading';
 
 type Tab = 'home' | 'tv' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
 
@@ -69,7 +70,8 @@ function AppContent() {
   };
 
   // Once the saved login (if any) has been checked, open the page in the URL
-  useEffect(() => {
+  // (before paint, so Home doesn't flash up on the way to #voting or #tv)
+  useLayoutEffect(() => {
     if (!authReady) return;
     const tabFromHash = getTabFromHash();
     if (tabFromHash === 'home' || tabFromHash === 'tv' || isAuthenticated) {
@@ -153,6 +155,9 @@ function AppContent() {
       {item.label}
     </button>
   );
+
+  // Until the saved login has been checked, show the splash rather than the logged-out page
+  if (!authReady) return <AppLoading />;
 
   return (
       <div className="app-shell min-h-screen">

@@ -19,7 +19,17 @@
     <title>Fairest 100</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Same as src/components/AppLoading.tsx: covers the time before the script loads -->
+      <div class="app-loading" role="status" aria-label="Loading">
+        <div class="app-loading-spinner" aria-hidden="true">
+          <span class="app-loading-ring"></span>
+          <span class="app-loading-bubble"></span>
+          <span class="app-loading-bubble"></span>
+          <span class="app-loading-bubble"></span>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
