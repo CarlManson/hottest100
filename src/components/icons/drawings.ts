@@ -228,6 +228,9 @@ export const ICONS = {
   "check": {
     line: "<path d=\"M4 12.5l5 5L20 6\"/>",
   },
+  "plus": {
+    line: "<path d=\"M12 4.5v15M4.5 12h15\"/>",
+  },
   "close": {
     line: "<path d=\"M5.5 5.5l13 13M18.5 5.5l-13 13\"/>",
   },

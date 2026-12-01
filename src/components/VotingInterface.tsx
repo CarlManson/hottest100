@@ -489,7 +489,7 @@ export const VotingInterface: React.FC = () => {
             )}
             {!votesLocked && canEdit(selectedMember) && (
               <p className="picks-tip mb-0">
-                Tap a song to add it, tap again to take it out. Order doesn't matter.
+                Tap <Icon name="plus" /> to add a song, tap <Icon name="check" /> to take it out. Order doesn't matter.
                 {winnerPickAvailable && <> Tap the <Icon name="crown" /> on the one you reckon wins #1 for 50 bonus points.</>}
               </p>
             )}
@@ -524,15 +524,12 @@ export const VotingInterface: React.FC = () => {
                 return (
                   <div
                     key={song.id}
-                    onClick={() => handleToggleSong(song.id)}
                     className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg transition ${
-                      votesLocked ? 'cursor-not-allowed' : 'cursor-pointer'
-                    } ${
                       isSelected
                         ? 'bg-green-50 border-2 border-green-500'
                         : votesLocked
                         ? 'bg-gray-50 opacity-60'
-                        : 'bg-gray-50 hover:bg-gray-100'
+                        : 'bg-gray-50'
                     }`}
                   >
                     <SongArtwork song={song} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
@@ -552,14 +549,23 @@ export const VotingInterface: React.FC = () => {
                         {pickCounts.get(song.id)} {pickCounts.get(song.id) === 1 ? 'pick' : 'picks'}
                       </span>
                     )}
-                    {isSelected && (
-                      <span className="text-green-600 font-bold text-lg sm:text-xl flex-shrink-0"><Icon name="check" /></span>
-                    )}
                     {winnerPickAvailable && (
                       <WinnerPickButton
                         picked={selectedMember.winnerSongId === song.id}
                         disabled={votesLocked}
                         onClick={() => handleWinnerPick(song.id)}
+                      />
+                    )}
+                    {votesLocked || !canEdit(selectedMember) ? (
+                      isSelected && (
+                        <span className="text-green-600 font-bold text-lg sm:text-xl flex-shrink-0"><Icon name="check" /></span>
+                      )
+                    ) : (
+                      <AddSongButton
+                        added={isSelected}
+                        full={selectedSongIds.length >= 10}
+                        songTitle={song.title}
+                        onClick={() => handleToggleSong(song.id)}
                       />
                     )}
                   </div>
@@ -624,7 +630,7 @@ export const VotingInterface: React.FC = () => {
                 {!votesLocked && Array.from({ length: 10 - selectedMember.votes.length }, (_, i) => (
                   <div key={`empty-${i}`} className="picks-slot-empty">
                     <span className="picks-slot-number">{selectedMember.votes.length + i + 1}</span>
-                    {i === 0 ? 'Tap a song to add it here' : 'Empty'}
+                    {i === 0 ? 'Tap + on a song to add it here' : 'Empty'}
                   </div>
                 ))}
               </div>
@@ -962,6 +968,32 @@ export const VotingInterface: React.FC = () => {
         );
       })()}
     </div>
+  );
+};
+
+/** Adds a song to the top 10 (or takes it out). Only this button picks: tapping the row does nothing, so scrolling can't add songs by accident. */
+const AddSongButton: React.FC<{
+  added: boolean;
+  full: boolean;
+  songTitle: string;
+  onClick: () => void;
+}> = ({ added, full, songTitle, onClick }) => {
+  const blocked = full && !added;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!blocked) onClick();
+      }}
+      disabled={blocked}
+      aria-pressed={added}
+      aria-label={added ? `Take ${songTitle} out of the top 10` : `Add ${songTitle} to the top 10`}
+      title={added ? 'In the top 10 (tap to take out)' : blocked ? 'Top 10 is full' : 'Add to the top 10'}
+      className={`song-add-button${added ? ' is-added' : ''}`}
+    >
+      <Icon name={added ? 'check' : 'plus'} />
+    </button>
   );
 };
 
