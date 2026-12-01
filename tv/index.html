@@ -138,24 +138,38 @@
         xhr.send();
       }
 
+      // The API stops at 1,000 rows per request, so read a table in pages until a short one comes back.
+      // Each path must be fully ordered (ending in a unique column) so rows can't swap between pages.
+      var PAGE_SIZE = 1000;
+      function getAll(path, done) {
+        var rows = [];
+        (function next(offset) {
+          get(path + '&limit=' + PAGE_SIZE + '&offset=' + offset, function (err, data) {
+            if (err) { done(err, null); return; }
+            for (var i = 0; i < data.length; i++) rows.push(data[i]);
+            if (data.length < PAGE_SIZE) done(null, rows); else next(offset + PAGE_SIZE);
+          });
+        })(0);
+      }
+
       // Fetch several tables in parallel; optional ones (groups) may fail without stopping the rest
       function loadAll(done) {
         var paths = {
-          songs: 'songs?select=id,title,artist',
-          members: 'family_members?select=*&order=name.asc',
-          votes: 'votes?select=family_member_id,song_id',
-          results: 'countdown_results?select=song_id,position,type&order=position.asc'
+          songs: 'songs?select=id,title,artist&order=id.asc',
+          members: 'family_members?select=*&order=name.asc,id.asc',
+          votes: 'votes?select=family_member_id,song_id&order=id.asc',
+          results: 'countdown_results?select=song_id,position,type&order=position.asc,id.asc'
         };
         if (groupKey) {
-          paths.groups = 'groups?select=id,name';
-          paths.groupMembers = 'group_members?select=group_id,family_member_id';
+          paths.groups = 'groups?select=id,name&order=id.asc';
+          paths.groupMembers = 'group_members?select=group_id,family_member_id&order=group_id.asc,family_member_id.asc';
         }
         var out = {}, pending = 0, failed = null, key;
         for (key in paths) if (paths.hasOwnProperty(key)) pending++;
         for (key in paths) {
           if (!paths.hasOwnProperty(key)) continue;
           (function (k) {
-            get(paths[k], function (err, data) {
+            getAll(paths[k], function (err, data) {
               if (err && k !== 'groups' && k !== 'groupMembers') failed = err;
               out[k] = data || [];
               pending--;

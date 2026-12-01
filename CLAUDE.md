@@ -102,6 +102,8 @@ Core types in `src/types.ts`:
 
 Data mapping: Snake_case in DB (PostgreSQL) → camelCase in app (JavaScript/TypeScript)
 
+**1,000-row cap:** the Supabase API returns at most 1,000 rows per request. Any table that can grow past that (songs, votes, members, profiles, group members, push subscriptions, user roles) is read with `fetchAllRows` (`supabase/functions/_shared/fetchAllRows.ts`, re-exported from `src/utils/fetchAllRows.ts`), which pages with `.range()`; give each query a full order ending in a unique column. `tv/index.html` pages the same way with `limit`/`offset` (`getAll`).
+
 ### Styling
 - Tailwind CSS v4 with PostCSS
 - Gradient theme: orange → red → pink
