@@ -1,0 +1,410 @@
+@use 'variables' as *;
+
+// Home, in TV mode's style (Dec 2026).
+//
+// Before the countdown: a tilted wall of every album cover in the song list drifts behind the timer
+// (ArtWall.tsx), and the timer is big type on the wall, no cards.
+// During it: the live stage (HomeStage.tsx). The song playing now over its album art with a huge
+// position number, the podium, the climb to #1 and the countdown in numbers, then the leaderboard and
+// latest songs on the light page below. Shared TV pieces (.tv-now, .tv-climb, .tv-podium) get their
+// base styles from _tv.scss.
+
+$display-font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+$deep: #0f1f5c;
+$cyan: #7fe3f5;
+$ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+// ---------------------------------------------------------------------------------------------
+// The album-art wall
+// ---------------------------------------------------------------------------------------------
+
+.art-wall {
+    --tile: 76px;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    overflow: hidden;
+    pointer-events: none;
+    animation: art-wall-in 1.6s ease both;
+
+    @media (min-width: 641px) { --tile: clamp(84px, 7.5vw, 132px); }
+
+    // Dark enough in the middle for the timer to read; the covers show most at the edges,
+    // and the top and bottom melt into the water so the wall has no hard edge
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(to bottom, #{$deep} 0%, rgb(15 31 92 / 0) 18%, rgb(15 31 92 / 0) 78%, #{$deep} 100%),
+            radial-gradient(ellipse 70% 60% at 50% 50%, rgb(8 14 52 / 0.9) 0%, rgb(8 14 52 / 0.78) 50%, rgb(10 18 66 / 0.55) 100%);
+    }
+
+    &__tilt {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 170%;
+        transform: translate(-50%, -50%) rotate(-10deg);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    &__row { height: var(--tile); }
+
+    // One strip of covers, twice over side by side, slid along by one strip's width and round again
+    &__track {
+        height: 100%;
+        width: calc(var(--tiles) * var(--tile) * 2);
+        background-repeat: repeat-x;
+        background-size: auto 100%;
+        background-color: rgb(255 255 255 / 0.04);
+        will-change: transform;
+        animation: art-wall-slide calc(var(--tiles) * 2.6s) linear infinite;
+
+        &.is-reverse { animation-direction: reverse; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        &__track { animation: none; transform: translateX(calc(var(--offset) * -50%)); }
+    }
+}
+
+@keyframes art-wall-slide {
+    from { transform: translate3d(calc(var(--offset) * -50%), 0, 0); }
+    to { transform: translate3d(calc(-50% - var(--offset) * 50%), 0, 0); }
+}
+
+@keyframes art-wall-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pre-countdown timer: TV mode's big type straight on the dark, no cards
+// ---------------------------------------------------------------------------------------------
+
+.hero-banner--feature {
+    .hero-song-count { color: $cyan; }
+
+    .countdown {
+        h3 {
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: rgb(255 255 255 / 0.7);
+        }
+
+        .countdown-timer { gap: 0.25rem; }
+
+        .countdown-ticker {
+            margin: 0;
+            padding: 0 0.5rem;
+            min-width: 4.5rem;
+            color: white;
+            background: none;
+            box-shadow: none;
+
+            // Seconds show on phones too: without the cards there's room, and the ticking is the point
+            &:nth-child(4n) { display: flex; }
+
+            .big-number {
+                font-weight: 900;
+                font-size: 3.25rem;
+                line-height: 0.95;
+                font-variant-numeric: tabular-nums;
+                text-shadow: 0 0.3rem 1.5rem rgb(0 0 40 / 0.6);
+            }
+
+            .small-text {
+                margin-top: 0.4rem;
+                font-size: 0.7rem;
+                font-weight: 700;
+                letter-spacing: 0.2em;
+                text-transform: uppercase;
+                color: $cyan;
+                opacity: 1;
+            }
+        }
+
+        @media (min-width: 641px) {
+            h3 { font-size: 1.15rem; }
+            .countdown-timer { gap: 2.5rem; }
+            .countdown-ticker {
+                padding: 0;
+                .big-number { font-size: 7.5rem; }
+                .small-text { font-size: 0.95rem; }
+            }
+        }
+    }
+
+    .countdown-date { text-shadow: 0 1px 6px rgb(0 0 40 / 0.6); }
+}
+
+// The wall carries the page: lose the faint seaweed and the flat water behind it
+.hero-banner--art {
+    background: $deep;
+    &::after { opacity: 0.2; }
+    .hero-title, .hero-subtitle { text-shadow: 0 2px 16px rgb(0 0 40 / 0.7); }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The live stage
+// ---------------------------------------------------------------------------------------------
+
+.home-stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    color: white;
+    background: $deep var(--brand-background-dark) no-repeat center / cover;
+
+    // The water gets deeper towards #1, as in TV mode
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: #02041a;
+        opacity: calc(var(--tv-intensity, 0) * var(--tv-intensity, 0) * 0.72);
+        transition: opacity 3s ease;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    // Album art: a square from the top-left corner, fading out down the page (phones) or to the right
+    .tv-now-art {
+        position: absolute;
+        z-index: 0;
+
+        // Phones: fade the darkening wash out with the art, so the square has no hard bottom edge
+        @media (max-width: 1023px) {
+            -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+        }
+    }
+
+    &__inner {
+        position: relative;
+        z-index: 1;
+        max-width: 1920px;
+        margin: 0 auto;
+        padding: 1rem 1rem 1.5rem;
+    }
+
+    &__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 2.5rem;
+
+        .hero-group-name { margin: 0; }
+    }
+
+    &__actions {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-left: auto;
+    }
+
+    &__tv {
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.5rem 1rem;
+        border-radius: 0.25rem;
+        font-weight: 800;
+        font-size: 0.8rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--brand-ink, #18235c);
+        background: var(--brand-highlight, #ff85e4);
+        transition: filter 0.15s;
+
+        &:hover { filter: brightness(1.06); }
+    }
+
+    // Room for the art above the song on phones
+    &__now { padding-top: 46vw; }
+
+    &.is-number-one .tv-now__position { color: #ffd75e; }
+
+    .tv-now__pickers { color: var(--tv-heat); }
+
+    &__podium {
+        display: none;
+        margin-top: 2rem;
+
+        // Phones get the podium only for the final result (the leaderboard below has the top 3)
+        &.is-final { display: block; }
+    }
+
+    &__climb {
+        margin-top: 1.75rem;
+        .tv-climb__bars { gap: 1px; height: 3rem; }
+    }
+
+    @media (min-width: 768px) {
+        &__podium { display: block; }
+        .tv-climb__bars { gap: 2px; }
+    }
+
+    @media (min-width: 1024px) {
+        &__inner { padding: 1.5rem 2rem 2rem; }
+
+        .tv-now-art {
+            top: 0;
+            left: 0;
+            width: auto;
+            height: 100%;
+            max-width: 62vw;
+            -webkit-mask-image: linear-gradient(to right, #000 45%, transparent 85%);
+            mask-image: linear-gradient(to right, #000 45%, transparent 85%);
+
+            &__fade {
+                -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 95%);
+                mask-image: linear-gradient(to bottom, #000 40%, transparent 95%);
+            }
+        }
+
+        &__grid {
+            display: grid;
+            grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+            align-items: end;
+            gap: 4rem;
+            min-height: 26rem;
+            padding-top: 4rem;
+        }
+
+        &__now { padding-top: 0; }
+        &__podium { margin-top: 0; }
+
+        .tv-now {
+            &__position { font-size: 10rem; }
+            &__label { font-size: 1.1rem; }
+            &__title { font-size: 3rem; }
+            &__artist { font-size: 1.6rem; }
+            &__pickers { font-size: 1.3rem; }
+            &__callout { font-size: 1.35rem; }
+            &__quip { font-size: 1.15rem; }
+        }
+
+        &__climb {
+            margin-top: 2.5rem;
+            .tv-climb__bars { height: 4.5rem; gap: 3px; }
+            .tv-climb__labels { font-size: 1.15rem; }
+        }
+    }
+}
+
+// The countdown in numbers, along the bottom of the stage
+.home-stats {
+    margin: 1.5rem 0 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgb(255 255 255 / 0.14);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1rem;
+
+    @media (min-width: 768px) { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1.5rem 2rem; }
+}
+
+.home-stat {
+    min-width: 0;
+    margin: 0;
+    animation: home-stat-in 0.8s $ease-out both;
+
+    &__label {
+        font-weight: 800;
+        font-size: 0.7rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgb(255 255 255 / 0.6);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__value {
+        margin: 0.25rem 0 0;
+        font-family: $display-font;
+        font-weight: 900;
+        font-size: 2.25rem;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        color: var(--tv-heat);
+    }
+
+    &__detail {
+        margin: 0.3rem 0 0;
+        font-size: 0.85rem;
+        line-height: 1.3;
+        color: rgb(255 255 255 / 0.72);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    &__song { font-weight: 700; color: white; }
+
+    @media (min-width: 1024px) {
+        &__label { font-size: 0.8rem; }
+        &__value { font-size: 2.75rem; }
+        &__detail { font-size: 0.95rem; }
+    }
+}
+
+@keyframes home-stat-in {
+    from { opacity: 0; transform: translateY(0.5rem); }
+    to { opacity: 1; transform: none; }
+}
+
+// Below the stage: leaderboard beside the latest songs and winner picks
+.home-live-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+
+    &__side {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        min-width: 0;
+        > * { margin-top: 0 !important; }
+    }
+
+    @media (min-width: 1280px) {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+}
+
+// Crowd favourites during the countdown: where each landed, in its heat colour
+.crowd-fav-landed { color: var(--accent-col-dark); font-size: 0.8rem; }
+
+// The podium on the stage: TV's blocks, a bit taller so the faint step number sits clear of the score
+.home-stage .tv-podium {
+    &__step { --block: 7.5rem; }
+    &__step--1 { --block: 10rem; }
+    &__step--3 { --block: 6rem; }
+    &__rank { font-size: 3rem; }
+
+    @media (min-width: 1024px) {
+        &__step { --block: 9rem; }
+        &__step--1 { --block: 12rem; }
+        &__step--3 { --block: 7.5rem; }
+        &__name { font-size: 1.6rem; }
+        &__step--1 .tv-podium__name { font-size: 2rem; }
+        &__score { font-size: 3rem; }
+        &__step--1 .tv-podium__score { font-size: 4rem; }
+        &__rank { font-size: 4.25rem; }
+    }
+}

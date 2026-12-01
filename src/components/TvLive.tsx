@@ -14,6 +14,8 @@ interface NowPlayingProps {
   position: number;
   isNumberOne?: boolean;
   pickedBy?: FamilyMember[];
+  /** Home: the mate on this device, picked out among the pickers */
+  myMateId?: string | null;
   children?: React.ReactNode;
 }
 
@@ -30,9 +32,9 @@ export const TvNowArt: React.FC<{ song: Song }> = ({ song }) => (
   </div>
 );
 
-export const TvNowPlaying: React.FC<NowPlayingProps> = ({ song, position, isNumberOne = false, pickedBy, children }) => {
+export const TvNowPlaying: React.FC<NowPlayingProps> = ({ song, position, isNumberOne = false, pickedBy, myMateId, children }) => {
   const label = isNumberOne ? `The #1 song of ${COUNTDOWN_YEAR}` : getPositionAdjective(position);
-  const names = (pickedBy ?? []).map((p) => p.name);
+  const names = (pickedBy ?? []).map((p) => (p.id === myMateId ? 'You' : p.name));
   return (
     <div key={song.id} className={`tv-now ${isNumberOne ? 'is-number-one' : ''}`}>
       <div className="tv-now__position" aria-label={`Number ${position}`}>
@@ -113,6 +115,8 @@ interface StandingsProps {
   bumps: Map<string, number>;
   bumpId: number;
   isFinal: boolean;
+  /** false: just the podium (Home lists everyone in its own leaderboard) */
+  showField?: boolean;
 }
 
 const PODIUM_ORDER = [2, 1, 3];
@@ -121,7 +125,7 @@ const PODIUM_ORDER = [2, 1, 3];
  * Top three on a podium (2 · 1 · 3), everyone else in tight frameless columns below it.
  * Tied mates share a step.
  */
-export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdownResults, hottest200Results, bumps, bumpId, isFinal }) => {
+export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdownResults, hottest200Results, bumps, bumpId, isFinal, showField = true }) => {
   const anyScore = entries.some((e) => e.score > 0);
   const steps = new Map<number, StandingEntry[]>();
   if (anyScore) {
@@ -179,7 +183,7 @@ export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdow
         </div>
       )}
 
-      {field.length > 0 && (
+      {showField && field.length > 0 && (
         <ol className={`tv-field ${crowded ? 'is-crowded' : ''}`}>
           {field.map((e) => (
             <li key={e.member.id} className={`tv-field__row ${bumps.has(e.member.id) ? 'score-bump' : ''}`}>

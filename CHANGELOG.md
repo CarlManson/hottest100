@@ -6,6 +6,14 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Changed — Home redesign, in TV mode's style
+- Before the countdown, every album cover in the song list (845 covers from 556 artists) drifts behind the timer as a tilted wall, darkest in the middle so the timer reads. The covers are pre-shrunk into 10 small strips (1.2MB in all; phones load 4), not ~1,000 full-size covers. Rebuild them each season with `scripts/build-art-wall.py`
+- The pre-countdown timer is big type straight on the wall like TV mode, with no cards, and seconds now show on phones too. The line under the title says how many songs and artists are in the list
+- Signed-in Home before the countdown also shows Crowd Favourites and Tipped to Win under How it works (visitors still see only the timer and Join / Log in)
+- During the countdown the top of Home is a live stage like TV mode: the song playing now over its album art (fading softly into the page on phones) with a huge position number, who picked it ("You" for your mate), the commentator line, the podium with the podium quip (from tablet size up), and the climb to #1 bars. The water deepens towards #1
+- New "countdown in numbers" under the climb: Aussie songs so far, picks landed, the leader's margin, the best call so far (highest song anyone picked) and the most-wanted song still to come
+- Below the stage: the full leaderboard beside the latest songs, Tipped to Win and Crowd Favourites, which now show where each song landed (or "to come")
+
 ### Changed — TV mode redesign
 - The song playing now is the star: its album art fills the left of the screen, bleeding off the edge and fading into the water, with a huge position number, the title and artist over it. No square card
 - A big "climb to #1" runs along the bottom: one bar per song, rising towards #1, lit in each song's heat colour as it's played, with "60 played · 40 to go" in large type
