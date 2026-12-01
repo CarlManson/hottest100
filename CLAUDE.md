@@ -38,6 +38,7 @@ npm run lint      # Run ESLint
 - One menu for every screen size: `menuItems` in `App.tsx` is the single list of labels and visibility rules, rendered once as `.site-menu` (a dropdown column below 1024px / `lg`, a bar above it; `_menu.scss`). Change labels there, never per layout.
 - The menu button shows for everyone below 1024px: visitors get Home, TV Mode and Log in; Admin/Host also get their pages, Settings and Log out (also on the desktop nav bar). Desktop visitors have no menu, so the footer keeps a Log in link for them; the hero's Log in button stays.
 - Countdown and Leaderboard are always in the Admin's menu. For the Host they stay hidden until the countdown starts (date reached or first result); `#countdown` / `#leaderboard` still open, Settings → Event links to them, and `PreCountdownNotice` explains.
+- First load: `AppLoading` (also inlined in `index.html`'s `#root`) covers the page until `useFirstScreenReady` says the login is checked, AppContext's first load is done, the countdown date is fetched and the Archivo font is in (6s cap). It only applies once, never on later reloads.
 - Supabase keeps the session in localStorage and refreshes it. The old `hottest100_auth` flag and cookie are cleared on load.
 
 ## Architecture
