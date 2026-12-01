@@ -173,6 +173,7 @@
         for (i = 0; i < d.results.length; i++) {
           if (d.results[i].type === 'hottest100') h100.push(d.results[i]); else h200.push(d.results[i]);
         }
+        if (h100.length < 100) h200 = []; // the Hottest 200 stays hidden until the Hottest 100 is complete (as in hottest200Lock.ts)
         var has200 = h200.length > 0;
         var points = {};
         for (i = 0; i < h100.length; i++) points[h100[i].song_id] = has200 ? 101 + (100 - h100[i].position) : 1 + (100 - h100[i].position);

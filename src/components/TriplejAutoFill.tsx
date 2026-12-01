@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { fetchTriplejCountdown } from '../utils/triplejApi';
 import { planAutoFill, triplejYear, type AutoFillPlan, type SongMatch } from '../utils/triplejMatch';
 import { Icon } from './icons/Icon';
+import { HOTTEST_200_LOCKED_MESSAGE, isHottest100Complete } from '../utils/hottest200Lock';
 
 type List = 'hottest100' | 'hottest200';
 
@@ -57,6 +58,8 @@ export const TriplejAutoFill: React.FC<{ activeTab: List; disabled?: boolean }> 
     try {
       const { songs, countdownResults, hottest200Results, activeTab } = latest.current;
       const is100 = activeTab === 'hottest100';
+      // Never reach for the Hottest 200 until the Hottest 100 is complete
+      if (!is100 && !isHottest100Complete(countdownResults)) throw new Error(HOTTEST_200_LOCKED_MESSAGE);
       const data = await fetchTriplejCountdown(is100 ? '1-100' : '101-200', year);
       const results = is100 ? countdownResults : hottest200Results;
       const other = is100 ? hottest200Results : countdownResults;

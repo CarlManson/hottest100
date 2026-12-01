@@ -185,6 +185,8 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 ### Countdown Entry
 Two separate lists (Hottest 100 vs 200) stored in same table, differentiated by `type` column. Position number determines which list automatically.
 
+**Hottest 200 lock:** the Hottest 200 stays completely locked until all 100 Hottest 100 spots are filled (`src/utils/hottest200Lock.ts`). `loadCountdownResults` hands the app an empty `hottest200Results` until then, so every screen, score and alert ignores it; the Countdown page's 200 tab is locked, auto-fill and the add/update methods refuse it, `tv/index.html` repeats the rule, and `supabase-lock-hottest-200.sql` (trigger `guard_hottest200_lock`) makes the database refuse it.
+
 Countdown and Leaderboard are only for logged-in users. The Admin always sees them in the menu; the Host only once the countdown is underway (`useCountdownDateReached()` or any result entered). Before then `PreCountdownNotice` says it's a test run (Admin) or why it's not in the menu (Host).
 
 ### triple j Auto-fill
