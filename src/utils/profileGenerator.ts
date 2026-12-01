@@ -1,6 +1,18 @@
 import { authHeader } from './auth';
 import type { FamilyMember, Song, CountdownResult, MemberProfile } from '../types';
 
+/** The function's own message ({ error }) when it sends one, else the raw text */
+async function readFunctionError(response: Response): Promise<string> {
+  const text = await response.text();
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed.error === 'string') return parsed.error;
+  } catch {
+    // not JSON
+  }
+  return `Edge function request failed: ${text}`;
+}
+
 // API call for music taste only
 export async function generateMusicTasteProfileAPI(
   member: FamilyMember,
@@ -31,8 +43,7 @@ export async function generateMusicTasteProfileAPI(
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Edge function request failed: ${error}`);
+    throw new Error(await readFunctionError(response));
   }
 
   const data = await response.json();
@@ -76,8 +87,7 @@ export async function generateLabelAndTasteAPI(
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Edge function request failed: ${error}`);
+    throw new Error(await readFunctionError(response));
   }
 
   const data = await response.json();
@@ -145,8 +155,7 @@ export async function generateRunningCommentaryAPI(
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Edge function request failed: ${error}`);
+    throw new Error(await readFunctionError(response));
   }
 
   const data = await response.json();
@@ -208,8 +217,7 @@ export async function generateFullProfileAPI(
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Edge function request failed: ${error}`);
+    throw new Error(await readFunctionError(response));
   }
 
   const data = await response.json();

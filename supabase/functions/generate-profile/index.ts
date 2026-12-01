@@ -5,23 +5,47 @@ const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY');
 
+const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
 /**
  * Who may spend API credit: a signed-in Admin or Host (any mate), or a player for one of their own
- * mates (roles from supabase-add-roles.sql and supabase-add-players.sql)
+ * mates (roles from supabase-add-roles.sql and supabase-add-players.sql). Everyone but the Admin waits
+ * out a mate's 24-hour cooldown (only the Admin can clear one; supabase-add-cooldown-guard.sql).
+ * Returns an error message, or null when the call may go ahead.
  */
-async function callerMayGenerate(req: Request, memberId?: string): Promise<boolean> {
+async function checkCaller(req: Request, mode: string, memberId?: string): Promise<{ status: number; error: string } | null> {
+  const denied = { status: 401, error: 'Log in to generate profiles for your own mates' };
   const authorization = req.headers.get('Authorization');
-  if (!authorization || !SUPABASE_URL || !SUPABASE_ANON_KEY) return false;
+  if (!authorization || !SUPABASE_URL || !SUPABASE_ANON_KEY) return denied;
   const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false },
   });
   const { data: role, error } = await client.rpc('app_role');
-  if (error) return false;
-  if (role === 'admin' || role === 'host') return true;
-  if (role !== 'player' || !memberId) return false;
-  const { data: owns } = await client.rpc('owns_mate', { member: memberId });
-  return owns === true;
+  if (error) return denied;
+  if (role === 'admin') return null;
+
+  const singleMate = mode === 'music_taste' || mode === 'label_and_taste';
+  if (role === 'player') {
+    if (!singleMate || !memberId) return denied;
+    const { data: owns } = await client.rpc('owns_mate', { member: memberId });
+    if (owns !== true) return denied;
+  } else if (role !== 'host') {
+    return denied;
+  }
+
+  if (singleMate && memberId) {
+    const { data: profile } = await client
+      .from('member_profiles')
+      .select('last_label_regeneration, last_music_taste_update')
+      .eq('family_member_id', memberId)
+      .maybeSingle();
+    const last = mode === 'label_and_taste' ? profile?.last_label_regeneration : profile?.last_music_taste_update;
+    if (last && Date.now() - new Date(last).getTime() < COOLDOWN_MS) {
+      return { status: 429, error: 'That was made in the last 24 hours. Only the Admin can clear the wait.' };
+    }
+  }
+  return null;
 }
 
 interface MemberData {
@@ -73,12 +97,11 @@ serve(async (req) => {
     const requestData: ProfileRequest = await req.json();
     const { mode } = requestData;
 
-    // Players may only do single-mate modes, for a mate they own
-    const singleMate = mode === 'music_taste' || mode === 'label_and_taste';
-    if (!(await callerMayGenerate(req, singleMate ? requestData.memberId : undefined))) {
+    const refusal = await checkCaller(req, mode, requestData.memberId);
+    if (refusal) {
       return new Response(
-        JSON.stringify({ error: 'Log in to generate profiles for your own mates' }),
-        { status: 401, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } }
+        JSON.stringify({ error: refusal.error }),
+        { status: refusal.status, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } }
       );
     }
 

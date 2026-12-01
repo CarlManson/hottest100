@@ -378,3 +378,46 @@ $primary: var(--brand-primary, #2552c8);
     background: $highlight;
     vertical-align: middle;
 }
+
+// Who's playing → Regenerate AI profiles for the whole mates list
+.picks-regen {
+    margin-top: 1rem;
+    padding-top: 0.875rem;
+    border-top: 1px dashed var(--color-gray-200, #e2e6f0);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+}
+
+.picks-regen-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.5rem;
+    border: 2px solid $primary;
+    color: $primary;
+    background: transparent;
+    font-weight: 700;
+    font-size: 0.875rem;
+    transition: background-color 0.15s;
+
+    &:hover:not(:disabled) { background: color-mix(in srgb, #2552c8 8%, transparent); }
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.picks-regen-hint {
+    flex: 1 1 16rem;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-gray-600, #4b5563);
+}
+
+.picks-regen-notice {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-green-700, #15803d);
+}

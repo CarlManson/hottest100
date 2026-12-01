@@ -28,11 +28,13 @@ export const VotingInterface: React.FC = () => {
     isGeneratingProfiles,
     canRegenerateLabel,
     canRegenerateMusicTaste,
+    canRegenerateMateProfile,
+    regenerateMateProfiles,
     getProfileForMember,
     winnerPickAvailable,
     setWinnerPick,
   } = useApp();
-  const { isStaff, isPlayer, userId, displayName, username } = useAuth();
+  const { isStaff, isAdmin, isPlayer, userId, displayName, username } = useAuth();
   const [newMemberName, setNewMemberName] = useState('');
   const [addError, setAddError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -42,6 +44,9 @@ export const VotingInterface: React.FC = () => {
   const [editingMember, setEditingMember] = useState<FamilyMember | null>(null);
   const [editingName, setEditingName] = useState('');
   const [lockOverridden, setLockOverridden] = useState(false);
+  // Regenerate AI profiles for the whole mates list
+  const [regenProgress, setRegenProgress] = useState<string>('');
+  const [regenNotice, setRegenNotice] = useState('');
 
   const countdown = useCountdown();
   const { countdownDate } = useCountdownSettings();
@@ -61,6 +66,21 @@ export const VotingInterface: React.FC = () => {
         .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId));
   const me = isPlayer ? familyMembers.find((m) => !!userId && m.userId === userId) : undefined;
   const atMateLimit = isPlayer && myMates.length >= MAX_MATES_PER_PLAYER;
+  const matesWithPicks = myMates.filter((m) => m.votes.length > 0);
+  const matesReadyForProfile = matesWithPicks.filter((m) => canRegenerateMateProfile(m.id));
+  const matesOnCooldown = matesWithPicks.length - matesReadyForProfile.length;
+
+  const handleRegenerateProfiles = async () => {
+    setRegenNotice('');
+    const result = await regenerateMateProfiles(
+      matesReadyForProfile.map((m) => m.id),
+      (done, total, name) => setRegenProgress(done < total ? `Making ${done + 1} of ${total} (${name})…` : '')
+    );
+    setRegenProgress('');
+    const parts = [`New nicknames and profiles for ${result.regenerated} ${result.regenerated === 1 ? 'mate' : 'mates'}.`];
+    if (result.failed.length) parts.push(`Couldn't do ${result.failed.join(', ')}.`);
+    setRegenNotice(parts.join(' '));
+  };
 
   const countdownUnderway =
     (countdown.isEnabled && countdown.isStarted) ||
@@ -377,6 +397,31 @@ export const VotingInterface: React.FC = () => {
               );
             })}
           </ul>
+        )}
+        {matesWithPicks.length > 0 && (
+          <div className="picks-regen">
+            <button
+              type="button"
+              className="picks-regen-button"
+              onClick={handleRegenerateProfiles}
+              disabled={isGeneratingProfiles || matesReadyForProfile.length === 0}
+            >
+              <Icon name="sparkle" />{' '}
+              {regenProgress
+                ? regenProgress
+                : matesReadyForProfile.length === matesWithPicks.length
+                  ? `Regenerate AI profiles${matesWithPicks.length > 1 ? ` (${matesWithPicks.length})` : ''}`
+                  : `Regenerate AI profiles (${matesReadyForProfile.length} of ${matesWithPicks.length})`}
+            </button>
+            <p className="picks-regen-hint">
+              {matesReadyForProfile.length === 0
+                ? `Every profile here was made in the last 24 hours, so it's a wait until tomorrow.${isAdmin ? ' You can clear the wait in Settings → AI Prompts.' : ' Only the Admin can clear the wait.'}`
+                : matesOnCooldown > 0
+                  ? `New nickname and profile for the mates who are ready. ${matesOnCooldown} made in the last 24 hours ${matesOnCooldown === 1 ? 'is' : 'are'} skipped.`
+                  : `New nickname and profile for ${matesWithPicks.length === 1 ? 'this mate' : 'every mate here with picks'}. Each can be redone once a day.`}
+            </p>
+            {regenNotice && !regenProgress && <p className="picks-regen-notice" role="status">{regenNotice}</p>}
+          </div>
         )}
       </div>
       {!selectedMember && myMates.length > 0 && !votesLocked && (
