@@ -1,23 +1,70 @@
 @use 'variables' as *;
 
-[data-display-mode=tv] {
+// TV mode. Live layout (TVMode.tsx + TvLive.tsx):
+//   ┌──────────────────────────────┬───────────────────────────── logo ┐
+//   │ album art, bleeding off the  │  podium (2 · 1 · 3)               │
+//   │ edge and dissolving into the │  everyone else, frameless columns │
+//   │ water   #41 / title / artist │  the songs just before this one   │
+//   ├──────────────────────────────┴───────────────────────────────────┤
+//   │ the climb to #1: a bar per song, lit as they're played           │
+//   └──────────────────────────────────────────────────────────────────┘
+// No boxes or headings: type and art straight on the water. Animations are transform/opacity only,
+// and nothing uses backdrop-filter, so it stays smooth on a Chromecast or a TV's own browser.
 
-    // Deep water backdrop so white text holds up on a TV
+$tv-display: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+$tv-ink: #18235c;
+$tv-pink: var(--brand-highlight, #ff85e4);
+$tv-cyan: #7fe3f5;
+$tv-gold: #ffd75e;
+$tv-silver: #dfe7f5;
+$tv-bronze: #f0a46a;
+$ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+@mixin clamp-lines($n) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: $n;
+    overflow: hidden;
+}
+
+[data-display-mode=tv] {
+    --tv-safe-y: 4.5vh;
+    --tv-safe-x: 3.5vw;
+    // The heat colour, punchier than --accent-col-light but still bright enough on the dark water
+    --tv-heat: hsl(from var(--accent-col-base, #{$tv-cyan}) h 95% 62%);
+
+    .tv-screen { min-height: 100vh; background: #0f1f5c; color: white; }
+
+    // Deep water backdrop
     #tv-mode-container {
-        background:
-            #0f1f5c var(--brand-background-dark) no-repeat center center / cover;
+        position: relative;
+        background: #0f1f5c var(--brand-background-dark) no-repeat center center / cover;
         isolation: isolate;
+        overflow: hidden;
+
+        // The water gets deeper as the countdown heats up: a dark wash over the background that
+        // builds towards #1 (an opacity change only, so it costs nothing on a TV's browser)
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: #02041a;
+            opacity: calc(var(--tv-intensity, 0) * var(--tv-intensity, 0) * 0.72);
+            transition: opacity 3s ease;
+            pointer-events: none;
+            z-index: -1;
+        }
 
         // Seaweed along the bottom edge
         &::after {
             content: '';
-            position: fixed;
+            position: absolute;
             right: -2vw;
             bottom: -1vh;
-            width: 30vw;
+            width: 28vw;
             aspect-ratio: 800 / 557;
             background: var(--brand-mascot) no-repeat right bottom / contain;
-            opacity: 0.35;
+            opacity: 0.18;
             pointer-events: none;
             z-index: -1;
             transform: scaleX(-1);
@@ -28,7 +75,7 @@
         position: fixed;
         color: var(--color-white);
         top: 0.5rem;
-        right: 0.5rem;
+        left: 0.5rem;
         z-index: 8;
         opacity: 0.5;
         border: 1px solid currentColor;
@@ -36,351 +83,721 @@
         border-radius: 3px;
         padding: 0.05em 0.667em;
 
-        &:hover, &:focus { 
+        &:hover, &:focus {
             opacity: 1;
             color: var(--color-blue-600);
-            display: block;
-            border-radius: 3px;
-            padding: 0.15em 0.667em;
             background-color: white;
-        } 
-    } 
-
-    .logo {
-        width: 100%;
-        max-width: 20rem;
-        margin-right: auto;
-    }
-
-    #song {
-        max-width: 27rem;
-        margin-left: auto;
-        margin-right: auto;
-        border-radius: 1.5rem;
-        overflow: hidden;
-
-        &.song-rank-1 {
-            box-shadow: 0 0 20px 5px rgba(255,255,255,0.5);
-            border: 3px solid color-mix(in oklab, var(--color-white) 60%, transparent);
         }
     }
 
-    .commentary-quip__icon { display: none; }
+    // ------------------------------------------------------------------------------------------
+    // Live layout
+    // ------------------------------------------------------------------------------------------
 
-    .left-column {
-        backdrop-filter: blur(30px) brightness(0.8);
-        border-right: 1px solid hsl(from var(--accent-col-base) h s l / 0.5);
-
-        .logo {
-            position: absolute;
-            top: 3rem;
-            right: 2rem;
-            width: 60%;
-            z-index: 1;
-            rotate: 5deg;
-            filter: drop-shadow(2px 2px 10px rgb(0 0 50 / 0.7));
-        }
-
-        > div {
-            gap: 2rem;
-            justify-content: space-around;
-        }
-
-        &:after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, var(--accent-col-base) -10%, var(--accent-col-dark), transparent 25%, transparent 75%, var(--accent-col-dark) 120%);
-            z-index: -1;
-            opacity: 0.3;
-
-        }
-    }
-
-    .right-column {
+    .tv-live {
+        min-height: 100vh;
         display: flex;
         flex-direction: column;
-        row-gap: 2rem;
-        height: 100vh;
+        gap: 2rem;
+        padding: 1.25rem;
+    }
 
-        > div { 
-            flex-grow: 1;
+    // The album art: a big square from the top-left corner, fading out to the right and the bottom
+    .tv-now-art {
+        top: 0;
+        left: 0;
+        width: 100%;
+        aspect-ratio: 1;
+        pointer-events: none;
+        overflow: hidden;
+
+        // Darkened all over so the song's text reads, and most of all low down where it sits
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgb(8 14 52 / 0.85), rgb(8 14 52 / 0.5) 60%, rgb(8 14 52 / 0.4));
+        }
+
+        // Two fades, one per element (layered masks with mask-composite aren't safe on older browsers)
+        &__fade {
+            position: absolute;
+            inset: 0;
+            -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 95%);
+            mask-image: linear-gradient(to bottom, #000 35%, transparent 95%);
+        }
+
+        &__image {
+            position: absolute;
+            inset: -3%;
+            background: center / cover no-repeat;
+            animation:
+                tv-art-in 1.6s $ease-out both,
+                tv-art-drift 40s ease-in-out 1.6s infinite alternate;
+
+            &.is-empty {
+                background-image: radial-gradient(circle at 30% 30%, var(--accent-col-light, #{$tv-cyan}), var(--accent-col-dark, #{$tv-ink}) 70%);
+                opacity: 0.6;
+            }
+        }
+    }
+
+    // (#tv-mode-container's own rule in _motion.scss makes its children relative, so these need the id)
+    #tv-mode-container > .tv-now-art { position: absolute; z-index: 0; }
+    #tv-mode-container > .tv-bug { position: absolute; z-index: 4; }
+
+    .tv-bug {
+        top: 1rem;
+        right: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+
+        &__logo {
+            width: 10rem;
+            filter: drop-shadow(0 0.25rem 0.75rem rgb(0 0 40 / 0.5));
+        }
+
+        &__group {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: rgb(255 255 255 / 0.85);
+            text-shadow: 0 0.1rem 0.5rem rgb(0 0 40 / 0.6);
+        }
+    }
+
+    .tv-live__now { padding-top: 52vw; }
+
+    // The song playing now
+    .tv-now {
+        color: white;
+        text-shadow: 0 0.15rem 1.25rem rgb(5 10 45 / 0.75);
+
+        > * { animation: tv-now-in 0.9s $ease-out both; }
+        > :nth-child(2) { animation-delay: 0.08s; }
+        > :nth-child(3) { animation-delay: 0.16s; }
+        > :nth-child(4) { animation-delay: 0.24s; }
+        > :nth-child(n+5) { animation-delay: 0.32s; }
+
+        &__position {
+            font-family: $tv-display;
+            font-weight: 900;
+            font-size: 7rem;
+            line-height: 0.82;
+            letter-spacing: -0.04em;
+            font-variant-numeric: tabular-nums;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        &__hash {
+            font-size: 0.42em;
+            line-height: 1;
+            margin: 0.12em 0.04em 0 0;
+            color: var(--accent-col-light, #{$tv-cyan});
+        }
+
+        &__crown {
+            font-size: 0.5em;
+            margin: 0.1em 0.15em 0 0;
+            color: $tv-gold;
+        }
+
+        &--waiting .tv-now__title { font-size: 3.5rem; }
+
+        &__label {
+            margin-top: 0.75rem;
+            font-weight: 800;
+            font-size: 1rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--accent-col-light, #{$tv-cyan});
+        }
+
+        &__title {
+            margin-top: 0.3rem;
+            font-family: $tv-display;
+            font-weight: 800;
+            font-size: 2.2rem;
+            line-height: 1.04;
+            letter-spacing: -0.01em;
+            @include clamp-lines(3);
+        }
+
+        &__artist {
+            margin-top: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: rgb(255 255 255 / 0.82);
+
+            .aus-badge { text-shadow: none; font-size: 0.6em; flex-shrink: 0; }
+            > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        }
+
+        &__pickers {
+            margin-top: 0.8rem;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--tv-heat);
+            @include clamp-lines(2);
+        }
+
+        &__callout {
+            margin-top: 0.9rem;
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: $tv-gold;
+        }
+
+        &__quip {
+            margin-top: 1rem;
+            max-width: 36rem;
+            font-style: italic;
+            font-size: 1.1rem;
+            line-height: 1.4;
+            color: rgb(255 255 255 / 0.72);
+            @include clamp-lines(3);
+        }
+    }
+
+    // Climb to #1
+    .tv-climb {
+        &__labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 0.6rem;
+            font-weight: 700;
+            font-size: 1rem;
+            color: rgb(255 255 255 / 0.7);
+
+            strong {
+                font-family: $tv-display;
+                font-weight: 900;
+                font-size: 1.8em;
+                color: white;
+                margin-right: 0.1em;
+            }
+        }
+
+        &__done strong { color: var(--tv-heat); }
+        &__left { color: rgb(255 255 255 / 0.55); }
+
+        &__bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 3.5rem;
+        }
+
+        &__bar {
+            flex: 1 1 0;
+            height: calc(14% + var(--step) * 0.86%);
+            border-radius: 0.2rem 0.2rem 0 0;
+            background: rgb(255 255 255 / 0.12);
+
+            &.is-played { background: var(--accent-col-base); }
+
+            &.is-current {
+                background: white;
+                box-shadow: 0 0 1rem 0.15rem var(--accent-col-light);
+                animation: tv-climb-pulse calc(2.4s - var(--tv-intensity, 0) * 1.4s) ease-in-out infinite;
+            }
+        }
+    }
+
+    // Standings: podium, then the field
+    .tv-podium {
+        display: grid;
+        grid-template-columns: 1fr 1.15fr 1fr;
+        align-items: end;
+        gap: 1rem;
+
+        &__step {
             display: flex;
             flex-direction: column;
+            justify-content: flex-end;
+            min-width: 0;
+            text-align: center;
+            --tint: #{$tv-silver};
+            --block: 6rem;
+
+            &--1 { --tint: #{$tv-gold}; --block: 8.5rem; }
+            &--3 { --tint: #{$tv-bronze}; --block: 4.75rem; }
         }
 
-        [class*=-wrapper] {
-            > :last-child {
-                flex-grow: 1;
-                overflow-y: auto;
-            }
+        &__names {
+            margin-bottom: 0.6rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.2rem;
+            min-width: 0;
         }
-    }
 
-    .header-group {
-        display: flex;
-        gap: 1rem;
-        justify-content: space-between;
-        align-items: flex-end;
-
-        > :nth-child(2) { 
-            flex-grow: 1;
-            max-width: 50%;
+        &__name {
+            max-width: 100%;
+            font-family: $tv-display;
+            font-weight: 800;
+            font-size: 1.35rem;
+            line-height: 1.1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-    }
 
-    .list-table { max-height: 30vh;
-        flex-grow: 1;
-    
-        &.leaderboard {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
+        &__step--1 &__name { font-size: 1.7rem; }
+
+        &__champion {
+            font-weight: 800;
+            font-size: 1rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: $tv-gold;
+        }
+
+        &__more { font-size: 0.9rem; color: rgb(255 255 255 / 0.6); }
+
+        &__block {
+            position: relative;
+            height: var(--block);
+            padding-top: 0.7rem;
+            border-radius: 1rem 1rem 0 0;
+            overflow: hidden;
+            color: $tv-ink;
+            background: linear-gradient(to bottom, var(--tint), color-mix(in srgb, var(--tint) 8%, transparent));
+        }
+
+        &__score {
+            position: relative;
+            font-family: $tv-display;
+            font-weight: 900;
+            font-size: 2.6rem;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+
+            .score-delta { top: -0.4rem; right: 0.5rem; font-size: 0.4em; color: $tv-ink; }
+        }
+
+        &__step--1 &__score { font-size: 3.4rem; }
+
+        &__meta {
+            display: flex;
+            justify-content: center;
+            align-items: center;
             gap: 0.5rem;
-
-            .member { margin-bottom: 0; }
+            max-width: 100%;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: rgb(255 255 255 / 0.55);
+            white-space: nowrap;
         }
-    }
 
-
-    #podium {
-        position: relative;
-
-        .medal { display: none; }
-
-        .name { color: var(--color-white); }
-
-        &:after {
-            content: "";
-            display: block;
+        // A big faint step number, sinking into the water
+        &__rank {
             position: absolute;
-            bottom: 0;
-            left: 50%;
-            width: calc(100% + 1rem);
-            border-bottom: 2px solid var(--color-white);
-            translate: -50%;
-            opacity: 0.5;
+            left: 0;
+            right: 0;
+            bottom: -0.12em;
+            font-family: $tv-display;
+            font-weight: 900;
+            font-size: 3.5rem;
+            line-height: 1;
+            color: rgb(255 255 255 / 0.16);
+        }
+
+        &.is-final .tv-podium__step--1 .tv-podium__block {
+            box-shadow: 0 0 2.5rem 0.25rem color-mix(in srgb, #{$tv-gold} 55%, transparent);
+        }
+
+        .tv-pick-badge { max-width: 100%; }
+    }
+
+    .tv-field {
+        list-style: none;
+        margin: 1.25rem 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        column-gap: 2.5rem;
+
+        &__row {
+            position: relative;
+            display: grid;
+            grid-template-columns: 1.8rem minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid rgb(255 255 255 / 0.1);
+        }
+
+        &__rank {
+            font-weight: 800;
+            font-size: 1rem;
+            text-align: right;
+            color: rgb(255 255 255 / 0.45);
+        }
+
+        &__who { display: flex; flex-direction: column; min-width: 0; }
+
+        &__name {
+            font-weight: 800;
+            font-size: 1.2rem;
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        &__meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: rgb(255 255 255 / 0.5);
+            white-space: nowrap;
+        }
+
+        &__score {
+            position: relative;
+            font-family: $tv-display;
+            font-weight: 900;
+            font-size: 1.6rem;
+            font-variant-numeric: tabular-nums;
+            color: var(--tv-heat);
+
+            .score-delta { top: -0.6rem; right: 0; font-size: 0.5em; color: white; }
         }
     }
 
-    // Commentary Quips
-    --commentary-quip-bg: color-mix(in oklab, var(--color-white) 10%, transparent);
-    
-    .commentary-quip {
-        // backdrop-filter: blur(10px);
-        font-size: 1.25rem;
-        &__tail { display: none; }
-        &__bubble {
-            background: var(--commentary-quip-bg);
-            color: var(--color-white);
-            font-style: italic;
-        }
+    // Winner pick pill, toned down for the dark background
+    .tv-pick-badge {
+        min-width: 0;
+        font-size: 0.75rem;
+        padding: 0 0.5em;
+        background: rgb(255 255 255 / 0.1);
+        border-color: transparent;
+        color: rgb(255 255 255 / 0.75);
 
-        .commentary-quip__text { 
-            color: inherit;
-            font-size: inherit;
-        }
+        &.winner-pick-won { background: $tv-gold; color: $tv-ink; }
+        &.winner-pick-out { color: rgb(255 255 255 / 0.35); background: transparent; }
     }
 
-    // Countdown Progress & Leaderboard
-    .countdown-progress-wrapper, .leaderboard-wrapper  {
-        backdrop-filter: brightness(0.8);
-        outline: 1px solid hsl(from var(--accent-col-light) h s l / 0.6);
-        box-shadow: 0.5rem 0.5rem 1rem rgb(0 0 0 / 0.5);
+    .tv-board-quip {
+        margin-top: 1.1rem;
+        font-style: italic;
+        font-size: 1rem;
+        line-height: 1.4;
+        color: rgb(255 255 255 / 0.65);
+        @include clamp-lines(2);
     }
 
-    // Pre-countdown mode styles
-    .pre-countdown-content {
-        .pre-countdown-logo {
-            width: 100%;
-            max-width: 400px;
-            filter: drop-shadow(0 0 20px rgba(0, 0, 0, 0.3));
+    // The songs before this one, as record-like discs of their art
+    .tv-recent {
+        margin-top: 1.5rem;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem 1.25rem;
+
+        &__item {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            min-width: 0;
+            border-radius: 999px;
         }
 
-        .countdown {
-            h3 {
-                color: var(--color-white);
-                text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-            }
-
-            // Light number cards, as on Home
-            &-ticker {
-                background: rgba(255, 255, 255, 0.92);
-                border: 1px solid rgba(255, 255, 255, 0.3);
-                min-width: 100px;
-                padding: 1.5rem;
-
-                .big-number {
-                    font-size: 4rem;
-                }
-
-                .small-text {
-                    font-size: 1rem;
-                }
-            }
+        &__disc {
+            position: relative;
+            flex-shrink: 0;
+            width: 3.6rem;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--accent-col-dark) center / cover no-repeat;
+            box-shadow: 0 0 0 0.18rem var(--accent-col-base);
         }
 
-        .participants-section {
-            max-width: 800px;
+        &__pos {
+            position: absolute;
+            right: -0.55rem;
+            bottom: -0.35rem;
+            min-width: 1.9em;
+            padding: 0.1em 0.35em;
+            border-radius: 999px;
+            text-align: center;
+            font-family: $tv-display;
+            font-weight: 900;
+            font-size: 0.85rem;
+            color: white;
+            background: var(--accent-col-base);
+            box-shadow: 0 0.1rem 0.4rem rgb(0 0 40 / 0.4);
+        }
+
+        &__text { min-width: 0; line-height: 1.2; }
+
+        &__title, &__artist, &__pickers {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        &__title { font-weight: 800; font-size: 1rem; }
+        &__artist { font-size: 0.85rem; color: rgb(255 255 255 / 0.6); }
+        &__pickers { font-size: 0.8rem; font-weight: 700; color: var(--accent-col-light, #{$tv-cyan}); }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Pre-countdown: logo, a big timer and who's in
+    // ------------------------------------------------------------------------------------------
+
+    .tv-pre-countdown {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1.25rem;
+    }
+
+    .tv-pre {
+        width: 100%;
+        text-align: center;
+        color: white;
+
+        &__logo {
+            display: block;
+            width: 26rem;
+            max-width: 70%;
             margin: 0 auto;
+            filter: drop-shadow(0 0.5rem 1.5rem rgb(0 0 40 / 0.45));
         }
 
-        .participant-card {
-            transition: transform 0.2s, background 0.2s;
+        &__kicker {
+            margin: 2.5rem 0 0.75rem;
+            font-weight: 800;
+            font-size: 1.1rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: rgb(255 255 255 / 0.65);
+        }
 
-            &:hover {
-                transform: translateY(-2px);
-                background: rgba(255, 255, 255, 0.2);
+        &__timer {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+        }
+
+        &__number {
+            font-family: $tv-display;
+            font-weight: 900;
+            font-size: 4.5rem;
+            line-height: 0.95;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 0.3rem 1.5rem rgb(0 0 40 / 0.5);
+        }
+
+        &__unit-label {
+            margin-top: 0.4rem;
+            font-weight: 700;
+            font-size: 0.9rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: $tv-cyan;
+        }
+
+        &__mates { margin-top: 1rem; }
+
+        &__chips {
+            list-style: none;
+            margin: 0 auto;
+            padding: 0;
+            max-width: 72rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.6rem 2rem;
+        }
+
+        &__chip {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            font-size: 1.3rem;
+        }
+
+        &__chip-name { font-weight: 800; }
+        &__chip-label { font-size: 0.75em; color: rgb(255 255 255 / 0.55); font-style: italic; }
+        &__chip-picks { font-size: 0.7em; font-weight: 700; color: rgb(255 255 255 / 0.5); }
+        &__chip.is-ready &__chip-picks { color: $tv-cyan; }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // TVs, laptops and anything wide enough: one screen, no scrolling, inside a safe margin for
+    // overscan (older TVs crop the outer few percent). Sizes follow the screen through the root font
+    // size (html.tv-display below); useFitToBox shrinks a column that would still run off the bottom.
+    // ------------------------------------------------------------------------------------------
+    @media (min-width: 1024px) {
+        #tv-mode-container { height: 100vh; min-height: 0; }
+
+        .tv-live {
+            display: grid;
+            grid-template-columns: 44fr 56fr;
+            grid-template-rows: minmax(0, 1fr) auto;
+            column-gap: 4rem;
+            row-gap: 3vh;
+            padding: var(--tv-safe-y) var(--tv-safe-x);
+        }
+
+        .tv-now-art {
+            width: auto;
+            height: 100%;
+            max-width: 64vw;
+            -webkit-mask-image: linear-gradient(to right, #000 48%, transparent 84%);
+            mask-image: linear-gradient(to right, #000 48%, transparent 84%);
+
+            &__fade {
+                -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 90%);
+                mask-image: linear-gradient(to bottom, #000 30%, transparent 90%);
             }
         }
-    }
 
-    .leaderboard-wrapper {
-        // max-height: fit-content;
-    }
+        .tv-bug {
+            top: var(--tv-safe-y);
+            right: var(--tv-safe-x);
+            &__logo { width: 16rem; }
+        }
 
-    // TVs, laptops and anything else wide enough for the side-by-side layout: everything fits on one
-    // screen with no scrolling, inside a safe margin for TV overscan (older TVs crop the outer few
-    // percent of the picture). Sizes follow the screen through the root font size (html.tv-display
-    // below), and useFitToBox shrinks a column that would still run off the bottom.
-    @media (min-width: 1024px) {
-        --tv-safe-y: 4.5vh;
-        --tv-safe-x: 3.5vw;
-
-        #tv-mode-container {
-            height: 100vh;
+        .tv-live__now, .tv-live__board {
+            grid-row: 1;
             min-height: 0;
             overflow: hidden;
-        }
-
-        // Pre-countdown: timer and "Predictions Submitted", centred in the safe area
-        .tv-pre-countdown { padding: var(--tv-safe-y) var(--tv-safe-x); }
-
-        .left-column {
-            height: 100vh;
             display: flex;
             flex-direction: column;
-            justify-content: center;
-            overflow: hidden;
-            padding: var(--tv-safe-y) 2.5rem var(--tv-safe-y) var(--tv-safe-x);
-
-            > .tv-fit { gap: 1.5rem; }
         }
+
+        .tv-live__now { grid-column: 1; justify-content: flex-end; padding-top: 0; }
+
+        // Clear of the logo in the corner
+        .tv-live__board { grid-column: 2; justify-content: center; padding-top: 9rem; }
+
+        .tv-live__climb { grid-column: 1 / -1; grid-row: 2; }
 
         .tv-fit {
             flex-shrink: 0;
             transform: scale(var(--tv-fit, 1));
-            transform-origin: center;
+        }
+        .tv-live__now .tv-fit { transform-origin: left bottom; }
+        .tv-live__board .tv-fit { transform-origin: center; }
+
+        .tv-now {
+            &__position { font-size: 12rem; }
+            &__label { font-size: 1.25rem; margin-top: 1rem; }
+            &__title { font-size: 3.6rem; }
+            &__artist { font-size: 2rem; }
+            &__pickers { font-size: 1.5rem; }
+            &__callout { font-size: 1.6rem; }
+            &__quip { font-size: 1.3rem; }
+            &--waiting .tv-now__title { font-size: 7rem; }
         }
 
-        #song { max-width: min(24rem, 100%); }
-
-        // Long quips stop at four lines rather than pushing the standings off screen
-        .commentary-quip {
-            font-size: 1.15rem;
-            margin-bottom: 0;
-
-            .commentary-quip__text,
-            .commentary-quip__content {
-                display: -webkit-box;
-                -webkit-box-orient: vertical;
-                -webkit-line-clamp: 4;
-                overflow: hidden;
-            }
+        .tv-climb {
+            &__labels { font-size: 1.35rem; }
+            &__bars { height: 5.5rem; gap: 0.2rem; }
         }
 
-        .right-column {
-            height: 100vh;
-            overflow: hidden;
-            row-gap: 1.5rem;
-            padding: var(--tv-safe-y) var(--tv-safe-x) var(--tv-safe-y) 2.5rem;
-
-            // The leaderboard takes the room it needs; the song list fills what's left
-            > .countdown-progress-wrapper { flex: 1 1 0; min-height: 13rem; }
-            > .leaderboard-wrapper { flex: 0 1 auto; min-height: 0; max-height: 68%; }
-
-            [class*=-wrapper] > :last-child {
-                min-height: 0;
-                scrollbar-width: none;
-                &::-webkit-scrollbar { display: none; }
-            }
+        .tv-podium {
+            gap: 1.5rem;
+            &__name { font-size: 2rem; }
+            &__step--1 .tv-podium__name { font-size: 2.6rem; }
+            &__step { --block: 10.5rem; }
+            &__step--1 { --block: 14rem; }
+            &__step--3 { --block: 8.75rem; }
+            &__score { font-size: 3.8rem; }
+            &__step--1 .tv-podium__score { font-size: 5rem; }
+            &__meta { font-size: 1.1rem; }
+            &__champion { font-size: 1.3rem; }
+            &__rank { font-size: 5.25rem; }
+            .tv-pick-badge { font-size: 0.95rem; }
         }
 
-        .list-table {
-            max-height: none;
-            min-height: 0;
+        .tv-field {
+            margin-top: 1.75rem;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 3rem;
 
-            &.leaderboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            &__row { padding: 0.5rem 0; gap: 0.9rem; grid-template-columns: 2.2rem minmax(0, 1fr) auto; }
+            &__rank { font-size: 1.3rem; }
+            &__name { font-size: 1.6rem; }
+            &__meta { font-size: 1rem; }
+            &__score { font-size: 2.1rem; }
+            .tv-pick-badge { font-size: 0.9rem; }
 
             // Lots of mates: three across, a little tighter
-            &.leaderboard.is-crowded {
+            &.is-crowded {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
+                column-gap: 2rem;
 
-                .member { padding: 0.6rem 0.75rem; gap: 0.6rem; }
-                .member > :first-child { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; flex-shrink: 0; }
-                .member .text-3xl { font-size: 1.6rem; }
-            }
-
-            .member > .flex-1 { min-width: 0; }
-        }
-
-        // Songs that don't fit fade out at the bottom instead of being sliced through
-        .countdown-progress-wrapper > :last-child {
-            overflow: hidden;
-            -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
-            mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
-        }
-    }
-
-    // Phones and small tablets: TV mode stacks into one column (song, podium, songs, leaderboard)
-    // instead of squeezing the TV's side-by-side layout. TVs and laptops are unchanged.
-    @media (max-width: 1023px) {
-        .left-column {
-            border-right: 0;
-            border-bottom: 1px solid hsl(from var(--accent-col-base) h s l / 0.5);
-        }
-
-        .right-column {
-            height: auto;
-        }
-
-        // The leaderboard is what people check on a phone, so it comes before the song list
-        .leaderboard-wrapper { order: -1; }
-
-        .leaderboard-wrapper > :last-child {
-            overflow-y: visible;
-        }
-
-        .header-group {
-            flex-direction: column;
-            align-items: stretch;
-
-            > :nth-child(2) { max-width: none; }
-            .logo { max-width: 12rem; }
-        }
-
-        .list-table {
-            max-height: 24rem;
-
-            &.leaderboard { grid-template-columns: 1fr; max-height: none; }
-
-            .list-item-song {
-                font-size: 1rem;
-
-                .song-info {
-                    flex-direction: column;
-                    align-items: flex-start;
-                    gap: 0.25rem;
-                    .song-title { font-size: 1.1em; max-width: 100%; }
-                }
+                .tv-field__row { padding: 0.35rem 0; gap: 0.6rem; grid-template-columns: 1.8rem minmax(0, 1fr) auto; }
+                .tv-field__name { font-size: 1.35rem; }
+                .tv-field__score { font-size: 1.7rem; }
+                .tv-field__meta { font-size: 0.85rem; }
             }
         }
 
-        .member .member-name { font-size: 1.1rem; }
+        .tv-board-quip { font-size: 1.3rem; margin-top: 1.5rem; }
 
-        .commentary-quip { font-size: 1rem; }
+        .tv-recent {
+            margin-top: 2rem;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2rem;
+
+            &__disc { width: 4.6rem; }
+            &__pos { font-size: 1.05rem; }
+            &__title { font-size: 1.2rem; }
+            &__artist { font-size: 1rem; }
+            &__pickers { font-size: 0.95rem; }
+        }
+
+        .tv-pre-countdown { height: 100vh; padding: var(--tv-safe-y) var(--tv-safe-x); }
+        .tv-pre-countdown .tv-fit { transform-origin: center; }
+
+        .tv-pre {
+            &__logo { width: 30rem; }
+            &__kicker { font-size: 1.4rem; margin: 3.5vh 0 1.25rem; }
+            &__timer { gap: 4.5rem; }
+            &__number { font-size: 10rem; }
+            &__unit-label { font-size: 1.3rem; }
+            &__mates { margin-top: 2vh; }
+            &__chips { gap: 0.9rem 2.75rem; }
+            &__chip { font-size: 1.9rem; }
+        }
     }
-
 }
+
+@keyframes tv-art-in {
+    from { opacity: 0; scale: 1.08; }
+    to   { opacity: 1; scale: 1; }
+}
+
+@keyframes tv-art-drift {
+    from { translate: 0 0; }
+    to   { translate: 2% 1.5%; }
+}
+
+@keyframes tv-now-in {
+    from { opacity: 0; translate: 0 1.5rem; }
+    to   { opacity: 1; translate: 0 0; }
+}
+
+@keyframes tv-climb-pulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.55; }
+}
+
 // Cast / full screen / "Show on your TV" controls, bottom-right of TV mode
 .tv-screen-controls {
     position: fixed;

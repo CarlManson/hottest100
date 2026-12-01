@@ -13,7 +13,7 @@ $range: $max - $min;
 /* We will force Saturation/Lightness later to keep UI consistent */
 /* Cold/hot endpoints come from brand.colors.cold / .hot in src/config/brand.ts */
 $c-start: var(--hotness-cold, #6ea4bc);
-$c-end:   var(--hotness-hot, #ff9d00);
+$c-end:   var(--hotness-peak, #ff6a1f);
 
 /* Tuning */
 $sat: 85%;       /* Unified Saturation */
@@ -34,7 +34,8 @@ $rot-amp: 15deg; /* Rotation Amplitude */
   /* 2. CREATE THE BASE COLOR (The Source of Truth) */
   /* 'in hsl' interpolates around the color wheel */
   /* Use 'shorter hue' (default) or 'longer hue' to control direction */
-  --c-source: color-mix(in hsl, #{$c-start}, #{$c-end} var(--mix-pct));
+  /* 'longer hue' goes cyan → blue → purple → pink → red → orange, so the top of the countdown runs hot */
+  --c-source: color-mix(in hsl longer hue, #{$c-start}, #{$c-end} var(--mix-pct));
 
   /* 3. GENERATE THE 9 VARIABLES USING RELATIVE COLOR SYNTAX */
   /* We extract 'h' from the source, but FORCE 's' and 'l' to our constants */
