@@ -421,3 +421,35 @@ $primary: var(--brand-primary, #2552c8);
     font-weight: 600;
     color: var(--color-green-700, #15803d);
 }
+
+// --- Find songs sort toggle ---------------------------------------------------
+.song-sort {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex-wrap: wrap;
+    &-label { font-size: 0.8125rem; font-weight: 700; color: var(--color-gray-600); margin-right: 0.125rem; }
+    &-option {
+        font-size: 0.8125rem;
+        font-weight: 700;
+        padding: 0.3125rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid var(--color-gray-300);
+        background: white;
+        color: $ink;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
+        &:hover { border-color: $primary; }
+        &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
+        &.is-active { background: $primary; border-color: $primary; color: white; }
+    }
+}
+.song-pick-count {
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    color: $primary;
+    background: rgb(37 82 200 / 0.1);
+    border-radius: 999px;
+    padding: 0.125rem 0.5rem;
+    white-space: nowrap;
+}

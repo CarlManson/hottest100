@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useCountdownSettings } from '../hooks/useCountdownSettings';
 import { useApp } from '../context/AppContext';
 import type { FamilyMember, Song } from '../types';
@@ -9,6 +9,24 @@ import { Icon } from './icons/Icon';
 import { PartyManager } from './PartyManager';
 import { MyLoginCard } from './MyLoginCard';
 import { useAuth } from '../context/AuthContext';
+
+/** How the Find songs list is ordered. Remembered per browser. */
+type SongSort = 'artist' | 'title' | 'popular';
+const SONG_SORTS: { value: SongSort; label: string }[] = [
+  { value: 'artist', label: 'Artist' },
+  { value: 'title', label: 'Song' },
+  { value: 'popular', label: 'Most picked' },
+];
+const SONG_SORT_KEY = 'fairest100_song_sort';
+const readSongSort = (): SongSort => {
+  try {
+    const saved = localStorage.getItem(SONG_SORT_KEY);
+    return SONG_SORTS.some((s) => s.value === saved) ? (saved as SongSort) : 'artist';
+  } catch {
+    return 'artist';
+  }
+};
+const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
 /** Most mates one player login can add (the database enforces the same, supabase-add-players.sql) */
 const MAX_MATES_PER_PLAYER = 10;
@@ -40,6 +58,11 @@ export const VotingInterface: React.FC = () => {
   const [adding, setAdding] = useState(false);
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [songSort, setSongSort] = useState<SongSort>(readSongSort);
+  const changeSongSort = (sort: SongSort) => {
+    setSongSort(sort);
+    try { localStorage.setItem(SONG_SORT_KEY, sort); } catch { /* private mode: just don't remember */ }
+  };
   const [expandedMember, setExpandedMember] = useState<string | null>(null);
   const [editingMember, setEditingMember] = useState<FamilyMember | null>(null);
   const [editingName, setEditingName] = useState('');
@@ -254,11 +277,29 @@ export const VotingInterface: React.FC = () => {
   const winnerPickSong = (member: FamilyMember) =>
     member.winnerSongId ? songs.find((s) => s.id === member.winnerSongId) : undefined;
 
-  const filteredSongs = songs.filter(
-    (song) =>
-      song.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      song.artist.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // How many mates have each song in their top 10, for the Most picked sort
+  const pickCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const member of familyMembers) {
+      for (const vote of member.votes) counts.set(vote.songId, (counts.get(vote.songId) ?? 0) + 1);
+    }
+    return counts;
+  }, [familyMembers]);
+
+  const filteredSongs = useMemo(() => {
+    const term = searchTerm.toLowerCase();
+    const byArtist = (a: Song, b: Song) => compareText(a.artist, b.artist) || compareText(a.title, b.title);
+    const byTitle = (a: Song, b: Song) => compareText(a.title, b.title) || compareText(a.artist, b.artist);
+    const compare =
+      songSort === 'title'
+        ? byTitle
+        : songSort === 'popular'
+        ? (a: Song, b: Song) => (pickCounts.get(b.id) ?? 0) - (pickCounts.get(a.id) ?? 0) || byArtist(a, b)
+        : byArtist;
+    return songs
+      .filter((song) => song.title.toLowerCase().includes(term) || song.artist.toLowerCase().includes(term))
+      .sort(compare);
+  }, [songs, searchTerm, songSort, pickCounts]);
 
   const selectedSongIds = selectedMember?.votes.map((v) => v.songId) || [];
 
@@ -458,10 +499,25 @@ export const VotingInterface: React.FC = () => {
             <input
               type="search"
               placeholder="Search by song or artist"
-              className="w-full p-2 sm:p-3 border border-gray-300 rounded-lg mb-3 sm:mb-4 text-sm sm:text-base"
+              className="w-full p-2 sm:p-3 border border-gray-300 rounded-lg mb-2 sm:mb-3 text-sm sm:text-base"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
+            <div className="song-sort mb-3 sm:mb-4" role="radiogroup" aria-label="Sort songs by">
+              <span className="song-sort-label" aria-hidden="true">Sort</span>
+              {SONG_SORTS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={songSort === value}
+                  className={`song-sort-option${songSort === value ? ' is-active' : ''}`}
+                  onClick={() => changeSongSort(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="max-h-[55vh] sm:max-h-[600px] overflow-y-auto space-y-1.5 sm:space-y-2">
               {filteredSongs.map((song) => {
                 const isSelected = selectedSongIds.includes(song.id);
@@ -491,6 +547,11 @@ export const VotingInterface: React.FC = () => {
                         )}
                       </div>
                     </div>
+                    {songSort === 'popular' && (pickCounts.get(song.id) ?? 0) > 0 && (
+                      <span className="song-pick-count" title="Mates who have it in their top 10">
+                        {pickCounts.get(song.id)} {pickCounts.get(song.id) === 1 ? 'pick' : 'picks'}
+                      </span>
+                    )}
                     {isSelected && (
                       <span className="text-green-600 font-bold text-lg sm:text-xl flex-shrink-0"><Icon name="check" /></span>
                     )}

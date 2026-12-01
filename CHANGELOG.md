@@ -5,6 +5,9 @@
 ### Action needed
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Added — sort Find songs
+- **Find songs** on Mates & Picks has a Sort switch: **Artist** (A–Z, as before), **Song** (title A–Z) or **Most picked** (songs the most mates have in their top 10 first, with a pick count on each). The choice is remembered on the device
+
 ### Added — regenerate AI profiles for your mates list (#106)
 - **Regenerate AI profiles** under Who's playing makes a new nickname and profile for every mate on your list with picks (a player's own mates; everyone's for Admin and Host). Mates made in the last 24 hours are skipped, and the button is off when they all are
 - Only the Admin can clear the 24-hour wait. The database now refuses a cooldown wound back by anyone else, and the profile function checks the wait before it spends any credit. Run `supabase-add-cooldown-guard.sql` to turn on the database side
