@@ -6,6 +6,16 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Changed — TV mode redesign
+- The song playing now is the star: its album art fills the left of the screen, bleeding off the edge and fading into the water, with a huge position number, the title and artist over it. No square card
+- A big "climb to #1" runs along the bottom: one bar per song, rising towards #1, lit in each song's heat colour as it's played, with "60 played · 40 to go" in large type
+- New podium (2 · 1 · 3) at the top of the standings, with everyone else in tight columns below it. The leaderboard no longer repeats the top three, and the champion gets a crown at the end
+- No headings, frames or boxes: type and art sit straight on the background. The Fairest 100 logo sits in the top corner like a TV channel's logo
+- The last three songs before this one show as small round art discs
+- Pre-countdown: big timer numbers with no cards, and "12 mates in" as a list of names
+- Still fits one screen inside the overscan margin at 1920×1080, 1366×768 and 1280×720, and it's lighter than before (no blur effects). The Cast receiver shows the same thing
+- fairest100.au/tv (the old-TV page) follows the same layout: album art, big number, podium and the climb bars, still plain ES5
+
 ### Changed — keep the Chromecast awake (to try)
 - When TV mode is cast with the Cast button, the Chromecast now plays a silent, invisible 10-minute clip on repeat behind it, so Google TV sees something "playing" and shouldn't put its screensaver up. Not yet tried on a real Chromecast. If the screensaver still comes on, set Settings → System → Ambient mode → When to start → Never on the Chromecast
 - The phone that started casting may show "Fairest 100 TV" as playing. Pressing stop there just starts the clip again
