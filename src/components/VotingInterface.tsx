@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import type { FamilyMember, Song } from '../types';
-import { LazyImage } from './LazyImage';
+import { SongArtwork } from './SongArtwork';
 import { useCountdown } from '../hooks/useCountdownSettings';
 import { SongsReleaseCountdown } from './SongsReleaseCountdown';
 import { Icon } from './icons/Icon';
@@ -294,13 +294,7 @@ export const VotingInterface: React.FC = () => {
                         : 'bg-gray-50 hover:bg-gray-100'
                     }`}
                   >
-                    {song.thumbnail && (
-                      <LazyImage
-                        src={song.thumbnail}
-                        alt={`${song.title} artwork`}
-                        className="w-10 h-10 sm:w-12 sm:h-12 rounded object-cover flex-shrink-0"
-                      />
-                    )}
+                    <SongArtwork song={song} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold text-xs sm:text-sm truncate">{song.title}</div>
                       <div className="text-[10px] sm:text-xs text-gray-600 flex items-center gap-1">
@@ -344,13 +338,7 @@ export const VotingInterface: React.FC = () => {
                       key={vote.songId}
                       className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-800 hover:bg-gray-700 rounded-lg transition"
                     >
-                      {song.thumbnail && (
-                        <LazyImage
-                          src={song.thumbnail}
-                          alt={`${song.title} artwork`}
-                          className="w-10 h-10 sm:w-12 sm:h-12 rounded object-cover flex-shrink-0"
-                        />
-                      )}
+                      <SongArtwork song={song} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-xs sm:text-sm truncate text-white">{song.title}</div>
                         <div className="text-[10px] sm:text-xs text-gray-400 flex items-center gap-1">
@@ -402,13 +390,7 @@ export const VotingInterface: React.FC = () => {
                   }
                   return (
                     <div className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-800 rounded-lg border border-yellow-500/60">
-                      {pick.thumbnail && (
-                        <LazyImage
-                          src={pick.thumbnail}
-                          alt={`${pick.title} artwork`}
-                          className="w-10 h-10 sm:w-12 sm:h-12 rounded object-cover flex-shrink-0"
-                        />
-                      )}
+                      <SongArtwork song={pick} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-xs sm:text-sm truncate text-white">{pick.title}</div>
                         <div className="text-[10px] sm:text-xs text-gray-400 truncate">{pick.artist}</div>
@@ -474,13 +456,7 @@ export const VotingInterface: React.FC = () => {
                               key={vote.songId}
                               className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg"
                             >
-                              {song.thumbnail && (
-                                <LazyImage
-                                  src={song.thumbnail}
-                                  alt={`${song.title} artwork`}
-                                  className="w-10 h-10 rounded object-cover flex-shrink-0"
-                                />
-                              )}
+                              <SongArtwork song={song} className="w-10 h-10 rounded" />
                               <div className="flex-1 min-w-0">
                                 <div className="font-semibold text-xs truncate">{song.title}</div>
                                 <div className="text-[10px] text-gray-600 flex items-center gap-1">
@@ -535,13 +511,7 @@ export const VotingInterface: React.FC = () => {
                           key={vote.songId}
                           className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg"
                         >
-                          {song.thumbnail && (
-                            <LazyImage
-                              src={song.thumbnail}
-                              alt={`${song.title} artwork`}
-                              className="w-10 h-10 sm:w-12 sm:h-12 rounded object-cover flex-shrink-0"
-                            />
-                          )}
+                          <SongArtwork song={song} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
                           <div className="flex-1 min-w-0">
                             <div className="font-semibold text-xs sm:text-sm truncate">{song.title}</div>
                             <div className="text-[10px] sm:text-xs text-gray-600 flex items-center gap-1">

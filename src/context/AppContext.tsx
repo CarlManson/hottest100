@@ -185,6 +185,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       artist: row.artist,
       thumbnail: row.thumbnail || undefined,
       isAustralian: row.is_australian,
+      previewUrl: row.preview_url || undefined,
     }));
 
     setState((prev) => ({ ...prev, songs }));
@@ -397,6 +398,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         artist: song.artist,
         thumbnail: song.thumbnail || null,
         is_australian: song.isAustralian || false,
+        ...(song.previewUrl ? { preview_url: song.previewUrl } : {}),
       }] as any);
 
     if (error) {
@@ -413,6 +415,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         artist: s.artist,
         thumbnail: s.thumbnail || null,
         is_australian: s.isAustralian || false,
+        ...(s.previewUrl ? { preview_url: s.previewUrl } : {}),
       })) as any);
 
     if (error) {

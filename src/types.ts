@@ -4,6 +4,8 @@ export interface Song {
   artist: string;
   thumbnail?: string;
   isAustralian?: boolean;
+  /** triple j's ~30s preview clip (songs.preview_url), when there is one */
+  previewUrl?: string;
 }
 
 export interface Vote {

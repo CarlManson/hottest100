@@ -10,6 +10,7 @@ CREATE TABLE songs (
   title TEXT NOT NULL,
   artist TEXT NOT NULL,
   thumbnail TEXT,
+  preview_url TEXT,
   is_australian BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
