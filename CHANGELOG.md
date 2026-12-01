@@ -6,6 +6,10 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Changed — TV bubbles build up to #1
+- The bubbles in TV mode now come more often and rise faster as the countdown gets closer to #1: a few early on, more from #50, and lots through the top 10
+- They replace the glowing "embers" that used to rise in the top 10 and at #1 (they looked like bubbles in the underwater theme). At #1 it's now confetti only
+
 ### Added — bubbles in TV mode
 - Every few seconds a bubble drifts up the TV screen, like the ones on the loading screen. They show on the pre-countdown timer and all through the countdown, and stop once the #1 confetti starts falling
 - Only a couple are on screen at once, and they only move (no blur), so older TV browsers keep up. Turned off when the device asks for reduced motion. fairest100.au/tv (the old-TV page) stays as it is

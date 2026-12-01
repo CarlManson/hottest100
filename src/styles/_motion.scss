@@ -162,31 +162,8 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   50%      { box-shadow: 0 0 calc(1rem + var(--tv-intensity, 0) * 3rem) calc(var(--tv-intensity, 0) * 0.75rem) var(--accent-col-base, var(--brand-primary)); }
 }
 
-// Embers rising (top 10 and finale)
-.tv-embers {
-  position: absolute;
-  inset: 0;
-}
-
-.tv-ember {
-  position: absolute;
-  left: var(--x);
-  bottom: -2rem;
-  width: var(--size);
-  height: var(--size);
-  border-radius: 50%;
-  background: hsl(from var(--accent-col-light, #ffb347) calc(h + var(--hue-shift)) s l);
-  box-shadow: 0 0 calc(var(--size) * 2) var(--accent-col-base, #ff7a00);
-  animation: tv-ember-rise 6s linear var(--delay) infinite;
-}
-
-@keyframes tv-ember-rise {
-  0%   { opacity: 0; translate: 0 0; }
-  10%  { opacity: 0.9; }
-  100% { opacity: 0; translate: var(--drift) -110vh; }
-}
-
-// Occasional bubbles rising (whenever the finale confetti isn't falling), like the first-load splash.
+// Bubbles rising (whenever the #1 confetti isn't falling), like the first-load splash. TvBubbles adds
+// more and speeds them up as the countdown heads to #1.
 // Each one spends most of its loop waiting below the screen, so only one or two are up at a time.
 .tv-bubbles {
   position: absolute;
@@ -261,7 +238,6 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     animation: none !important;
   }
 
-  .tv-embers,
   .tv-confetti,
   .tv-bubbles {
     display: none;
