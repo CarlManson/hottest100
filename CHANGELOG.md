@@ -6,7 +6,8 @@
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
 ### Fixed — AI nicknames and profiles
-- Generating a nickname or profile failed because the old Claude 3 Haiku model was retired. The function now uses Claude Haiku 5.5 (redeployed 1 Dec 2026)
+- Generating a nickname or profile failed because the old Claude 3 Haiku model was retired. The function now uses Claude Haiku 5.5 (#104)
+- It still failed after the switch: the new model's reply can start with a thinking block, so the function now reads the text part of the reply and allows a longer answer (#105, redeployed 1 Dec 2026)
 
 ### Added — player logins (#103)
 - Everyone can have their own login: **Join** on Home (or a join link, `/?join=CODE`) asks for the group's join code, a name, a username and a password. No email is asked for or kept
