@@ -458,13 +458,14 @@ $primary: var(--brand-primary, #2552c8);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 1.75rem;
+    height: 1.75rem;
     border-radius: 999px;
-    font-size: 1.125rem;
+    font-size: 0.875rem;
     color: $primary;
     background: white;
-    border: 2px solid $primary;
+    border: 1.5px solid $primary;
+    @media (min-width: 640px) { width: 2rem; height: 2rem; font-size: 1rem; }
     transition: background 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
     &:hover { background: rgb(37 82 200 / 0.08); }
     &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
