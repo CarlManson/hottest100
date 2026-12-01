@@ -19,6 +19,10 @@ export interface FamilyMember {
   votes: Vote[];
   /** The song this member reckons will finish #1 (any catalogue song, not only their top ten) */
   winnerSongId?: string;
+  /** The login that controls this mate (family_members.owner_id, supabase-add-players.sql) */
+  ownerId?: string;
+  /** Set on the one mate that IS a player login (family_members.user_id) */
+  userId?: string;
 }
 
 export interface CountdownResult {
@@ -63,6 +67,8 @@ export interface Group {
   name: string;
   emoji?: string;
   memberIds: string[];
+  /** Who made it (groups.owner_id); players can change only their own */
+  ownerId?: string;
 }
 
 export interface AppState {

@@ -22,6 +22,7 @@ import { useCountdownSettings, useCountdownDateReached } from './hooks/useCountd
 import { brand } from './config/brand';
 import { Icon } from './components/icons/Icon';
 import { AppLoading } from './components/AppLoading';
+import { JoinModal } from './components/JoinModal';
 import { useFirstScreenReady } from './hooks/useFirstScreenReady';
 
 type Tab = 'home' | 'tv' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
@@ -32,7 +33,7 @@ function AppContent() {
   const { countdownDate } = useCountdownSettings();
   const notifications = useResultNotifications(songs, countdownResults, hottest200Results, familyMembers, countdownDate, !loading);
   const [activeTab, setActiveTab] = useState<Tab>('home');
-  const { ready: authReady, role, isAdmin, isSignedIn: isAuthenticated, signIn, signOut } = useAuth();
+  const { ready: authReady, role, isAdmin, isStaff, isPlayer, username: loginName, isSignedIn: isAuthenticated, signIn, signOut } = useAuth();
   const firstScreenReady = useFirstScreenReady(authReady, loading);
   const [showLoginModal, setShowLoginModal] = useState(false);
   // Where to go after logging in: Home, or Mates & Picks when the login came from "Add you and your mates"
@@ -46,6 +47,20 @@ function AppContent() {
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
+  // Join screen for new players. A join link (?join=CODE) opens it with the code filled in.
+  const [joinCode] = useState(() => new URLSearchParams(window.location.search).get('join') ?? '');
+  const [showJoin, setShowJoin] = useState(false);
+  useEffect(() => {
+    if (!authReady || !joinCode) return;
+    // Take the code out of the address bar so it isn't shared by accident
+    const params = new URLSearchParams(window.location.search);
+    params.delete('join');
+    const query = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+     
+    if (!isAuthenticated) setShowJoin(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady]);
 
   const hasArchives = archives.length > 0;
 
@@ -91,6 +106,14 @@ function AppContent() {
       updateHash('home');
     }
   }, [authReady, isAuthenticated, activeTab]);
+
+  // Players have no Settings or Countdown entry (the database refuses their writes there anyway)
+  useEffect(() => {
+    if (isPlayer && (activeTab === 'settings' || activeTab === 'countdown')) {
+      setActiveTab('voting');
+      updateHash('voting');
+    }
+  }, [isPlayer, activeTab]);
 
   // Listen for hash changes (back/forward buttons)
   useEffect(() => {
@@ -145,11 +168,11 @@ function AppContent() {
   const menuItems: MenuItem[] = [
     { tab: 'home', label: 'Home', show: true },
     { tab: 'voting', label: 'Mates & Picks', show: isAuthenticated },
-    { tab: 'countdown', label: 'Countdown', show: isAuthenticated && showCountdownTab },
+    { tab: 'countdown', label: 'Countdown', show: isStaff && showCountdownTab },
     { tab: 'leaderboard', label: 'Leaderboard', show: isAuthenticated && showLeaderboardTab },
     { tab: 'archive', label: 'Archive', show: isAuthenticated && hasArchives, right: true },
     { tab: 'tv', label: <><Icon name="tv" /> TV Mode</>, show: true, right: true, className: 'nav-tv-link' },
-    { tab: 'settings', label: 'Settings', show: isAuthenticated, right: true },
+    { tab: 'settings', label: 'Settings', show: isStaff, right: true },
   ];
 
   const renderMenuItem = (item: MenuItem) => item.show && (
@@ -226,7 +249,7 @@ function AppContent() {
                   {menuItems.filter(item => item.right).map(renderMenuItem)}
                   {isAuthenticated ? (
                     <button onClick={() => { setMobileMenuOpen(false); handleLogout(); }} className="menu-link menu-auth">
-                      Log out{role ? ` (${ROLE_LABELS[role]})` : ''}
+                      Log out{role ? ` (${isPlayer ? loginName : ROLE_LABELS[role]})` : ''}
                     </button>
                   ) : (
                     <button onClick={() => { setMobileMenuOpen(false); setShowLoginModal(true); }} className="menu-link menu-auth">
@@ -242,13 +265,18 @@ function AppContent() {
         <main>
           <Suspense fallback={<div className="screen-loading" role="status" aria-label="Loading" />}>
           {activeTab === 'home' && <InstallBar />}
-          {activeTab === 'home' && <PublicHome showTvButton={!isAuthenticated} onLoginClick={isAuthenticated ? undefined : () => { setLoginNext('voting'); setShowLoginModal(true); }} onVoteClick={() => handleTabClick('voting')} />}
+          {activeTab === 'home' && <PublicHome
+            showTvButton={!isAuthenticated}
+            onLoginClick={isAuthenticated ? undefined : () => { setLoginNext('voting'); setShowLoginModal(true); }}
+            onJoinClick={isAuthenticated ? undefined : () => setShowJoin(true)}
+            onVoteClick={() => handleTabClick('voting')}
+          />}
           {activeTab === 'tv' && <TVMode />}
           {activeTab === 'voting' && isAuthenticated && <VotingInterface />}
-          {activeTab === 'countdown' && isAuthenticated && <CountdownEntry />}
+          {activeTab === 'countdown' && isStaff && <CountdownEntry />}
           {activeTab === 'leaderboard' && isAuthenticated && <Leaderboard />}
           {activeTab === 'detailed-breakdown' && isAuthenticated && <DetailedBreakdown />}
-          {activeTab === 'settings' && isAuthenticated && <Settings />}
+          {activeTab === 'settings' && isStaff && <Settings />}
           {activeTab === 'archive' && isAuthenticated && hasArchives && <Archive />}
           </Suspense>
         </main>
@@ -263,8 +291,8 @@ function AppContent() {
             <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-8">
               <h3 className="text-2xl font-bold mb-4 text-gray-800">Log in</h3>
               <p className="text-gray-600 mb-6">{loginNext === 'voting'
-                ? "Adding mates and picks needs your group's login. Ask whoever set up your Fairest 100 for it."
-                : 'For the Admin or Host. Everyone else can follow along without logging in.'}</p>
+                ? 'Log in with the username you joined with. New here? Join with the code from whoever runs your Fairest 100.'
+                : 'Log in to pick your songs. Anyone can follow along without logging in.'}</p>
               <form onSubmit={async (e) => {
                 e.preventDefault();
                 setSigningIn(true);
@@ -335,9 +363,26 @@ function AppContent() {
                     Cancel
                   </button>
                 </div>
+                <p className="text-sm text-gray-600 text-center">
+                  New here?{' '}
+                  <button type="button" onClick={() => { closeLoginModal(); setShowJoin(true); }} className="underline font-semibold text-primary-600">
+                    Join with a code
+                  </button>
+                  <br />
+                  Forgot your password? Ask whoever runs your Fairest 100 to reset it.
+                </p>
               </form>
             </div>
           </div>
+        )}
+
+        {showJoin && (
+            <JoinModal
+              initialCode={joinCode}
+              onClose={() => setShowJoin(false)}
+              onLoginInstead={() => { setShowJoin(false); setLoginNext('voting'); setShowLoginModal(true); }}
+              onJoined={() => { setShowJoin(false); setActiveTab('voting'); updateHash('voting'); }}
+            />
         )}
 
         {/* Hide footer for TV mode */}
@@ -356,7 +401,7 @@ function AppContent() {
               <FooterInstall />
               {/* Settings and Log in / Log out live in the menu; desktop visitors have no menu, so they keep a footer link */}
               {isAuthenticated ? (
-                role && <p className="footer-role text-white/80">Logged in as {ROLE_LABELS[role]}</p>
+                role && <p className="footer-role text-white/80">Logged in as {isPlayer ? loginName : ROLE_LABELS[role]}</p>
               ) : (
                 <div className="hidden lg:block">
                   <button

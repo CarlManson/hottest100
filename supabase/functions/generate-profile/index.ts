@@ -5,16 +5,23 @@ const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY');
 
-/** Only a signed-in Admin or Host may spend API credit (roles from supabase-add-roles.sql) */
-async function callerHasRole(req: Request): Promise<boolean> {
+/**
+ * Who may spend API credit: a signed-in Admin or Host (any mate), or a player for one of their own
+ * mates (roles from supabase-add-roles.sql and supabase-add-players.sql)
+ */
+async function callerMayGenerate(req: Request, memberId?: string): Promise<boolean> {
   const authorization = req.headers.get('Authorization');
   if (!authorization || !SUPABASE_URL || !SUPABASE_ANON_KEY) return false;
   const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false },
   });
-  const { data, error } = await client.rpc('app_role');
-  return !error && (data === 'admin' || data === 'host');
+  const { data: role, error } = await client.rpc('app_role');
+  if (error) return false;
+  if (role === 'admin' || role === 'host') return true;
+  if (role !== 'player' || !memberId) return false;
+  const { data: owns } = await client.rpc('owns_mate', { member: memberId });
+  return owns === true;
 }
 
 interface MemberData {
@@ -63,15 +70,17 @@ serve(async (req) => {
       throw new Error('ANTHROPIC_API_KEY not configured in Supabase Edge Function secrets');
     }
 
-    if (!(await callerHasRole(req))) {
+    const requestData: ProfileRequest = await req.json();
+    const { mode } = requestData;
+
+    // Players may only do single-mate modes, for a mate they own
+    const singleMate = mode === 'music_taste' || mode === 'label_and_taste';
+    if (!(await callerMayGenerate(req, singleMate ? requestData.memberId : undefined))) {
       return new Response(
-        JSON.stringify({ error: 'Log in as the Admin or Host to generate profiles' }),
+        JSON.stringify({ error: 'Log in to generate profiles for your own mates' }),
         { status: 401, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } }
       );
     }
-
-    const requestData: ProfileRequest = await req.json();
-    const { mode } = requestData;
 
     let result;
 
