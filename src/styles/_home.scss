@@ -180,6 +180,12 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     .tv-now-art {
         position: absolute;
         z-index: 0;
+
+        // Phones: fade the darkening wash out with the art, so the square has no hard bottom edge
+        @media (max-width: 1023px) {
+            -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+        }
     }
 
     &__inner {
