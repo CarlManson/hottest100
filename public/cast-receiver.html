@@ -7,12 +7,15 @@
   <style>
     html, body { margin: 0; height: 100%; background: #18235c; overflow: hidden; }
     iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+    /* The keep-awake clip plays behind TV mode, out of sight */
+    #keepawake { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0; z-index: -1; pointer-events: none; }
   </style>
   <!-- Google Cast receiver: the TV runs Fairest 100's TV mode itself, so the phone that started casting is free. -->
   <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
 </head>
 <body>
   <iframe id="tv" title="Fairest 100 TV mode" src="/?receiver=cast#tv"></iframe>
+  <video id="keepawake" muted playsinline aria-hidden="true"></video>
   <script>
     (function () {
       var NAMESPACE = 'urn:x-cast:au.fairest100.tv';
@@ -33,10 +36,46 @@
         show(typeof data.group === 'string' && data.group ? data.group : null);
       });
 
+      // Keep the TV awake: Google TV puts its screensaver up when nothing is "playing", so play a
+      // silent 10-minute clip (public/cast-keepawake.mp4, the TV mode background colour) on repeat
+      // through the Cast media player. The phone that cast may show it as "Fairest 100 TV" playing.
+      var KEEP_AWAKE_URL = '/cast-keepawake.mp4';
+      var playerManager = context.getPlayerManager();
+      playerManager.setMediaElement(document.getElementById('keepawake'));
+
+      function keepAwake() {
+        try {
+          var media = new cast.framework.messages.MediaInformation();
+          media.contentId = KEEP_AWAKE_URL;
+          media.contentUrl = KEEP_AWAKE_URL;
+          media.contentType = 'video/mp4';
+          media.streamType = cast.framework.messages.StreamType.BUFFERED;
+          var metadata = new cast.framework.messages.GenericMediaMetadata();
+          metadata.title = 'Fairest 100 TV';
+          media.metadata = metadata;
+
+          var request = new cast.framework.messages.LoadRequestData();
+          request.media = media;
+          request.autoplay = true;
+          var queue = new cast.framework.messages.QueueData();
+          queue.repeatMode = cast.framework.messages.RepeatMode.REPEAT_SINGLE;
+          request.queueData = queue;
+
+          var loading = playerManager.load(request);
+          if (loading && loading.catch) loading.catch(function () { /* screensaver may come on; TV mode still works */ });
+        } catch (e) { /* as above */ }
+      }
+
+      // If the clip ever stops (or someone presses stop on the phone), start it again
+      playerManager.addEventListener(cast.framework.events.EventType.MEDIA_FINISHED, function () {
+        setTimeout(keepAwake, 1000);
+      });
+      context.addEventListener(cast.framework.system.EventType.READY, keepAwake);
+
       var options = new cast.framework.CastReceiverOptions();
       // Nothing is "playing", so stop the TV from closing the app after a few idle minutes.
       options.disableIdleTimeout = true;
-      // No video or audio here: skip loading the media player libraries.
+      // Only a plain MP4 plays here: skip loading the HLS/DASH player libraries.
       options.skipPlayersLoad = true;
       options.customNamespaces = {};
       options.customNamespaces[NAMESPACE] = cast.framework.system.MessageType.JSON;

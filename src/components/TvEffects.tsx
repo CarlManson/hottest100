@@ -19,35 +19,43 @@ const particleStyle = (i: number, extra: Record<string, string | number> = {}) =
     ...extra,
   }) as React.CSSProperties;
 
-// A handful of bubbles on long, staggered loops, so one drifts up every few seconds
-const BUBBLE_COUNT = 7;
-const BUBBLE_CYCLE_S = 21;
+// Bubbles build up as the countdown heads to #1: more of them, rising faster. Only the stage
+// changes these (a few times a broadcast), so bubbles already on screen never jump.
+const BUBBLES: Record<Exclude<HeatStage, 'finale'>, { count: number; cycle: number }> = {
+  idle: { count: 5, cycle: 24 },
+  build: { count: 6, cycle: 21 },
+  heat: { count: 10, cycle: 17 },
+  fever: { count: 18, cycle: 13 },
+};
 
 /**
  * Occasional bubbles rising up the screen, like the first-load splash. Shown in TV mode
- * whenever the finale confetti isn't falling (and on the pre-countdown screen).
- * Transform and opacity only, so it stays cheap on a TV's browser.
+ * whenever the #1 confetti isn't falling (and on the pre-countdown screen), building up
+ * through the countdown. Transform and opacity only, so it stays cheap on a TV's browser.
  */
-export const TvBubbles: React.FC = () => (
-  <div className="tv-atmosphere tv-atmosphere--front" aria-hidden="true">
-    <div className="tv-bubbles">
-      {Array.from({ length: BUBBLE_COUNT }, (_, i) => (
-        <span
-          key={i}
-          className="tv-bubble"
-          style={{
-            '--x': `${6 + rand(i + 700) * 88}%`,
-            '--size': `${1.1 + rand(i + 800) * 1.6}rem`,
-            '--wobble': `${(rand(i + 900) - 0.5) * 5}vw`,
-            '--duration': `${BUBBLE_CYCLE_S * (0.8 + rand(i + 1100) * 0.4)}s`,
-            // Spread the starts across the cycle; negative so the first ones appear straight away
-            '--delay': `${-((i + rand(i + 1000) * 0.5) / BUBBLE_COUNT) * BUBBLE_CYCLE_S}s`,
-          } as React.CSSProperties}
-        />
-      ))}
+export const TvBubbles: React.FC<{ stage?: Exclude<HeatStage, 'finale'> }> = ({ stage = 'idle' }) => {
+  const { count, cycle } = BUBBLES[stage];
+  return (
+    <div className="tv-atmosphere tv-atmosphere--front" aria-hidden="true">
+      <div className="tv-bubbles">
+        {Array.from({ length: count }, (_, i) => (
+          <span
+            key={i}
+            className="tv-bubble"
+            style={{
+              '--x': `${6 + rand(i + 700) * 88}%`,
+              '--size': `${1.1 + rand(i + 800) * 1.6}rem`,
+              '--wobble': `${(rand(i + 900) - 0.5) * 5}vw`,
+              '--duration': `${cycle * (0.8 + rand(i + 1100) * 0.4)}s`,
+              // Spread the starts across the cycle; negative so the first ones appear straight away
+              '--delay': `${-((i + rand(i + 1000) * 0.5) / count) * cycle}s`,
+            } as React.CSSProperties}
+          />
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 interface TvAtmosphereProps {
   stage: HeatStage;
@@ -56,7 +64,6 @@ interface TvAtmosphereProps {
 
 /** Background layers for TV mode; all motion is CSS-driven by --tv-intensity and data-tv-stage. */
 export const TvAtmosphere: React.FC<TvAtmosphereProps> = ({ stage, revealKey }) => {
-  const showEmbers = stage === 'fever' || stage === 'finale';
   return (
     <>
     <div className="tv-atmosphere" aria-hidden="true">
@@ -64,15 +71,8 @@ export const TvAtmosphere: React.FC<TvAtmosphereProps> = ({ stage, revealKey }) 
       <div className="tv-atmosphere__glow tv-atmosphere__glow--b" />
       {revealKey && <div key={revealKey} className="tv-reveal-flash" />}
     </div>
-    {stage !== 'finale' && <TvBubbles />}
+    {stage !== 'finale' && <TvBubbles stage={stage} />}
     <div className="tv-atmosphere tv-atmosphere--front" aria-hidden="true">
-      {showEmbers && (
-        <div className="tv-embers">
-          {Array.from({ length: stage === 'finale' ? 36 : 20 }, (_, i) => (
-            <span key={i} className="tv-ember" style={particleStyle(i)} />
-          ))}
-        </div>
-      )}
       {stage === 'finale' && (
         <div className="tv-confetti">
           {Array.from({ length: 70 }, (_, i) => (
