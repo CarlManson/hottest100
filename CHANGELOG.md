@@ -1,6 +1,30 @@
 # Changelog
 
-## [Unreleased] - 2026-11-30
+## [Unreleased] - 2026-12-01
+
+### Action needed
+- Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
+
+### Added — player logins (#103)
+- Everyone can have their own login: **Join** on Home (or a join link, `/?join=CODE`) asks for the group's join code, a name, a username and a password. No email is asked for or kept
+- A player looks after themselves and the mates they add (up to 10): add, rename, delete, picks and winner pick. They can't change anyone else's. Picks lock for players when the countdown starts
+- Players can make parties with anyone's mates in them, and change or delete only the ones they made
+- The database enforces all of this (ownership columns, guards and per-player rules); Admin and Host keep every right they had, and everyone can still see everything without logging in
+- **Settings → Players** (Admin): set the join code and copy the link, see every login and its mates, reset a password (a temporary one is shown once), delete a login, and move a mate to another login. Players change their own password on Mates & Picks
+- AI nicknames and profiles: players can generate them for their own mates only
+
+### Added — album art and preview clips (#101)
+- The 2026 catalogue (997 songs) comes from triple j's voting site, with album art and proper spelling
+- A play button on the artwork plays triple j's 30-second sample on Mates & Picks, profiles and Most Picked. Only one clip plays at a time, and tapping it never picks the song
+
+### Changed — before the countdown (#100)
+- Home always shows the countdown timer until the countdown starts. Visitors see the timer and a way in; signed-in users get "Add you and your mates", How it works and Who's in
+- Mates & Picks is a guided flow: a three-step tracker, "Who's playing?", ten numbered slots with progress, a sticky count bar on phones, and an "all set" box pointing at the next mate
+
+### Added — loading splash (#99, #102)
+- A water-gradient splash with a ring and bubbles covers the first load until the login, the first data, the countdown date and the heading font are in (6 second cap), so the logged-out page never flashes up first
+
+## 2026-11-30
 
 ### Action needed before the countdown
 - **Run the SQL scripts** in the Supabase SQL Editor, if not done yet (new projects get most of these from `supabase-schema.sql`):
