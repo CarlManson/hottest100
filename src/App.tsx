@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, Suspense } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ROLE_LABELS } from './utils/auth';
@@ -39,6 +39,10 @@ function AppContent() {
   // Where to go after logging in: Home, or Mates & Picks when the login came from "Add you and your mates"
   const [loginNext, setLoginNext] = useState<Tab | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [homeScrolled, setHomeScrolled] = useState(false);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
   // Song alerts are offered on phones and tablets only
   const isMobile = useIsMobile();
@@ -185,15 +189,43 @@ function AppContent() {
     </button>
   );
 
+  // Home: the header sits over the top of the page, see-through, so the album art runs up behind it
+  // (_home.scss). The page needs the header's and menu bar's heights to clear them, and the menu bar
+  // goes solid and sticks to the top once the header has scrolled away.
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    if (activeTab !== 'home' || !shell) return;
+    const measure = () => {
+      const header = headerRef.current?.offsetHeight ?? 0;
+      // The desktop bar (signed in, 1024px and up) takes room; the phone dropdown opens over the page
+      const bar = isAuthenticated && window.matchMedia('(min-width: 64rem)').matches ? navRef.current?.offsetHeight ?? 0 : 0;
+      shell.style.setProperty('--home-header-h', `${header}px`);
+      shell.style.setProperty('--home-top', `${header + bar}px`);
+      setHomeScrolled(window.scrollY > header);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (headerRef.current) observer.observe(headerRef.current);
+    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+      setHomeScrolled(false);
+    };
+  }, [activeTab, isAuthenticated, firstScreenReady]);
+
   // Until the login is checked and the first screen's data is in, show the splash rather than
   // a half-loaded page (logged-out menu, empty hero, swapped fonts)
   if (!firstScreenReady) return <AppLoading />;
 
   return (
-      <div className="app-shell min-h-screen">
+      <div ref={shellRef} className={`app-shell min-h-screen ${activeTab === 'home' ? 'is-home' : ''} ${homeScrolled ? 'is-scrolled' : ''}`}>
         {/* Hide header for TV mode */}
         {activeTab !== 'tv' && (
         <header
+          ref={headerRef}
           className="site-header header-with-banner"
           style={{ '--banner-image': `url(${brand.images.background})` } as React.CSSProperties}
         >
@@ -238,7 +270,7 @@ function AppContent() {
 
         {/* Hide nav menu for TV mode */}
         {activeTab !== 'tv' && (isAuthenticated || mobileMenuOpen) && (
-          <nav id="main-menu" className="sticky top-0 z-10">
+          <nav ref={navRef} id="main-menu" className="sticky top-0 z-10">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               {/* One menu for every screen size: a dropdown column on mobile, a bar on desktop.
                   Desktop visitors have no menu (the footer and hero keep a Log in link). */}
@@ -264,8 +296,8 @@ function AppContent() {
 
         <main>
           <Suspense fallback={<div className="screen-loading" role="status" aria-label="Loading" />}>
-          {activeTab === 'home' && <InstallBar />}
           {activeTab === 'home' && <PublicHome
+            belowHero={<InstallBar />}
             showTvButton={!isAuthenticated}
             onLoginClick={isAuthenticated ? undefined : () => { setLoginNext('voting'); setShowLoginModal(true); }}
             onJoinClick={isAuthenticated ? undefined : () => setShowJoin(true)}

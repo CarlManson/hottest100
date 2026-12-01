@@ -151,6 +151,8 @@ export const HomeStage: React.FC<HomeStageProps> = ({
       aria-label="The countdown, live"
     >
       {featuredSong && <TvNowArt song={featuredSong} />}
+      {/* Darkens the very top, where the see-through header sits over the art */}
+      <div className="home-stage__scrim" aria-hidden="true" />
 
       <div className="home-stage__inner">
         <div className="home-stage__top">

@@ -6,6 +6,11 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Changed — see-through header on Home
+- On Home the header no longer has its own water background: the logo (and the menu bar when signed in on a computer) sits straight over the album-art wall or the live stage, so the art runs to the top of the screen and the page has more room
+- Once you scroll past the header, the menu bar turns solid and sticks to the top so it stays readable. On phones the dropdown menu keeps its solid colour, and the alerts and menu buttons are white on faint glass
+- Other pages keep the normal header
+
 ### Changed — Home redesign, in TV mode's style
 - Before the countdown, every album cover in the song list (845 covers from 556 artists) drifts behind the timer as a tilted wall, darkest in the middle so the timer reads. The covers are pre-shrunk into 10 small strips (1.2MB in all; phones load 4), not ~1,000 full-size covers. Rebuild them each season with `scripts/build-art-wall.py`
 - The pre-countdown timer is big type straight on the wall like TV mode, with no cards, and seconds now show on phones too. The line under the title says how many songs and artists are in the list

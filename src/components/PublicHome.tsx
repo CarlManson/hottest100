@@ -34,9 +34,11 @@ interface PublicHomeProps {
   onJoinClick?: () => void;
   /** Opens Mates & Picks (or the login box for logged-out visitors). Before the countdown this is the "Add you and your mates" button. */
   onVoteClick?: () => void;
+  /** Shown just under the hero / live stage (the install bar), so the top of Home can run up behind the header */
+  belowHero?: React.ReactNode;
 }
 
-export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onLoginClick, onJoinClick, onVoteClick }) => {
+export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onLoginClick, onJoinClick, onVoteClick, belowHero }) => {
   const { isPlayer } = useAuth();
   const { familyMembers, countdownResults, hottest200Results, songs, getProfileForMember, winnerPickAvailable } = useApp();
   const [selectedProfile, setSelectedProfile] = useState<MemberProfile | null>(null);
@@ -277,6 +279,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
       </div>
       </>
       )}
+
+      {belowHero}
 
       <div className="main-content max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 pb-4 sm:pb-12">
         {isLive ? (
