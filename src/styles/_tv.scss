@@ -238,6 +238,99 @@
         // max-height: fit-content;
     }
 
+    // TVs, laptops and anything else wide enough for the side-by-side layout: everything fits on one
+    // screen with no scrolling, inside a safe margin for TV overscan (older TVs crop the outer few
+    // percent of the picture). Sizes follow the screen through the root font size (html.tv-display
+    // below), and useFitToBox shrinks a column that would still run off the bottom.
+    @media (min-width: 1024px) {
+        --tv-safe-y: 4.5vh;
+        --tv-safe-x: 3.5vw;
+
+        #tv-mode-container {
+            height: 100vh;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        // Pre-countdown: timer and "Predictions Submitted", centred in the safe area
+        .tv-pre-countdown { padding: var(--tv-safe-y) var(--tv-safe-x); }
+
+        .left-column {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+            padding: var(--tv-safe-y) 2.5rem var(--tv-safe-y) var(--tv-safe-x);
+
+            > .tv-fit { gap: 1.5rem; }
+        }
+
+        .tv-fit {
+            flex-shrink: 0;
+            transform: scale(var(--tv-fit, 1));
+            transform-origin: center;
+        }
+
+        #song { max-width: min(24rem, 100%); }
+
+        // Long quips stop at four lines rather than pushing the standings off screen
+        .commentary-quip {
+            font-size: 1.15rem;
+            margin-bottom: 0;
+
+            .commentary-quip__text,
+            .commentary-quip__content {
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 4;
+                overflow: hidden;
+            }
+        }
+
+        .right-column {
+            height: 100vh;
+            overflow: hidden;
+            row-gap: 1.5rem;
+            padding: var(--tv-safe-y) var(--tv-safe-x) var(--tv-safe-y) 2.5rem;
+
+            // The leaderboard takes the room it needs; the song list fills what's left
+            > .countdown-progress-wrapper { flex: 1 1 0; min-height: 13rem; }
+            > .leaderboard-wrapper { flex: 0 1 auto; min-height: 0; max-height: 68%; }
+
+            [class*=-wrapper] > :last-child {
+                min-height: 0;
+                scrollbar-width: none;
+                &::-webkit-scrollbar { display: none; }
+            }
+        }
+
+        .list-table {
+            max-height: none;
+            min-height: 0;
+
+            &.leaderboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+            // Lots of mates: three across, a little tighter
+            &.leaderboard.is-crowded {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+
+                .member { padding: 0.6rem 0.75rem; gap: 0.6rem; }
+                .member > :first-child { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; flex-shrink: 0; }
+                .member .text-3xl { font-size: 1.6rem; }
+            }
+
+            .member > .flex-1 { min-width: 0; }
+        }
+
+        // Songs that don't fit fade out at the bottom instead of being sliced through
+        .countdown-progress-wrapper > :last-child {
+            overflow: hidden;
+            -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+            mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+        }
+    }
+
     // Phones and small tablets: TV mode stacks into one column (song, podium, songs, leaderboard)
     // instead of squeezing the TV's side-by-side layout. TVs and laptops are unchanged.
     @media (max-width: 1023px) {
@@ -394,4 +487,13 @@
     cursor: pointer;
 
     &:hover, &:focus-visible { opacity: 1; background: rgb(255 255 255 / 0.15); }
+}
+
+// TV layout: the root font size follows the screen, so every rem in TV mode scales with it.
+// 16px on a 1920×1080 screen, ~10.7px at 1280×720, capped for 4K. Whichever of height or width
+// runs out first decides, so nothing is cut off on a squarer screen.
+@media (min-width: 1024px) {
+    html.tv-display {
+        font-size: clamp(9px, min(1.48vh, 0.833vw), 32px);
+    }
 }

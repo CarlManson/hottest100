@@ -6,6 +6,14 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Fixed — TV mode fits on a real TV
+- TV mode now fits on one screen with nothing to scroll: the song card, Current Standings and the leaderboard all stay in view at 1920×1080, 1366×768 and 1280×720 (it used to run off the bottom on a TV)
+- Everything sits inside a safe margin, so TVs that crop the edges of the picture (overscan) don't cut anything off
+- Sizes follow the screen, so a 720p TV browser looks the same as a 1080p one, just smaller. If a column would still run off the bottom (a #1 song, the winner callout and two quips at once), it shrinks a little to fit
+- More than 8 mates go three across in the leaderboard; songs that don't fit in the list fade out instead of being cut in half; long quips stop at four lines
+- fairest100.au/tv (the old-TV page) has the same safe margin and drops older songs or shrinks the leaderboard rows until it fits
+- Phones are unchanged
+
 ### Fixed — no more 1,000-row limit
 - Supabase's API hands back at most 1,000 rows per request and quietly drops the rest. Songs (997 now), picks (past about 100 mates), mates, AI profiles, party members, push subscriptions and player logins are now read in pages of 1,000, so nothing goes missing from scores, Home, TV mode, fairest100.au/tv or song alerts
 - **Redeploy** `send-push` and `players` (`supabase functions deploy send-push` and `supabase functions deploy players --no-verify-jwt`) so the alerts and Settings → Players read every row too
