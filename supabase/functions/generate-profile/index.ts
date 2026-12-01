@@ -298,7 +298,7 @@ async function callClaudeAPI(prompt: string): Promise<string> {
     },
     body: JSON.stringify({
       model: 'claude-haiku-5-5',
-      max_tokens: 1000,
+      max_tokens: 4000,
       messages: [{
         role: 'user',
         content: prompt,
@@ -312,5 +312,11 @@ async function callClaudeAPI(prompt: string): Promise<string> {
   }
 
   const data = await response.json();
-  return data.content[0].text;
+  // Newer models can put a thinking block before the answer, so take the text blocks, not content[0]
+  const blocks: { type: string; text?: string }[] = Array.isArray(data?.content) ? data.content : [];
+  const text = blocks.filter((b) => b.type === 'text' && b.text).map((b) => b.text).join('\n').trim();
+  if (!text) {
+    throw new Error(`Empty AI response (stop_reason: ${data?.stop_reason ?? 'unknown'})`);
+  }
+  return text;
 }
