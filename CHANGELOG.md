@@ -15,6 +15,7 @@
 - Pre-countdown: big timer numbers with no cards, and "12 mates in" as a list of names
 - Still fits one screen inside the overscan margin at 1920×1080, 1366×768 and 1280×720, and it's lighter than before (no blur effects). The Cast receiver shows the same thing
 - fairest100.au/tv (the old-TV page) follows the same layout: album art, big number, podium and the climb bars, still plain ES5
+- The heat colours run hotter: cyan for the Hottest 200, purple at #100, then pink, red and a fiery orange through the top 10 (they used to stop at pink). The colours change everywhere the heat shows: TV mode, Home and the old-TV page
 
 ### Changed — keep the Chromecast awake (to try)
 - When TV mode is cast with the Cast button, the Chromecast now plays a silent, invisible 10-minute clip on repeat behind it, so Google TV sees something "playing" and shouldn't put its screensaver up. Not yet tried on a real Chromecast. If the screensaver still comes on, set Settings → System → Ambient mode → When to start → Never on the Chromecast

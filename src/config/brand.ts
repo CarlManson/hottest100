@@ -40,6 +40,9 @@ export const brand = {
     // Countdown "hotness" scale used for accents that heat up as the countdown nears #1
     cold: '#3fc8e4',
     hot: '#ff5fcf',
+    // Where the heat scale ends at #1: it runs the long way round the colour wheel from `cold`
+    // (cyan, blue, purple, pink, red), so the top songs finish on a fiery orange
+    heatPeak: '#ff6a1f',
   },
 
   // Optional live radio stream for the "Listen live" button. Leave unset to hide it.
@@ -68,6 +71,7 @@ export function applyBrand() {
   root.setProperty('--brand-ink', colors.ink);
   root.setProperty('--hotness-cold', colors.cold);
   root.setProperty('--hotness-hot', colors.hot);
+  root.setProperty('--hotness-peak', colors.heatPeak);
   root.setProperty('--brand-background', `url(${images.background})`);
   root.setProperty('--brand-background-tv', `url(${images.backgroundTv})`);
   root.setProperty('--brand-background-dark', `url(${images.backgroundDark})`);

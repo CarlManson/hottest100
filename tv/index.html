@@ -239,10 +239,10 @@
         return { songs: songs, h100: h100, h200: h200, has200: has200, active: active, board: board, group: group };
       }
 
-      // The heat colour for a position, as in _colors.scss: cyan (#200) through to pink (#1)
+      // The heat colour for a position, as in _colors.scss: cyan (#200) the long way round to orange (#1)
       function heat(position) {
         var progress = ((201 - position) / 2 - 1) / 99;
-        return 'hsl(' + Math.round(190 + 128 * progress) + ', 85%, 50%)';
+        return 'hsl(' + Math.round(190 + 190 * progress) % 360 + ', 85%, 50%)';
       }
 
       function render(s) {
