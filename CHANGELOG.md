@@ -5,6 +5,10 @@
 ### Action needed
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Added — regenerate AI profiles for your mates list (#106)
+- **Regenerate AI profiles** under Who's playing makes a new nickname and profile for every mate on your list with picks (a player's own mates; everyone's for Admin and Host). Mates made in the last 24 hours are skipped, and the button is off when they all are
+- Only the Admin can clear the 24-hour wait. The database now refuses a cooldown wound back by anyone else, and the profile function checks the wait before it spends any credit. Run `supabase-add-cooldown-guard.sql` to turn on the database side
+
 ### Fixed — AI nicknames and profiles
 - Generating a nickname or profile failed because the old Claude 3 Haiku model was retired. The function now uses Claude Haiku 5.5 (#104)
 - It still failed after the switch: the new model's reply can start with a thinking block, so the function now reads the text part of the reply and allows a longer answer (#105, redeployed 1 Dec 2026)

@@ -40,6 +40,11 @@ interface AppContextType extends AppState {
   generateLabel: (memberId: string) => Promise<void>;
   generateMusicTaste: (memberId: string) => Promise<void>;
   regenerateAllMusicTastes: () => Promise<void>;
+  canRegenerateMateProfile: (memberId: string) => boolean;
+  regenerateMateProfiles: (
+    memberIds: string[],
+    onProgress?: (done: number, total: number, name: string) => void
+  ) => Promise<{ regenerated: number; skipped: number; failed: string[] }>;
   canRegenerateMusicTaste: (memberId: string) => boolean;
   canRegenerateLabel: (memberId: string) => boolean;
   getNextAvailableRegenerationTime: () => Date | null;
@@ -931,6 +936,67 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  /** A mate can get a fresh nickname + profile when they have picks and neither cooldown is running */
+  const canRegenerateMateProfile = (memberId: string): boolean => {
+    const member = state.familyMembers.find(m => m.id === memberId);
+    return !!member && member.votes.length > 0 && canRegenerateLabel(memberId) && canRegenerateMusicTaste(memberId);
+  };
+
+  /**
+   * New nickname + profile for each listed mate, one at a time, skipping mates still on cooldown
+   * (or with no picks). Labels stay unique across everyone. Uses the single-mate function mode, so
+   * players can run it for their own mates.
+   */
+  const regenerateMateProfiles = async (
+    memberIds: string[],
+    onProgress?: (done: number, total: number, name: string) => void
+  ) => {
+    const ready = state.familyMembers.filter(m => memberIds.includes(m.id) && canRegenerateMateProfile(m.id));
+    const result = { regenerated: 0, skipped: memberIds.length - ready.length, failed: [] as string[] };
+    if (ready.length === 0) return result;
+
+    setIsGeneratingProfiles(true);
+    setProfileError('');
+    const { generateLabelAndTasteAPI } = await import('../utils/profileGenerator');
+    const readyIds = new Set(ready.map(m => m.id));
+    // Labels the others keep, plus each new one as it's made
+    const usedLabels = state.profiles
+      .filter(p => !readyIds.has(p.familyMemberId) && p.label)
+      .map(p => p.label!);
+
+    try {
+      for (const [i, member] of ready.entries()) {
+        onProgress?.(i, ready.length, member.name);
+        try {
+          const generated = await generateLabelAndTasteAPI(member, state.songs, usedLabels);
+          const now = new Date().toISOString();
+          const { error } = await supabase
+            .from('member_profiles')
+            .upsert({
+              family_member_id: member.id,
+              label: generated.label,
+              music_taste_description: generated.musicTasteDescription,
+              last_label_regeneration: now,
+              last_music_taste_update: now,
+            } as any, { onConflict: 'family_member_id' });
+          if (error) throw error;
+          usedLabels.push(generated.label);
+          result.regenerated++;
+        } catch (err) {
+          console.error(`Profile regeneration failed for ${member.name}:`, err);
+          result.failed.push(member.name);
+        }
+      }
+      onProgress?.(ready.length, ready.length, '');
+      if (result.failed.length > 0) {
+        setProfileError(`Couldn't make new profiles for ${result.failed.join(', ')}. Try again later.`);
+      }
+    } finally {
+      setIsGeneratingProfiles(false);
+    }
+    return result;
+  };
+
   const getProfileForMember = (memberId: string): MemberProfile | undefined => {
     return state.profiles.find(p => p.familyMemberId === memberId);
   };
@@ -1007,6 +1073,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         generateLabel,
         generateMusicTaste,
         regenerateAllMusicTastes,
+        canRegenerateMateProfile,
+        regenerateMateProfiles,
         canRegenerateMusicTaste,
         canRegenerateLabel,
         getNextAvailableRegenerationTime,
