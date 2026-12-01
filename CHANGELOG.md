@@ -3,7 +3,13 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
+- Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
+
+### Changed — Hottest 200 locked until the Hottest 100 is done
+- The Hottest 200 is hidden everywhere (Home, Leaderboard, TV mode, fairest100.au/tv, alerts, scores) until all 100 Hottest 100 songs are in
+- On the Countdown page the Hottest 200 tab shows a lock and "N to go" until then, and triple j auto-fill won't touch the Hottest 200 early
+- `supabase-lock-hottest-200.sql` makes the database refuse Hottest 200 results before the Hottest 100 is complete, and keeps each list to its own positions (1-100, 101-200). **Run it in the Supabase SQL Editor**
 
 ### Changed — sort and add buttons in Find songs (#107)
 - **Find songs** on Mates & Picks has a Sort switch: **Artist** (A–Z, as before), **Song** (title A–Z) or **Most picked** (songs the most mates have in their top 10 first, with a pick count on each). The choice is remembered on the device

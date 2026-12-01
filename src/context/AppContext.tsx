@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { generateMusicTasteProfileAPI } from '../utils/profileGenerator';
 import { getRandomQuip } from '../data/songQuips';
 import { requestPushSend } from '../utils/push';
+import { HOTTEST_200_LOCKED_MESSAGE, isHottest100Complete, unlockedHottest200 } from '../utils/hottest200Lock';
 
 interface AppContextType extends AppState {
   loading: boolean;
@@ -281,7 +282,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     });
 
-    setState((prev) => ({ ...prev, countdownResults, hottest200Results }));
+    // The Hottest 200 is locked out everywhere until the Hottest 100 is complete
+    setState((prev) => ({ ...prev, countdownResults, hottest200Results: unlockedHottest200(countdownResults, hottest200Results) }));
+  };
+
+  /** Refuses Hottest 200 writes until the Hottest 100 is complete (the database checks too) */
+  const assertHottest200Open = () => {
+    if (!isHottest100Complete(state.countdownResults)) {
+      throw new Error(HOTTEST_200_LOCKED_MESSAGE);
+    }
   };
 
   const loadProfiles = async () => {
@@ -543,6 +552,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const addCountdownResult = async (result: Omit<CountdownResult, 'id'>) => {
     const type = result.position <= 100 ? 'hottest100' : 'hottest200';
+    if (type === 'hottest200') assertHottest200Open();
 
     // Find the song to generate the quip
     const song = state.songs.find(s => s.id === result.songId);
@@ -615,6 +625,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const addHottest200Result = async (result: Omit<CountdownResult, 'id'>) => {
+    assertHottest200Open();
     // Find the song to generate the quip
     const song = state.songs.find(s => s.id === result.songId);
     const quip = song ? getRandomQuip(result.position, song.artist, song.title) : null;
@@ -637,6 +648,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const updateHottest200Results = async (results: Omit<CountdownResult, 'id'>[]) => {
+    if (results.length > 0) assertHottest200Open();
     // Set flag to prevent real-time subscription from overwriting local state during DELETE->INSERT
     isUpdatingHottest200.current = true;
 

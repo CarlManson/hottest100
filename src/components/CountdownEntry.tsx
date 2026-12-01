@@ -6,6 +6,7 @@ import { Icon } from './icons/Icon';
 import { PreCountdownNotice } from './PreCountdownNotice';
 import { TriplejAutoFill } from './TriplejAutoFill';
 import { pickersBySong } from '../utils/pickers';
+import { HOTTEST_200_LOCKED_MESSAGE, isHottest100Complete } from '../utils/hottest200Lock';
 
 interface UndoAction {
   type: 'add' | 'remove';
@@ -18,9 +19,10 @@ export const CountdownEntry: React.FC = () => {
   const pickers = React.useMemo(() => pickersBySong(familyMembers), [familyMembers]);
   const pickedBy = (songId: string) => pickers.get(songId)?.map((m) => m.name).join(', ');
 
-  // Default to Hottest 200 tab if Hottest 100 is complete
-  const defaultTab = countdownResults.length === 100 ? 'hottest200' : 'hottest100';
-  const [activeTab, setActiveTab] = useState<'hottest100' | 'hottest200'>(defaultTab);
+  // The Hottest 200 tab stays locked until the Hottest 100 is complete, then it's the default
+  const hottest200Open = isHottest100Complete(countdownResults);
+  const [chosenTab, setActiveTab] = useState<'hottest100' | 'hottest200'>(hottest200Open ? 'hottest200' : 'hottest100');
+  const activeTab = hottest200Open ? chosenTab : 'hottest100';
   const [searchTerm, setSearchTerm] = useState('');
   const [resultsSearchTerm, setResultsSearchTerm] = useState('');
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -252,20 +254,35 @@ export const CountdownEntry: React.FC = () => {
             <span className="sm:hidden">100 ({countdownResults.length}/100)</span>
           </button>
           <button
-            onClick={() => !isUpdating && setActiveTab('hottest200')}
-            disabled={isUpdating}
-            className={`flex-1 py-2 sm:py-3 px-2 rounded-lg font-semibold transition text-xs sm:text-base ${
+            onClick={() => !isUpdating && hottest200Open && setActiveTab('hottest200')}
+            disabled={isUpdating || !hottest200Open}
+            title={hottest200Open ? undefined : HOTTEST_200_LOCKED_MESSAGE}
+            className={`countdown-tab-200 flex-1 py-2 sm:py-3 px-2 rounded-lg font-semibold transition text-xs sm:text-base ${
               activeTab === 'hottest200'
                 ? 'bg-purple-600 text-white'
-                : isUpdating
+                : isUpdating || !hottest200Open
                 ? 'bg-gray-200 cursor-not-allowed opacity-50'
                 : 'bg-gray-200 hover:bg-gray-300'
             }`}
           >
-            <span className="hidden sm:inline">Hottest 200 (101-200) ({hottest200Results.length}/100)</span>
-            <span className="sm:hidden">200 ({hottest200Results.length}/100)</span>
+            {hottest200Open ? (
+              <>
+                <span className="hidden sm:inline">Hottest 200 (101-200) ({hottest200Results.length}/100)</span>
+                <span className="sm:hidden">200 ({hottest200Results.length}/100)</span>
+              </>
+            ) : (
+              <>
+                <Icon name="lock" /> <span className="hidden sm:inline">Hottest 200 (locked)</span>
+                <span className="sm:hidden">200 (locked)</span>
+              </>
+            )}
           </button>
         </div>
+        {!hottest200Open && (
+          <p className="countdown-200-locked mb-4 text-xs sm:text-sm text-gray-600">
+            <Icon name="lock" /> {HOTTEST_200_LOCKED_MESSAGE} {100 - countdownResults.length} to go.
+          </p>
+        )}
 
         <TriplejAutoFill activeTab={activeTab} disabled={isUpdating} />
 
