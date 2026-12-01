@@ -39,6 +39,7 @@ export const VotingInterface: React.FC = () => {
   const { countdownDate } = useCountdownSettings();
   // Name just added, so the new mate can be opened for picking once it arrives from the database
   const [pendingName, setPendingName] = useState<string | null>(null);
+  const [scrollToPanel, setScrollToPanel] = useState(false);
 
   const countdownUnderway =
     (countdown.isEnabled && countdown.isStarted) ||
@@ -76,15 +77,22 @@ export const VotingInterface: React.FC = () => {
     setNewMemberName('');
   };
 
-  // Open a newly added mate straight away, so the next step (picking songs) is right there
-  useEffect(() => {
-    if (!pendingName) return;
+  // Open a newly added mate straight away, so the next step (picking songs) is right there.
+  // Worked out during render (not in an effect) once the new row arrives from the database.
+  if (pendingName) {
     const added = familyMembers.find((m) => m.name === pendingName && m.votes.length === 0);
     if (added) {
       setPendingName(null);
-      handleEditVotes(added);
+      setSelectedMember(added);
+      setScrollToPanel(true);
     }
-  }, [familyMembers, pendingName]);
+  }
+  useEffect(() => {
+    if (!scrollToPanel) return;
+    votingPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setScrollToPanel(false);
+  }, [scrollToPanel]);
 
   const handleStartEdit = (member: FamilyMember) => {
     setEditingMember(member);
@@ -469,28 +477,6 @@ export const VotingInterface: React.FC = () => {
                 ))}
               </div>
             )}
-            {selectedMember.votes.length === 10 && !votesLocked && (() => {
-              const next = familyMembers.find((m) => m.id !== selectedMember.id && m.votes.length < 10);
-              return (
-                <div className="picks-complete">
-                  <p className="picks-complete-title"><Icon name="success" /> {selectedMember.name}'s all set</p>
-                  <p className="picks-complete-text">
-                    {winnerPickAvailable && !selectedMember.winnerSongId ? 'Last thing (optional): tip a winner with the crown. ' : ''}
-                    {next ? `${next.name} still needs picks.` : 'Add another mate, or you\'re done.'}
-                  </p>
-                  <div className="picks-complete-actions">
-                    {next && (
-                      <button type="button" className="picks-complete-button" onClick={() => handleEditVotes(next)}>
-                        Pick for {next.name} <Icon name="arrow-right" />
-                      </button>
-                    )}
-                    <button type="button" className="picks-complete-secondary" onClick={() => { setSelectedMember(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-                      Add another mate
-                    </button>
-                  </div>
-                </div>
-              );
-            })()}
             {winnerPickAvailable && (
               <div className="winner-pick-slot mt-4 sm:mt-6 pt-4 border-t border-gray-700">
                 <h4 className="text-sm sm:text-base font-semibold text-white mb-1">
@@ -534,6 +520,28 @@ export const VotingInterface: React.FC = () => {
                 })()}
               </div>
             )}
+            {selectedMember.votes.length === 10 && !votesLocked && (() => {
+              const next = familyMembers.find((m) => m.id !== selectedMember.id && m.votes.length < 10);
+              return (
+                <div className="picks-complete">
+                  <p className="picks-complete-title"><Icon name="success" /> {selectedMember.name}'s all set</p>
+                  <p className="picks-complete-text">
+                    {winnerPickAvailable && !selectedMember.winnerSongId ? 'Last thing (optional): tip a winner with the crown. ' : ''}
+                    {next ? `${next.name} still needs picks.` : 'Add another mate, or you\'re done.'}
+                  </p>
+                  <div className="picks-complete-actions">
+                    {next && (
+                      <button type="button" className="picks-complete-button" onClick={() => handleEditVotes(next)}>
+                        Pick for {next.name} <Icon name="arrow-right" />
+                      </button>
+                    )}
+                    <button type="button" className="picks-complete-secondary" onClick={() => { setSelectedMember(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                      Add another mate
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

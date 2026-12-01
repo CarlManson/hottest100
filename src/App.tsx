@@ -234,7 +234,7 @@ function AppContent() {
         <main>
           <Suspense fallback={<div className="screen-loading" role="status" aria-label="Loading" />}>
           {activeTab === 'home' && <InstallBar />}
-          {activeTab === 'home' && <PublicHome showTvButton={!isAuthenticated} onLoginClick={isAuthenticated ? undefined : () => setShowLoginModal(true)} onVoteClick={() => { if (!isAuthenticated) setLoginNext('voting'); handleTabClick('voting'); }} />}
+          {activeTab === 'home' && <PublicHome showTvButton={!isAuthenticated} onLoginClick={isAuthenticated ? undefined : () => { setLoginNext('voting'); setShowLoginModal(true); }} onVoteClick={() => handleTabClick('voting')} />}
           {activeTab === 'tv' && <TVMode />}
           {activeTab === 'voting' && isAuthenticated && <VotingInterface />}
           {activeTab === 'countdown' && isAuthenticated && <CountdownEntry />}

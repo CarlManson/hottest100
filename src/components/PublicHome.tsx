@@ -158,7 +158,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
   // Before the countdown the timer is always the centred feature at the top of Home
   const isCountdownFeature = showCountdownTimerBase && totalResults === 0;
   // Once the song list is out, Home is about rounding up everyone's picks
-  const isPickingPhase = isCountdownFeature && hasSongsToPick;
+  // Visitors only get the timer and a login button; the guide is for signed-in Admin/Host
+  const isPickingPhase = isCountdownFeature && hasSongsToPick && !onLoginClick;
   const isSplitBanner = hasBannerRightContent && !isCountdownFeature;
 
   return (
@@ -176,7 +177,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                 {hasHottest200Started ? 'Triple J Hottest 200 Tracker' : 'Triple J Hottest 100 Tracker'}
               </h1>
               <p className={`hero-subtitle ${isCountdownFeature ? 'text-balance' : 'hidden md:block'} text-lg sm:text-2xl 2xl:text-3xl font-semibold mb-8 drop-shadow-md`}>
-                {isPickingPhase
+                {isCountdownFeature && hasSongsToPick
                   ? "Picks are open. Get you and your mates in before the countdown."
                   : isCountdownFeature
                   ? 'The song list is coming. Round up your mates.'
@@ -211,7 +212,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                 </div>
               )}
 
-              {!isPickingPhase && <div className={`hero-tv-button-container hero-actions mt-6 flex flex-wrap gap-3 justify-center ${isSplitBanner ? 'xl:justify-start' : ''}`}>
+              {!isCountdownFeature && <div className={`hero-tv-button-container hero-actions mt-6 flex flex-wrap gap-3 justify-center ${isSplitBanner ? 'xl:justify-start' : ''}`}>
                 {/* TV Mode Button - large screens only, for visitors without the navbar */}
                 {showTvButton && (
                   <a
@@ -256,7 +257,14 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                         {countdownDate.toLocaleString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}
                       </p>
                     )}
-                    {isPickingPhase && onVoteClick ? (
+                    {onLoginClick ? (
+                      <div className="countdown-login">
+                        <p className="countdown-login-text">{hasSongsToPick ? 'Log in to add you and your mates' : 'Log in to add mates and your picks'}</p>
+                        <button type="button" onClick={onLoginClick} className="countdown-login-button">
+                          <Icon name="unlock" /> Log in
+                        </button>
+                      </div>
+                    ) : isPickingPhase && onVoteClick && (
                       <div className="countdown-cta">
                         <button type="button" onClick={onVoteClick} className="countdown-cta-button">
                           <Icon name="people" /> Add you and your mates
@@ -266,15 +274,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                           onClick={(e) => { e.preventDefault(); document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }); }}>
                           How it works
                         </a>
-                        {showTvButton && <a href="#tv" className="countdown-cta-link hidden lg:inline">Show it on a TV</a>}
                         </div>
-                      </div>
-                    ) : onLoginClick && (
-                      <div className="countdown-login">
-                        <p className="countdown-login-text">Log in to add mates and your votes</p>
-                        <button type="button" onClick={onLoginClick} className="countdown-login-button">
-                          <Icon name="unlock" /> Log in
-                        </button>
                       </div>
                     )}
               </div>
@@ -370,7 +370,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
         )}
 
         {/* Leader Podium - Visual representation of top 3 */}
-        {!isPickingPhase && leaderboard.length > 0 && hasLeaderboardContent && (
+        {!isCountdownFeature && leaderboard.length > 0 && hasLeaderboardContent && (
           <div className="leaderboard-section mb-6 sm:mb-12">
 
             {/* Conditional Layout: Podium + Leaderboard OR Countdown + Leaderboard OR just Leaderboard */}
