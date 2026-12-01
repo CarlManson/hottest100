@@ -17,6 +17,7 @@
 - fairest100.au/tv (the old-TV page) follows the same layout: album art, big number, podium and the climb bars, still plain ES5
 - The heat colours run hotter: cyan for the Hottest 200, purple at #100, then pink, red and a fiery orange through the top 10 (they used to stop at pink). The colours change everywhere the heat shows: TV mode, Home and the old-TV page
 - In TV mode the album art is darker so the text over it reads better. Mates' scores, who picked the song and the songs-played count all take the heat colour of the song playing now
+- The water gets deeper as the countdown heats up: the blue background darkens bit by bit towards #1, so the hot colours glow more against it (the old-TV page does the same)
 
 ### Changed — keep the Chromecast awake (to try)
 - When TV mode is cast with the Cast button, the Chromecast now plays a silent, invisible 10-minute clip on repeat behind it, so Google TV sees something "playing" and shouldn't put its screensaver up. Not yet tried on a real Chromecast. If the screensaver still comes on, set Settings → System → Ambient mode → When to start → Never on the Chromecast

@@ -263,6 +263,11 @@
 
         // Latest song: the lowest position revealed so far
         var latest = s.active.length ? s.active[0] : null;
+
+        // The background gets deeper as the countdown heads to the top spot, as in TV mode
+        var intensity = latest ? (101 - (latest.position > 100 ? latest.position - 100 : latest.position)) / 100 : 0;
+        var deep = 1 - intensity * intensity * 0.72;
+        document.body.style.backgroundColor = 'rgb(' + Math.round(15 * deep + 2 * (1 - deep)) + ',' + Math.round(31 * deep + 4 * (1 - deep)) + ',' + Math.round(92 * deep + 26 * (1 - deep)) + ')';
         var main = '';
         if (latest && s.songs[latest.song_id]) {
           var song = s.songs[latest.song_id];

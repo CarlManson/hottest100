@@ -42,6 +42,19 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         isolation: isolate;
         overflow: hidden;
 
+        // The water gets deeper as the countdown heats up: a dark wash over the background that
+        // builds towards #1 (an opacity change only, so it costs nothing on a TV's browser)
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: #02041a;
+            opacity: calc(var(--tv-intensity, 0) * var(--tv-intensity, 0) * 0.72);
+            transition: opacity 3s ease;
+            pointer-events: none;
+            z-index: -1;
+        }
+
         // Seaweed along the bottom edge
         &::after {
             content: '';
