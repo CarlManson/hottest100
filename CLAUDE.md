@@ -209,7 +209,7 @@ The app includes an optional AI feature powered by Claude (Anthropic API) that g
 
 **Implementation:**
 - **Supabase Edge Function**: `supabase/functions/generate-profile/index.ts`
-- **Model**: Claude 3 Haiku (fast, cost-effective)
+- **Model**: Claude Haiku 5.5 (`claude-haiku-5-5`, fast, cost-effective). Claude 3 Haiku was retired on 20 Apr 2026, which broke generation until 1 Dec 2026
 - **API Key Storage**: Stored as Supabase secret, NOT in client .env file
 - **Tone**: Cheeky Aussie music critic - funny, playful, uses natural Aussie slang
 

@@ -200,7 +200,7 @@ Once deployed, the app will show "Generate AI Profile" buttons that create:
 
 ### Cost Estimate
 
-- Uses Claude 3 Haiku model (fast and cheap)
+- Uses Claude Haiku 5.5 (fast and cheap)
 - ~$0.01-0.05 per profile generation
 - Only runs when you click the button
 - Anthropic free tier includes $5 credit (~100-500 profiles)
