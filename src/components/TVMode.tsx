@@ -23,6 +23,7 @@ import { isCastReceiver } from '../utils/cast';
 import { groupSlug } from '../utils/groups';
 import { pickersBySong } from '../utils/pickers';
 import { PickerChips } from './PickerChips';
+import { useFitToBox } from '../hooks/useFitToBox';
 
 // TV Mode - Simplified view for large screens
 export const TVMode: React.FC = () => {
@@ -31,13 +32,19 @@ export const TVMode: React.FC = () => {
   const rehearsal = useTvRehearsal(live.songs);
   const { songs, countdownResults, hottest200Results } = rehearsal.active ? rehearsal.data : live;
   const countdown = useCountdown();
+  // Shrinks the song + standings column if it would run past the bottom of the TV
+  const leftFitRef = useFitToBox<HTMLDivElement>();
+  const preCountdownFitRef = useFitToBox<HTMLDivElement>();
 
   // Add data-display-mode attribute to body when TV mode is active
   useEffect(() => {
     document.body.setAttribute('data-display-mode', 'tv');
+    // The page's root font size scales with the screen in TV mode (see _tv.scss)
+    document.documentElement.classList.add('tv-display');
 
     return () => {
       document.body.removeAttribute('data-display-mode');
+      document.documentElement.classList.remove('tv-display');
     };
   }, []);
 
@@ -202,8 +209,8 @@ export const TVMode: React.FC = () => {
         {/* Hidden marker element for CSS :has() detection */}
         {songs.length > 0 && <span data-has-songs hidden />}
 
-        <div className="min-h-screen flex flex-col items-center justify-center p-8" id="tv-mode-container">
-          <div className="pre-countdown-content text-center max-w-4xl mx-auto">
+        <div className="tv-pre-countdown min-h-screen flex flex-col items-center justify-center p-8" id="tv-mode-container">
+          <div ref={preCountdownFitRef} className="tv-fit pre-countdown-content text-center max-w-4xl mx-auto">
             {/* Logo */}
             <img src={brand.images.logo} alt={`${brand.appName} logo`} className="pre-countdown-logo mx-auto mb-8" />
 
@@ -292,7 +299,7 @@ export const TVMode: React.FC = () => {
         <div
           className="relative w-full lg:w-1/3 left-column"
         >
-          <div className="relative h-full flex flex-col p-6 sm:p-8 lg:p-10">
+          <div ref={leftFitRef} className="tv-fit relative flex flex-col p-6 sm:p-8 lg:p-0">
            
             {/* Current Song Card - Large Display */}
             {(numberOneSong && numberOneSongData && !hasHottest200Started) || (currentHighestResult && currentHighestSong) ? (
@@ -389,7 +396,7 @@ export const TVMode: React.FC = () => {
         </div>
 
         {/* Right Side: Countdown Progress and Full Leaderboard - 2/3 width */}
-        <div className="right-column w-full lg:w-2/3 p-6 sm:p-8 lg:p-10">
+        <div className="right-column w-full lg:w-2/3 p-6 sm:p-8">
             
 
             {/* Countdown Progress */}
@@ -474,7 +481,7 @@ export const TVMode: React.FC = () => {
               {selectedGroup ? <>{selectedGroup.emoji && <span className="mr-2">{selectedGroup.emoji}</span>}{selectedGroup.name}</> : 'Full Leaderboard'}
             </h3>
             <div>
-              <div className="leaderboard list-table space-y-2">
+              <div className={`leaderboard list-table space-y-2 ${leaderboard.length > 8 ? 'is-crowded' : ''}`}>
                 {leaderboard.map((entry) => {
                   const matchCount = entry.member.votes.filter(vote =>
                     [...countdownResults, ...hottest200Results].some(r => r.songId === vote.songId)

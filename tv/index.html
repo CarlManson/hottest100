@@ -39,7 +39,8 @@
       font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
       overflow: hidden;
     }
-    .wrap { padding: 2.5vh 3vw; }
+    /* A safe margin all round: TVs crop (overscan) the outer few percent of the picture */
+    .wrap { padding: 5vh 5vw; }
     .top { overflow: hidden; margin-bottom: 2vh; }
     .brand { float: left; font-size: 4.5vh; font-weight: bold; color: #ff85e4; }
     .progress-text { float: right; font-size: 3.2vh; color: #cbd5e1; line-height: 6vh; }
@@ -51,7 +52,7 @@
     .label { font-size: 2.6vh; text-transform: uppercase; letter-spacing: 0.15em; color: #94a3b8; margin-bottom: 1vh; }
     .now { background: #22306e; border-radius: 1.5vh; padding: 2.5vh 2vw; margin-bottom: 3vh; }
     .now-pos { font-size: 9vh; font-weight: bold; color: #ff85e4; line-height: 1; }
-    .now-title { font-size: 4.6vh; font-weight: bold; margin-top: 1.5vh; line-height: 1.15; }
+    .now-title { font-size: 4.6vh; font-weight: bold; margin-top: 1.5vh; line-height: 1.15; max-height: 3.45em; overflow: hidden; }
     .now-artist { font-size: 3.4vh; color: #cbd5e1; margin-top: 0.8vh; }
     .now-pickers { font-size: 2.8vh; color: #7fe3f5; margin-top: 1.5vh; }
     .recent { font-size: 2.8vh; color: #e2e8f0; }
@@ -67,7 +68,7 @@
     .board tr.r2 .rank { color: #e5e7eb; }
     .board tr.r3 .rank { color: #fb923c; }
     .waiting { font-size: 5vh; font-weight: bold; margin-top: 4vh; }
-    .status { position: fixed; right: 2vw; bottom: 1.5vh; font-size: 2vh; color: #94a3b8; }
+    .status { position: fixed; right: 5vw; bottom: 1.5vh; font-size: 2vh; color: #94a3b8; }
   </style>
 </head>
 <body>
@@ -267,7 +268,7 @@
 
         // Size rows so the whole leaderboard fits on screen
         var count = Math.max(s.board.length, 1);
-        var available = (window.innerHeight || 720) * 0.66;
+        var available = (window.innerHeight || 720) * 0.6;
         var fontPx = Math.max(14, Math.min((window.innerHeight || 720) * 0.05, available / count / 1.75));
         var rows = '', rank = 0, lastScore = null;
         for (var i = 0; i < s.board.length; i++) {
@@ -282,6 +283,24 @@
         var board = $('board');
         board.style.fontSize = Math.round(fontPx) + 'px';
         board.tBodies[0].innerHTML = rows;
+        fitToScreen(board, fontPx);
+      }
+
+      // Nothing may run off the bottom of the TV: drop older songs, then shrink the leaderboard rows
+      function fitToScreen(board, fontPx) {
+        var wrap = document.querySelector('.wrap');
+        var height = window.innerHeight || 720;
+        if (!wrap) return;
+        var recent = $('recent');
+        while (wrap.offsetHeight > height && recent.lastChild) {
+          recent.removeChild(recent.lastChild);
+          if (!recent.firstChild) $('recent-label').innerHTML = '';
+        }
+        var size = Math.round(fontPx);
+        while (wrap.offsetHeight > height && size > 9) {
+          size--;
+          board.style.fontSize = size + 'px';
+        }
       }
 
       var lastOk = 0;
