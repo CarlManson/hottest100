@@ -7,9 +7,13 @@ interface MostPickedSongsProps {
   songs: Song[];
   familyMembers: FamilyMember[];
   limit?: number;
+  /** During the countdown: where each song landed (song id → position), shown in place of the pick count's label */
+  positions?: Map<string, number>;
+  /** Both countdowns are over: a song with no position missed out */
+  allDone?: boolean;
 }
 
-export const MostPickedSongs: React.FC<MostPickedSongsProps> = ({ songs, familyMembers, limit = 10 }) => {
+export const MostPickedSongs: React.FC<MostPickedSongsProps> = ({ songs, familyMembers, limit = 10, positions, allDone = false }) => {
   const ranked = useMemo(() => {
     const pickers = new Map<string, string[]>();
     for (const member of familyMembers) {
@@ -33,8 +37,10 @@ export const MostPickedSongs: React.FC<MostPickedSongsProps> = ({ songs, familyM
   return (
     <div className="bg-white rounded-xl shadow-xl p-4 sm:p-6 border-2 border-primary-200 mt-6">
       <h3 className="text-xl sm:text-2xl font-bold mb-1 text-gray-800"><Icon name="fire" /> Crowd Favourites</h3>
-      <p className="text-xs sm:text-sm text-gray-600 mb-4">The songs picked by the most people in the group</p>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+      <p className="text-xs sm:text-sm text-gray-600 mb-4">
+        {positions ? 'The group\'s most picked songs, and where they landed' : 'The songs picked by the most people in the group'}
+      </p>
+      <div className={`grid grid-cols-1 ${positions ? '' : 'lg:grid-cols-2'} gap-2`}>
         {ranked.map(({ song, names }, index) => (
           <div key={song.id} className="flex items-center gap-3 p-2 sm:p-3 rounded-lg bg-gray-50">
             <div className="font-black text-primary-500 w-6 text-center flex-shrink-0">{index + 1}</div>
@@ -47,7 +53,13 @@ export const MostPickedSongs: React.FC<MostPickedSongsProps> = ({ songs, familyM
             </div>
             <div className="text-right flex-shrink-0">
               <div className="font-bold text-sm sm:text-base text-gray-800">{names.length}</div>
-              <div className="text-[10px] text-gray-500">of {memberCount}</div>
+              {positions ? (
+                positions.has(song.id)
+                  ? <div className="crowd-fav-landed text-[10px] font-bold" style={{ '--current-song': positions.get(song.id) } as React.CSSProperties}>#{positions.get(song.id)}</div>
+                  : <div className="text-[10px] text-gray-500">{allDone ? 'missed out' : 'to come'}</div>
+              ) : (
+                <div className="text-[10px] text-gray-500">of {memberCount}</div>
+              )}
             </div>
           </div>
         ))}

@@ -13,6 +13,8 @@ interface PreCountdownGuideProps {
   onSelectProfile: (profile: MemberProfile) => void;
   /** Opens Mates & Picks (or the login box for visitors) */
   onAddClick?: () => void;
+  /** More to show under How it works (Home passes the crowd favourites and winner tips) */
+  children?: React.ReactNode;
 }
 
 const formatCountdownDay = (date: Date | null) =>
@@ -32,6 +34,7 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
   getProfileForMember,
   onSelectProfile,
   onAddClick,
+  children,
 }) => {
   const when = formatCountdownDay(countdownDate);
   const steps: Array<{ icon: IconName; title: string; text: string }> = [
@@ -48,6 +51,7 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
 
   return (
     <div className="pre-countdown-guide">
+      <div className="guide-main">
       <section id="how-it-works" className="guide-card guide-steps" aria-labelledby="how-it-works-title">
         <h2 id="how-it-works-title" className="guide-title">How it works</h2>
         <ol className="guide-step-list">
@@ -64,6 +68,9 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
           <strong>Scoring:</strong> a pick at #100 is worth 101 points, all the way up to 200 for #1. Songs that land in the Hottest 200 score 1 to 100.
         </p>
       </section>
+
+      {children}
+      </div>
 
       <section className="guide-card guide-whos-in" aria-labelledby="whos-in-title">
         <div className="guide-whos-in-header">

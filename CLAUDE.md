@@ -175,6 +175,10 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 - Mates & Picks (`VotingInterface.tsx`) is a guided flow: intro + three-step tracker, "Who's playing?" (a new mate opens straight into picking), "Picks for X" with progress, ten numbered slots, a phone sticky count bar, and an "all set" box pointing at the next mate.
 - TV mode keeps its pre-countdown timer once songs are loaded (the old "hide when songs exist" CSS is gone from Home and TV).
 
+### Home redesign (TV mode style)
+- Before the countdown, `ArtWall.tsx` draws a tilted, drifting wall of every cover behind the timer (`hero-banner--art`). Covers are packed into strips by `scripts/build-art-wall.py` (writes `public/art-wall/row-<n>.webp` + `src/data/artWall.json`); rerun it each season after the song list is in. Phones reuse the first 4 strips. The timer is TV-style big type (`_home.scss`)
+- Once results exist, `HomeStage.tsx` replaces the hero: TV mode's `TvNowArt`/`TvNowPlaying`/`TvStandings` (podium only, `showField={false}`)/`TvClimb` plus "the countdown in numbers" (`home-stats`). Base styles for those pieces are shared from `_tv.scss` (the `[data-display-mode=tv], .home-stage` block); TV's one-screen sizing stays TV-only. Below it, `home-live-grid`: leaderboard beside latest songs, Tipped to Win and Crowd Favourites (`MostPickedSongs` with `positions`)
+
 ### Song List Countdown
 - `SongsReleaseCountdown.tsx` shows signed-in Admin/Host a text line, "Songs added in 1d 4h 12m", under the Home countdown timer and at the top of Mates & Picks. It hides once songs exist or the time passes.
 - The time is `SONGS_RELEASE_AT` in `src/utils/songsRelease.ts` (1 Dec 2026, 8:00 AM AWST). Update it each season.

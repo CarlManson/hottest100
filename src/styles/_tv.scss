@@ -27,7 +27,10 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     overflow: hidden;
 }
 
-[data-display-mode=tv] {
+// The song/climb/podium pieces are shared with Home's live stage (.home-stage, _home.scss);
+// the one-screen TV sizing below stays TV-only.
+[data-display-mode=tv],
+.home-stage {
     --tv-safe-y: 4.5vh;
     --tv-safe-x: 3.5vw;
     // The heat colour, punchier than --accent-col-light but still bright enough on the dark water
@@ -635,6 +638,9 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         &__chip.is-ready &__chip-picks { color: $tv-cyan; }
     }
 
+}
+
+[data-display-mode=tv] {
     // ------------------------------------------------------------------------------------------
     // TVs, laptops and anything wide enough: one screen, no scrolling, inside a safe margin for
     // overscan (older TVs crop the outer few percent). Sizes follow the screen through the root font

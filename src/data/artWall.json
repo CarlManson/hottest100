@@ -1,0 +1,46 @@
+{
+ "tile": 96,
+ "covers": 845,
+ "rows": [
+  {
+   "src": "row-0.webp",
+   "tiles": 85
+  },
+  {
+   "src": "row-1.webp",
+   "tiles": 85
+  },
+  {
+   "src": "row-2.webp",
+   "tiles": 85
+  },
+  {
+   "src": "row-3.webp",
+   "tiles": 85
+  },
+  {
+   "src": "row-4.webp",
+   "tiles": 85
+  },
+  {
+   "src": "row-5.webp",
+   "tiles": 85
+  },
+  {
+   "src": "row-6.webp",
+   "tiles": 85
+  },
+  {
+   "src": "row-7.webp",
+   "tiles": 85
+  },
+  {
+   "src": "row-8.webp",
+   "tiles": 85
+  },
+  {
+   "src": "row-9.webp",
+   "tiles": 80
+  }
+ ]
+}
