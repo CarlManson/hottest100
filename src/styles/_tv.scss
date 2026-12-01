@@ -30,6 +30,8 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 [data-display-mode=tv] {
     --tv-safe-y: 4.5vh;
     --tv-safe-x: 3.5vw;
+    // The heat colour, punchier than --accent-col-light but still bright enough on the dark water
+    --tv-heat: hsl(from var(--accent-col-base, #{$tv-cyan}) h 95% 62%);
 
     .tv-screen { min-height: 100vh; background: #0f1f5c; color: white; }
 
@@ -101,7 +103,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             content: '';
             position: absolute;
             inset: 0;
-            background: linear-gradient(to top, rgb(8 14 52 / 0.8), rgb(8 14 52 / 0.4) 60%, rgb(8 14 52 / 0.3));
+            background: linear-gradient(to top, rgb(8 14 52 / 0.85), rgb(8 14 52 / 0.5) 60%, rgb(8 14 52 / 0.4));
         }
 
         // Two fades, one per element (layered masks with mask-composite aren't safe on older browsers)
@@ -226,7 +228,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             margin-top: 0.8rem;
             font-weight: 700;
             font-size: 1.15rem;
-            color: var(--accent-col-light, #{$tv-cyan});
+            color: var(--tv-heat);
             @include clamp-lines(2);
         }
 
@@ -268,7 +270,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             }
         }
 
-        &__done strong { color: var(--accent-col-light, white); }
+        &__done strong { color: var(--tv-heat); }
         &__left { color: rgb(255 255 255 / 0.55); }
 
         &__bars {
@@ -454,7 +456,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             font-weight: 900;
             font-size: 1.6rem;
             font-variant-numeric: tabular-nums;
-            color: var(--accent-col-light, #{$tv-pink});
+            color: var(--tv-heat);
 
             .score-delta { top: -0.6rem; right: 0; font-size: 0.5em; color: white; }
         }
