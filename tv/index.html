@@ -49,7 +49,7 @@
     .cols > tbody > tr > td { vertical-align: bottom; }
     .left { width: 42%; padding-right: 4vw; }
     .art { height: 34vh; background-color: #22306e; background-position: center; background-size: cover; }
-    .art-shade { height: 34vh; background: -webkit-linear-gradient(top, rgba(15,31,92,0) 40%, #0f1f5c 100%); background: linear-gradient(to bottom, rgba(15,31,92,0) 40%, #0f1f5c 100%); }
+    .art-shade { height: 34vh; background: -webkit-linear-gradient(top, rgba(15,31,92,0.35) 0%, rgba(15,31,92,0.45) 40%, #0f1f5c 100%); background: linear-gradient(to bottom, rgba(15,31,92,0.35) 0%, rgba(15,31,92,0.45) 40%, #0f1f5c 100%); }
     .now-pos { font-size: 16vh; font-weight: bold; line-height: 0.9; margin-top: -9vh; position: relative; }
     .now-pos span { font-size: 0.45em; vertical-align: top; color: #7fe3f5; }
     .now-title { font-size: 5vh; font-weight: bold; margin-top: 1.5vh; line-height: 1.1; max-height: 3.3em; overflow: hidden; }
@@ -245,6 +245,16 @@
         return 'hsl(' + Math.round(190 + 190 * progress) % 360 + ', 85%, 50%)';
       }
 
+      function heatLight(position) {
+        var progress = ((201 - position) / 2 - 1) / 99;
+        return 'hsl(' + Math.round(190 + 190 * progress) % 360 + ', 85%, 75%)';
+      }
+
+      function colourScores(accent) {
+        var cells = $('board').getElementsByTagName('td');
+        for (var c = 0; c < cells.length; c++) if (cells[c].className === 'score') cells[c].style.color = accent;
+      }
+
       function render(s) {
         var total = s.h100.length + s.h200.length;
         var done = s.has200 ? s.h200.length : s.h100.length;
@@ -327,9 +337,16 @@
             '<td class="hits">' + e.hits + ' of ' + e.picks + '</td>' +
             '<td class="score">' + e.score + '</td></tr>';
         }
+        // Scores and pickers take the heat colour of the song playing now
+        var accent = latest ? heatLight(latest.position) : '#ff85e4';
+        var pickLine = document.querySelector('.now-pickers');
+        if (pickLine) pickLine.style.color = accent;
+        var hash = document.querySelector('.now-pos span');
+        if (hash) hash.style.color = accent;
         var board = $('board');
         board.style.fontSize = Math.round(fontPx) + 'px';
         board.tBodies[0].innerHTML = rows;
+        colourScores(accent);
         fitToScreen(board, fontPx);
       }
 

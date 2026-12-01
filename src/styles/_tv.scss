@@ -96,12 +96,12 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         pointer-events: none;
         overflow: hidden;
 
-        // A shade behind the song's text, low down where it sits
+        // Darkened all over so the song's text reads, and most of all low down where it sits
         &::after {
             content: '';
             position: absolute;
             inset: 0;
-            background: linear-gradient(to top, rgb(8 14 52 / 0.6), transparent 55%);
+            background: linear-gradient(to top, rgb(8 14 52 / 0.8), rgb(8 14 52 / 0.4) 60%, rgb(8 14 52 / 0.3));
         }
 
         // Two fades, one per element (layered masks with mask-composite aren't safe on older browsers)
@@ -226,7 +226,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             margin-top: 0.8rem;
             font-weight: 700;
             font-size: 1.15rem;
-            color: $tv-cyan;
+            color: var(--accent-col-light, #{$tv-cyan});
             @include clamp-lines(2);
         }
 
@@ -268,6 +268,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             }
         }
 
+        &__done strong { color: var(--accent-col-light, white); }
         &__left { color: rgb(255 255 255 / 0.55); }
 
         &__bars {
@@ -453,9 +454,9 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             font-weight: 900;
             font-size: 1.6rem;
             font-variant-numeric: tabular-nums;
-            color: $tv-pink;
+            color: var(--accent-col-light, #{$tv-pink});
 
-            .score-delta { top: -0.6rem; right: 0; font-size: 0.5em; color: $tv-cyan; }
+            .score-delta { top: -0.6rem; right: 0; font-size: 0.5em; color: white; }
         }
     }
 
@@ -532,7 +533,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
         &__title { font-weight: 800; font-size: 1rem; }
         &__artist { font-size: 0.85rem; color: rgb(255 255 255 / 0.6); }
-        &__pickers { font-size: 0.8rem; font-weight: 700; color: $tv-cyan; }
+        &__pickers { font-size: 0.8rem; font-weight: 700; color: var(--accent-col-light, #{$tv-cyan}); }
     }
 
     // ------------------------------------------------------------------------------------------
