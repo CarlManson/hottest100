@@ -54,13 +54,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let cancelled = false;
 
     const applySession = async (hasSession: boolean) => {
-      const nextRole = hasSession ? await fetchRole() : null;
+      const nextRole = hasSession ? await fetchRole().catch(() => null) : null;
       if (cancelled) return;
       setRole(nextRole);
       setReady(true);
     };
 
-    supabase.auth.getSession().then(({ data }) => applySession(!!data.session));
+    // If the check fails, carry on logged out rather than leaving the splash up
+    supabase.auth.getSession()
+      .then(({ data }) => applySession(!!data.session))
+      .catch(() => applySession(false));
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
