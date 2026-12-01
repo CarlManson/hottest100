@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { fetchAllRows } from '../_shared/fetchAllRows.ts';
 
 // Player logins (supabase-add-players.sql). No emails: a username becomes
 // <username>@players.fairest100.au, an address nobody ever sees or emails.
@@ -60,7 +61,8 @@ const tempPassword = () => {
 };
 
 async function listPlayerUsers() {
-  const { data: roles } = await admin.from('user_roles').select('user_id').eq('role', 'player');
+  const { data: roles } = await fetchAllRows((from, to) =>
+    admin.from('user_roles').select('user_id').eq('role', 'player').order('user_id').range(from, to));
   const ids = new Set((roles ?? []).map((r: { user_id: string }) => r.user_id));
   const users = [];
   for (let page = 1; page < 50; page++) {

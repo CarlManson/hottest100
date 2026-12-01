@@ -6,6 +6,10 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Fixed — no more 1,000-row limit
+- Supabase's API hands back at most 1,000 rows per request and quietly drops the rest. Songs (997 now), picks (past about 100 mates), mates, AI profiles, party members, push subscriptions and player logins are now read in pages of 1,000, so nothing goes missing from scores, Home, TV mode, fairest100.au/tv or song alerts
+- **Redeploy** `send-push` and `players` (`supabase functions deploy send-push` and `supabase functions deploy players --no-verify-jwt`) so the alerts and Settings → Players read every row too
+
 ### Changed — Hottest 200 locked until the Hottest 100 is done
 - The Hottest 200 is hidden everywhere (Home, Leaderboard, TV mode, fairest100.au/tv, alerts, scores) until all 100 Hottest 100 songs are in
 - On the Countdown page the Hottest 200 tab shows a lock and "N to go" until then, and triple j auto-fill won't touch the Hottest 200 early

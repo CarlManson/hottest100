@@ -14,6 +14,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
 import { planPush, type PlanMember, type PlanResult } from '../_shared/pushPlan.ts';
+import { fetchAllRows } from '../_shared/fetchAllRows.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -82,14 +83,15 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails(vapid.subject!, vapid.publicKey, vapid.privateKey);
 
   const [resultsRes, songsRes, membersRes, votesRes, logRes] = await Promise.all([
-    db.from('countdown_results').select('song_id, position, type'),
-    db.from('songs').select('id, title, artist'),
-    db.from('family_members').select('*'),
-    db.from('votes').select('family_member_id, song_id, rank'),
-    db.from('push_log').select('key'),
+    // Each table is read in pages: the API stops at 1,000 rows per request
+    fetchAllRows((from, to) => db.from('countdown_results').select('song_id, position, type').order('id').range(from, to)),
+    fetchAllRows((from, to) => db.from('songs').select('id, title, artist').order('id').range(from, to)),
+    fetchAllRows((from, to) => db.from('family_members').select('*').order('id').range(from, to)),
+    fetchAllRows((from, to) => db.from('votes').select('family_member_id, song_id, rank').order('id').range(from, to)),
+    fetchAllRows((from, to) => db.from('push_log').select('key').order('key').range(from, to)),
   ]);
   const failed = [resultsRes, songsRes, membersRes, votesRes, logRes].find((r) => r.error);
-  if (failed) return json({ error: failed.error!.message }, 500);
+  if (failed) return json({ error: (failed.error as Error).message }, 500);
 
   const results: PlanResult[] = resultsRes.data!.map((r) => ({ songId: r.song_id, position: r.position, type: r.type }));
   const members: PlanMember[] = membersRes.data!.map((m) => ({
@@ -114,8 +116,9 @@ Deno.serve(async (req) => {
   const toSend = plan.messages.filter((m) => mine.has(m.key));
   if (toSend.length === 0) return json({ sent: 0 });
 
-  const { data: subs, error: subsError } = await db.from('push_subscriptions').select('endpoint, p256dh, auth, member_id');
-  if (subsError) return json({ error: subsError.message }, 500);
+  const { data: subs, error: subsError } = await fetchAllRows((from, to) =>
+    db.from('push_subscriptions').select('endpoint, p256dh, auth, member_id').order('endpoint').range(from, to));
+  if (subsError) return json({ error: (subsError as Error).message }, 500);
 
   let sent = 0;
   const gone: string[] = [];

@@ -6,6 +6,7 @@ import { generateMusicTasteProfileAPI } from '../utils/profileGenerator';
 import { getRandomQuip } from '../data/songQuips';
 import { requestPushSend } from '../utils/push';
 import { HOTTEST_200_LOCKED_MESSAGE, isHottest100Complete, unlockedHottest200 } from '../utils/hottest200Lock';
+import { fetchAllRows } from '../utils/fetchAllRows';
 
 interface AppContextType extends AppState {
   loading: boolean;
@@ -178,10 +179,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const loadSongs = async () => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows((from, to) => supabase
       .from('songs')
       .select('*')
-      .order('artist', { ascending: true });
+      .order('artist', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to));
 
     if (error) {
       console.error('Error loading songs:', error);
@@ -202,10 +205,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const loadFamilyMembers = async () => {
     // Get family members
-    const { data: members, error: membersError } = await supabase
+    const { data: members, error: membersError } = await fetchAllRows((from, to) => supabase
       .from('family_members')
       .select('*')
-      .order('name', { ascending: true });
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to));
 
     if (membersError) {
       console.error('Error loading family members:', membersError);
@@ -220,10 +225,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setWinnerPickAvailable(!pickColumnError);
 
     // Get votes for all members
-    const { data: votes, error: votesError } = await supabase
+    const { data: votes, error: votesError } = await fetchAllRows((from, to) => supabase
       .from('votes')
       .select('*')
-      .order('rank', { ascending: true });
+      .order('rank', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to));
 
     if (votesError) {
       console.error('Error loading votes:', votesError);
@@ -294,10 +301,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const loadProfiles = async () => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows((from, to) => supabase
       .from('member_profiles')
       .select('*')
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to));
 
     if (error) {
       console.error('Error loading profiles:', error);
@@ -358,7 +367,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const loadGroups = async () => {
     const [groupsRes, membersRes] = await Promise.all([
       (supabase.from('groups' as never) as any).select('*').order('name', { ascending: true }),
-      (supabase.from('group_members' as never) as any).select('*'),
+      fetchAllRows((from, to) => (supabase.from('group_members' as never) as any)
+        .select('*').order('group_id').order('family_member_id').range(from, to)),
     ]);
 
     // Tables not created yet: hide group features rather than erroring
