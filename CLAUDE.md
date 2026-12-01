@@ -163,6 +163,13 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 4. Reorder via up/down arrows (affects Vote.rank)
 5. Save updates member.votes via `updateFamilyMember()`
 
+### Before the Countdown (Home + Mates & Picks)
+- Until the countdown starts (and no results), Home's hero is always the dark timer feature (`hero-banner--feature`), songs or not, with the countdown date under it.
+- Visitors see only the timer and a Log in button ("Log in to add you and your mates"); that login lands on Mates & Picks (`loginNext` in `App.tsx`) and the login box asks them to get the group's login.
+- Signed-in Admin/Host (once songs exist) get an "Add you and your mates" button, then `PreCountdownGuide.tsx` (How it works + Who's in with each mate's progress). Styles in `src/styles/_picks.scss`.
+- Mates & Picks (`VotingInterface.tsx`) is a guided flow: intro + three-step tracker, "Who's playing?" (a new mate opens straight into picking), "Picks for X" with progress, ten numbered slots, a phone sticky count bar, and an "all set" box pointing at the next mate.
+- TV mode keeps its pre-countdown timer once songs are loaded (the old "hide when songs exist" CSS is gone from Home and TV).
+
 ### Song List Countdown
 - `SongsReleaseCountdown.tsx` shows signed-in Admin/Host a text line, "Songs added in 1d 4h 12m", under the Home countdown timer and at the top of Mates & Picks. It hides once songs exist or the time passes.
 - The time is `SONGS_RELEASE_AT` in `src/utils/songsRelease.ts` (1 Dec 2026, 8:00 AM AWST). Update it each season.

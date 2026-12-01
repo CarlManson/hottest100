@@ -22,13 +22,15 @@ import { useGroupView } from '../hooks/useGroupView';
 import { GroupMenu } from './GroupMenu';
 import { Icon } from './icons/Icon';
 import { SongsReleaseCountdown } from './SongsReleaseCountdown';
+import { PreCountdownGuide } from './PreCountdownGuide';
+import { useCountdownSettings } from '../hooks/useCountdownSettings';
 
 interface PublicHomeProps {
   /** Show the hero TV Mode button. Logged-in users get it in the navbar instead. */
   showTvButton?: boolean;
   /** Opens the login modal. Only passed for logged-out visitors, who then see a login prompt under the countdown timer. */
   onLoginClick?: () => void;
-  /** Opens the voting page (or the login modal for logged-out visitors). Shows a "Cast your votes" button before the countdown. */
+  /** Opens Mates & Picks (or the login box for logged-out visitors). Before the countdown this is the "Add you and your mates" button. */
   onVoteClick?: () => void;
 }
 
@@ -37,6 +39,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
   const [selectedProfile, setSelectedProfile] = useState<MemberProfile | null>(null);
   const countdown = useCountdown();
   const countdownStarted = countdown.isStarted;
+  const { countdownDate } = useCountdownSettings();
   const [showDetailedBreakdown, setShowDetailedBreakdown] = useState(false);
 
   const { visibleMembers, selectedGroup } = useGroupView();
@@ -152,14 +155,18 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
   const showNumberOneSong = numberOneSong && numberOneSongData && !hasHottest200Started;
   const hasBannerRightContent = (showCountdownTimerBase && songs.length === 0) || showNumberOneSong;
   // Nothing else to show yet (no songs, no results): the countdown timer becomes the centred feature of the page
-  const isCountdownFeature = showCountdownTimerBase && songs.length === 0 && totalResults === 0;
+  // Before the countdown the timer is always the centred feature at the top of Home
+  const isCountdownFeature = showCountdownTimerBase && totalResults === 0;
+  // Once the song list is out, Home is about rounding up everyone's picks
+  // Visitors only get the timer and a login button; the guide is for signed-in Admin/Host
+  const isPickingPhase = isCountdownFeature && hasSongsToPick && !onLoginClick;
   const isSplitBanner = hasBannerRightContent && !isCountdownFeature;
 
   return (
     <div className={`public-home min-h-screen ${totalResults > 0 ? 'is-live' : ''}`}>
       {/* Hero Section with Banner Background */}
       <div
-        className={`hero-banner ${isCountdownFeature ? 'hero-banner--feature' : ''} relative py-6 sm:py-20 mb-8`}
+        className={`hero-banner ${isCountdownFeature ? 'hero-banner--feature' : ''} ${isPickingPhase ? 'hero-banner--picking' : ''} relative py-6 sm:py-20 mb-8`}
       >
         <div className="hero-banner-content relative max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className={`hero-banner-grid grid grid-cols-1 ${isSplitBanner ? 'xl:grid-cols-2' : ''} gap-8 lg:gap-12 items-center`}>
@@ -170,10 +177,12 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                 {hasHottest200Started ? 'Triple J Hottest 200 Tracker' : 'Triple J Hottest 100 Tracker'}
               </h1>
               <p className={`hero-subtitle ${isCountdownFeature ? 'text-balance' : 'hidden md:block'} text-lg sm:text-2xl 2xl:text-3xl font-semibold mb-8 drop-shadow-md`}>
-                {isCountdownFeature
-                  ? 'Get your picks sorted. The countdown is coming.'
+                {isCountdownFeature && hasSongsToPick
+                  ? "Picks are open. Get you and your mates in before the countdown."
+                  : isCountdownFeature
+                  ? 'The song list is coming. Round up your mates.'
                   : totalResults === 0
-                  ? 'Predictions are in! Let the countdown begin...'
+                  ? 'The countdown is on. Results land here as they play.'
                   : hasHottest200Started
                   ? `${hottest200Results.length} songs revealed • ${visibleMembers.length} competitors`
                   : `${countdownResults.length} songs revealed • ${visibleMembers.length} competitors`}
@@ -203,7 +212,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                 </div>
               )}
 
-              <div className={`hero-tv-button-container hero-actions mt-6 flex flex-wrap gap-3 justify-center ${isSplitBanner ? 'xl:justify-start' : ''}`}>
+              {!isCountdownFeature && <div className={`hero-tv-button-container hero-actions mt-6 flex flex-wrap gap-3 justify-center ${isSplitBanner ? 'xl:justify-start' : ''}`}>
                 {/* TV Mode Button - large screens only, for visitors without the navbar */}
                 {showTvButton && (
                   <a
@@ -214,7 +223,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                   </a>
                 )}
                 <LiveStreamPlayer />
-              </div>
+              </div>}
             </div>
 
             {/* Countdown Timer - visibility controlled by CSS :has() to avoid React state blink issues */}
@@ -243,12 +252,29 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                       </div>
                     </div>
                     <SongsReleaseCountdown className="mt-4 text-white/90 text-center" />
-                    {onLoginClick && (
+                    {countdownDate && (
+                      <p className="countdown-date">
+                        {countdownDate.toLocaleString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}
+                      </p>
+                    )}
+                    {onLoginClick ? (
                       <div className="countdown-login">
-                        <p className="countdown-login-text">Log in to add mates and your votes</p>
+                        <p className="countdown-login-text">{hasSongsToPick ? 'Log in to add you and your mates' : 'Log in to add mates and your picks'}</p>
                         <button type="button" onClick={onLoginClick} className="countdown-login-button">
                           <Icon name="unlock" /> Log in
                         </button>
+                      </div>
+                    ) : isPickingPhase && onVoteClick && (
+                      <div className="countdown-cta">
+                        <button type="button" onClick={onVoteClick} className="countdown-cta-button">
+                          <Icon name="people" /> Add you and your mates
+                        </button>
+                        <div className="countdown-cta-links">
+                        <a href="#how-it-works" className="countdown-cta-link"
+                          onClick={(e) => { e.preventDefault(); document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                          How it works
+                        </a>
+                        </div>
                       </div>
                     )}
               </div>
@@ -330,8 +356,21 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
           </div>
         )}
 
+        {isPickingPhase && (
+          <PreCountdownGuide
+            members={visibleMembers}
+            songCount={songs.length}
+            winnerPickAvailable={winnerPickAvailable}
+            countdownDate={countdownDate}
+            myMateId={myMateId}
+            getProfileForMember={getProfileForMember}
+            onSelectProfile={setSelectedProfile}
+            onAddClick={onVoteClick}
+          />
+        )}
+
         {/* Leader Podium - Visual representation of top 3 */}
-        {leaderboard.length > 0 && hasLeaderboardContent && (
+        {!isCountdownFeature && leaderboard.length > 0 && hasLeaderboardContent && (
           <div className="leaderboard-section mb-6 sm:mb-12">
 
             {/* Conditional Layout: Podium + Leaderboard OR Countdown + Leaderboard OR just Leaderboard */}
@@ -441,8 +480,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                         </p>
                         <p>
                           <strong>Scoring is dead simple:</strong> If your song cracks the Hottest 100, you score points based on how high it lands.
-                          Position #100 gets you <span className="font-bold text-primary-600">1 point</span>, and if one of your picks somehow nabs the #1 spot,
-                          that's a whopping <span className="font-bold text-primary-600">100 points</span>. The higher the song, the more points you bag.
+                          Position #100 gets you <span className="font-bold text-primary-600">101 points</span>, and if one of your picks somehow nabs the #1 spot,
+                          that's a whopping <span className="font-bold text-primary-600">200 points</span>. Hottest 200 songs score 1 to 100. The higher the song, the more points you bag.
                         </p>
                         {winnerPickAvailable && <p>
                           <strong>Bonus round:</strong> pick the song you reckon takes out #1. It doesn't have to be in your top 10.
