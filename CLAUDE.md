@@ -50,7 +50,7 @@ npm run lint      # Run ESLint
 
 ### Database Schema
 Five main tables (see `supabase-schema.sql`):
-- `songs` - Eligible songs with metadata (title, artist, thumbnail, is_australian)
+- `songs` - Eligible songs with metadata (title, artist, thumbnail, is_australian, preview_url)
 - `family_members` - Users who can vote (database table name kept as-is for compatibility)
 - `votes` - Top 10 picks per member (1-10 ranking)
 - `countdown_results` - Actual Hottest 100/200 results (type: 'hottest100' or 'hottest200')
@@ -83,7 +83,7 @@ Implemented in `src/utils/scoring.ts`:
 
 ### Type Definitions
 Core types in `src/types.ts`:
-- `Song` - id, title, artist, thumbnail?, isAustralian?
+- `Song` - id, title, artist, thumbnail?, isAustralian?, previewUrl?
 - `FamilyMember` - id, name, votes[]
 - `Vote` - songId, rank (1-10)
 - `CountdownResult` - songId, position (1-100 or 101-200)
@@ -166,6 +166,11 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 ### Song List Countdown
 - `SongsReleaseCountdown.tsx` shows signed-in Admin/Host a text line, "Songs added in 1d 4h 12m", under the Home countdown timer and at the top of Mates & Picks. It hides once songs exist or the time passes.
 - The time is `SONGS_RELEASE_AT` in `src/utils/songsRelease.ts` (1 Dec 2026, 8:00 AM AWST). Update it each season.
+
+### Song Previews
+- `songs.preview_url` (`supabase-add-song-previews.sql`) holds triple j's ~30s sample for each song. `SongArtwork.tsx` draws the album art with a play/pause button over it when a song has one; it's used on Mates & Picks (catalogue, top 10, winner pick), profile picks and Most Picked. Tapping it never selects the row.
+- `src/utils/previewPlayer.ts` keeps one shared `<audio>`, so starting a clip stops the last one.
+- Catalogue source: triple j's voting site (hottest100.abc.net.au/browse/artist/a holds every track as JSON: `title`, `artist_name`, `thumbnail`, `preview`, `aus`). Art lives at `https://www.abc.net.au/triplej/albums/<thumbnail>`, clips at `https://abcmedia.akamaized.net/triplej/hottest100/<yy>/samples/<preview>` (the page's `samples.preview_location`).
 
 ### Countdown Entry
 Two separate lists (Hottest 100 vs 200) stored in same table, differentiated by `type` column. Position number determines which list automatically.

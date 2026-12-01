@@ -1,7 +1,7 @@
 import React from 'react';
 import type { MemberProfile } from '../types';
 import { useApp } from '../context/AppContext';
-import { LazyImage } from './LazyImage';
+import { SongArtwork } from './SongArtwork';
 import { ShareTop10Button } from './ShareTop10Button';
 
 interface ProfileModalProps {
@@ -72,13 +72,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ profile, onClose }) 
                           : 'bg-gray-50'
                       }`}
                     >
-                      {song.thumbnail && (
-                        <LazyImage
-                          src={song.thumbnail}
-                          alt={`${song.title} artwork`}
-                          className="profile-pick-thumbnail w-10 h-10 sm:w-12 sm:h-12 rounded object-cover flex-shrink-0"
-                        />
-                      )}
+                      <SongArtwork song={song} className="profile-pick-thumbnail w-10 h-10 sm:w-12 sm:h-12 rounded" />
                       <div className="profile-pick-info flex-1 min-w-0">
                         <div className="profile-pick-title font-semibold text-xs sm:text-sm truncate">{song.title}</div>
                         <div className="profile-pick-artist-row text-[10px] sm:text-xs text-gray-600 flex items-center gap-1">

@@ -15,6 +15,7 @@ export interface Database {
           title: string
           artist: string
           thumbnail: string | null
+          preview_url: string | null
           is_australian: boolean
           created_at: string
         }
@@ -23,6 +24,7 @@ export interface Database {
           title: string
           artist: string
           thumbnail?: string | null
+          preview_url?: string | null
           is_australian?: boolean
           created_at?: string
         }
@@ -31,6 +33,7 @@ export interface Database {
           title?: string
           artist?: string
           thumbnail?: string | null
+          preview_url?: string | null
           is_australian?: boolean
           created_at?: string
         }

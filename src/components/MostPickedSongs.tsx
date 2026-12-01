@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import type { FamilyMember, Song } from '../types';
+import { SongArtwork } from './SongArtwork';
 import { Icon } from './icons/Icon';
 
 interface MostPickedSongsProps {
@@ -37,9 +38,7 @@ export const MostPickedSongs: React.FC<MostPickedSongsProps> = ({ songs, familyM
         {ranked.map(({ song, names }, index) => (
           <div key={song.id} className="flex items-center gap-3 p-2 sm:p-3 rounded-lg bg-gray-50">
             <div className="font-black text-primary-500 w-6 text-center flex-shrink-0">{index + 1}</div>
-            {song.thumbnail && (
-              <img src={song.thumbnail} alt="" loading="lazy" className="w-10 h-10 rounded object-cover flex-shrink-0" />
-            )}
+            <SongArtwork song={song} className="w-10 h-10 rounded" />
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-xs sm:text-sm truncate">{song.title}</div>
               <div className="text-[10px] sm:text-xs text-gray-600 truncate" title={names.join(', ')}>
