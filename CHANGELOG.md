@@ -5,6 +5,9 @@
 ### Action needed
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Fixed — AI nicknames and profiles
+- Generating a nickname or profile failed because the old Claude 3 Haiku model was retired. The function now uses Claude Haiku 5.5 (redeployed 1 Dec 2026)
+
 ### Added — player logins (#103)
 - Everyone can have their own login: **Join** on Home (or a join link, `/?join=CODE`) asks for the group's join code, a name, a username and a password. No email is asked for or kept
 - A player looks after themselves and the mates they add (up to 10): add, rename, delete, picks and winner pick. They can't change anyone else's. Picks lock for players when the countdown starts

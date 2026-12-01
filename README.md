@@ -196,7 +196,7 @@ Detailed instructions are in [supabase/functions/README.md](supabase/functions/R
 
 ### Cost & Usage
 
-- Uses Claude 3 Haiku (fast, cost-effective model)
+- Uses Claude Haiku 5.5 (fast, cost-effective model)
 - Typical cost: ~$0.01-0.05 per profile generation
 - Only runs when you click "Generate AI Profile" buttons
 - **The app works perfectly without this feature** - it's just a fun addition!
