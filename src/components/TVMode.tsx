@@ -12,7 +12,7 @@ import { useTvRehearsal } from '../hooks/useTvRehearsal';
 import { useNewArrivals } from '../hooks/useNewArrivals';
 import { useScoreBumps } from '../hooks/useScoreBumps';
 import { getHeatStage, getTvIntensity } from '../utils/heat';
-import { TvAtmosphere, RehearsalControls } from './TvEffects';
+import { TvAtmosphere, TvBubbles, RehearsalControls } from './TvEffects';
 import { Icon } from './icons/Icon';
 import { WinnerPickBadge } from './WinnerPick';
 import { WINNER_PICK_BONUS } from '../utils/scoring';
@@ -205,6 +205,7 @@ export const TVMode: React.FC = () => {
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
         {!onCastReceiver && <a href="#home" className="home-link"><Icon name="arrow-left" /> Back to Home</a>}
         {screenControls}
+        <TvBubbles />
 
         {/* Hidden marker element for CSS :has() detection */}
         {songs.length > 0 && <span data-has-songs hidden />}
