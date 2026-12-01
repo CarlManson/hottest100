@@ -67,10 +67,20 @@ async function fetchRemoteDate() {
   setCurrentDate(parseDate((data as { value?: unknown } | null)?.value));
 }
 
+// Settles once the first fetch is done (or failed), so the first-load splash can wait for it
+let resolveFirstFetch: () => void = () => {};
+const firstFetch = new Promise<void>(resolve => { resolveFirstFetch = resolve; });
+
+/** Resolves once the shared countdown date has been fetched for the first time */
+export const whenCountdownDateLoaded = (): Promise<void> => {
+  startRemoteSync();
+  return firstFetch;
+};
+
 function startRemoteSync() {
   if (remoteSyncStarted) return;
   remoteSyncStarted = true;
-  fetchRemoteDate();
+  fetchRemoteDate().catch(() => {}).finally(resolveFirstFetch);
   supabase
     .channel('app-settings-channel')
     .on('postgres_changes', { event: '*', schema: 'public', table: SETTINGS_TABLE }, () => {

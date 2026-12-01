@@ -22,6 +22,7 @@ import { useCountdownSettings, useCountdownDateReached } from './hooks/useCountd
 import { brand } from './config/brand';
 import { Icon } from './components/icons/Icon';
 import { AppLoading } from './components/AppLoading';
+import { useFirstScreenReady } from './hooks/useFirstScreenReady';
 
 type Tab = 'home' | 'tv' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
 
@@ -32,6 +33,7 @@ function AppContent() {
   const notifications = useResultNotifications(songs, countdownResults, hottest200Results, familyMembers, countdownDate, !loading);
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const { ready: authReady, role, isAdmin, isSignedIn: isAuthenticated, signIn, signOut } = useAuth();
+  const firstScreenReady = useFirstScreenReady(authReady, loading);
   const [showLoginModal, setShowLoginModal] = useState(false);
   // Where to go after logging in: Home, or Mates & Picks when the login came from "Add you and your mates"
   const [loginNext, setLoginNext] = useState<Tab | null>(null);
@@ -160,8 +162,9 @@ function AppContent() {
     </button>
   );
 
-  // Until the saved login has been checked, show the splash rather than the logged-out page
-  if (!authReady) return <AppLoading />;
+  // Until the login is checked and the first screen's data is in, show the splash rather than
+  // a half-loaded page (logged-out menu, empty hero, swapped fonts)
+  if (!firstScreenReady) return <AppLoading />;
 
   return (
       <div className="app-shell min-h-screen">
