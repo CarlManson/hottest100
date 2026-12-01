@@ -1,0 +1,65 @@
+// First-load splash (AppLoading.tsx and index.html): pale water with a ring and rising bubbles,
+// shown until the saved login has been checked.
+
+.app-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, #e3f7ff 0%, #d6efff 35%, #ccdcff 100%);
+    // Wait a moment before showing anything, so a quick check never flickers
+    animation: app-loading-in 0.2s ease-out 0.15s both;
+}
+
+.app-loading-spinner {
+    position: relative;
+    width: 56px;
+    height: 56px;
+}
+
+.app-loading-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 4px solid rgb(24 35 92 / 0.15);
+    border-top-color: var(--brand-ink, #18235c);
+    animation: app-loading-spin 0.9s linear infinite;
+}
+
+// Small bubbles drifting up out of the ring
+.app-loading-bubble {
+    position: absolute;
+    left: 50%;
+    top: 20px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--brand-highlight, #ff85e4);
+    opacity: 0;
+    animation: app-loading-bubble 1.8s ease-in infinite;
+
+    &:nth-child(2) { width: 7px; height: 7px; margin-left: -14px; animation-delay: 0.6s; }
+    &:nth-child(3) { width: 8px; height: 8px; margin-left: 10px; animation-delay: 1.2s; }
+}
+
+@keyframes app-loading-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes app-loading-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes app-loading-bubble {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
+    20% { opacity: 0.9; }
+    100% { opacity: 0; transform: translate(-50%, -70px) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-loading-ring { animation-duration: 2.4s; }
+    .app-loading-bubble { display: none; }
+}
