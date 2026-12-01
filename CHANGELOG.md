@@ -6,6 +6,10 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Added — bubbles in TV mode
+- Every few seconds a bubble drifts up the TV screen, like the ones on the loading screen. They show on the pre-countdown timer and all through the countdown, and stop once the #1 confetti starts falling
+- Only a couple are on screen at once, and they only move (no blur), so older TV browsers keep up. Turned off when the device asks for reduced motion. fairest100.au/tv (the old-TV page) stays as it is
+
 ### Fixed — TV mode fits on a real TV
 - TV mode now fits on one screen with nothing to scroll: the song card, Current Standings and the leaderboard all stay in view at 1920×1080, 1366×768 and 1280×720 (it used to run off the bottom on a TV)
 - Everything sits inside a safe margin, so TVs that crop the edges of the picture (overscan) don't cut anything off

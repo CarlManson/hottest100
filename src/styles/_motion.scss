@@ -186,6 +186,37 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   100% { opacity: 0; translate: var(--drift) -110vh; }
 }
 
+// Occasional bubbles rising (whenever the finale confetti isn't falling), like the first-load splash.
+// Each one spends most of its loop waiting below the screen, so only one or two are up at a time.
+.tv-bubbles {
+  position: absolute;
+  inset: 0;
+}
+
+.tv-bubble {
+  position: absolute;
+  left: var(--x);
+  bottom: -3rem;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  border: 0.15rem solid var(--brand-highlight, #ff85e4);
+  background: radial-gradient(circle at 32% 30%, rgb(255 255 255 / 0.55), transparent 40%);
+  box-shadow: 0 0 0.6rem rgb(255 133 228 / 0.35);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: tv-bubble-rise var(--duration, 21s) linear var(--delay) infinite;
+}
+
+@keyframes tv-bubble-rise {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(0.6); }
+  3%   { opacity: 0.9; }
+  12%  { transform: translate3d(var(--wobble), -30vh, 0) scale(0.85); }
+  24%  { transform: translate3d(calc(var(--wobble) * -0.6), -65vh, 0) scale(1); opacity: 0.8; }
+  36%  { opacity: 0; transform: translate3d(var(--wobble), -110vh, 0) scale(1.1); }
+  100% { opacity: 0; transform: translate3d(var(--wobble), -110vh, 0) scale(1.1); }
+}
+
 // Confetti at the finale
 .tv-confetti {
   position: absolute;
@@ -231,7 +262,8 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .tv-embers,
-  .tv-confetti {
+  .tv-confetti,
+  .tv-bubbles {
     display: none;
   }
 }
