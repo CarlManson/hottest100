@@ -32,6 +32,8 @@ function AppContent() {
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const { ready: authReady, role, isAdmin, isSignedIn: isAuthenticated, signIn, signOut } = useAuth();
   const [showLoginModal, setShowLoginModal] = useState(false);
+  // Where to go after logging in: Home, or Mates & Picks when the login came from "Add you and your mates"
+  const [loginNext, setLoginNext] = useState<Tab | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   // Song alerts are offered on phones and tablets only
@@ -100,8 +102,10 @@ function AppContent() {
   }, [isAuthenticated]);
 
   const handleLogin = () => {
-    setActiveTab('home');
-    updateHash('home');
+    const next = loginNext ?? 'home';
+    setActiveTab(next);
+    updateHash(next);
+    setLoginNext(null);
   };
 
   const handleLogout = async () => {
@@ -230,7 +234,7 @@ function AppContent() {
         <main>
           <Suspense fallback={<div className="screen-loading" role="status" aria-label="Loading" />}>
           {activeTab === 'home' && <InstallBar />}
-          {activeTab === 'home' && <PublicHome showTvButton={!isAuthenticated} onLoginClick={isAuthenticated ? undefined : () => setShowLoginModal(true)} onVoteClick={() => handleTabClick('voting')} />}
+          {activeTab === 'home' && <PublicHome showTvButton={!isAuthenticated} onLoginClick={isAuthenticated ? undefined : () => setShowLoginModal(true)} onVoteClick={() => { if (!isAuthenticated) setLoginNext('voting'); handleTabClick('voting'); }} />}
           {activeTab === 'tv' && <TVMode />}
           {activeTab === 'voting' && isAuthenticated && <VotingInterface />}
           {activeTab === 'countdown' && isAuthenticated && <CountdownEntry />}
@@ -250,7 +254,9 @@ function AppContent() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-8">
               <h3 className="text-2xl font-bold mb-4 text-gray-800">Log in</h3>
-              <p className="text-gray-600 mb-6">For the Admin or Host. Everyone else can follow along without logging in.</p>
+              <p className="text-gray-600 mb-6">{loginNext === 'voting'
+                ? "Adding mates and picks needs your group's login. Ask whoever set up your Fairest 100 for it."
+                : 'For the Admin or Host. Everyone else can follow along without logging in.'}</p>
               <form onSubmit={async (e) => {
                 e.preventDefault();
                 setSigningIn(true);
@@ -315,7 +321,7 @@ function AppContent() {
                   </button>
                   <button
                     type="button"
-                    onClick={closeLoginModal}
+                    onClick={() => { closeLoginModal(); setLoginNext(null); }}
                     className="flex-1 bg-gray-300 text-gray-700 py-3 rounded-lg hover:bg-gray-400 transition font-bold"
                   >
                     Cancel
