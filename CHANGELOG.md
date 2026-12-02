@@ -11,6 +11,7 @@
 
 ### Changed — tip the winner before the "all set" list, and new mates join your party
 - When a mate's 10th song goes in and they haven't tipped a winner, the picks card turns gold and asks for the #1 ("Top 10 done! Now tip the #1", +50 if it wins) with every crown highlighted, instead of jumping straight to the finished list. Tipping one (or **Skip for now**) then shows the finished list with the "all set" box. A full top 10 still waiting on a tip opens on the songs
+- The "all set" box only points at mates this login can pick for. When there's none left, **Add another mate** becomes the main button and jumps to the name box, ready to type. It no longer shows on someone else's mate
 - **Add to [party]** under the name box puts a new mate straight into a party. It starts on the party shown in Who's playing (which starts on Home's party), so they show up in the list you're looking at. Players only see parties they can join (theirs, or ones that aren't closed)
 
 ### Changed — tidier Mates & Picks on phones
