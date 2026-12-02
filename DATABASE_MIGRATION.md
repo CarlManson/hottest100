@@ -1,3 +1,5 @@
+> **Historical note:** this describes the 2025 move from localStorage to Supabase. The app has since added logins, roles and row-level security; see the README and [CLAUDE.md](CLAUDE.md) for how things work now.
+
 # Database Version - What Changed
 
 Your app has been upgraded from localStorage to Supabase! Here's what's different and why it's better.

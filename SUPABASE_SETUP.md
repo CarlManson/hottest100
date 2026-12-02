@@ -34,11 +34,9 @@ This guide will help you set up the database backend so your group can all acces
 6. Click "Run" or press Cmd/Ctrl + Enter
 7. You should see "Success. No rows returned"
 
-This creates all the tables you need:
-- `songs` - All eligible songs
-- `family_members` - Everyone who's voting (database table name kept for compatibility)
-- `votes` - Each person's top 10 picks
-- `countdown_results` - The actual Hottest 100/200 results
+This creates the core tables (songs, mates in `family_members`, votes, countdown results, profiles, archives, settings and parties).
+
+Then run the add-on files in the order listed in the README's [Set up your own](README.md#set-up-your-own) section: logins and roles, the write lock, player logins, avatars, join links and the Hottest 200 lock. Each file says at the top what it needs first, and every one is safe to run twice.
 
 ## Step 4: Get Your API Credentials
 
@@ -241,19 +239,60 @@ Once deployed, the app will show "Generate AI Profile" buttons that create:
 
 ### Reset for Next Year
 
-When Hottest 100 is over and you want to start fresh:
+Use Settings → Data → **Archive & Reset** in the app once the Hottest 100 is complete. It saves the year to the Archive and clears mates, picks, results and parties, keeping logins and settings.
 
-```sql
--- Clear all data but keep the structure
-TRUNCATE songs, family_members, votes, countdown_results CASCADE;
-```
+## Real-Time Features
 
-Or keep the songs and family members but clear votes:
+The app now has real-time updates! When someone:
+- Adds a song → Everyone sees it instantly
+- Casts a vote → Updates on all devices
+- Enters a countdown result → Leaderboard updates live
 
-```sql
--- Just clear votes and results
-TRUNCATE votes, countdown_results CASCADE;
-```
+This happens automatically using Supabase Realtime.
+
+## Security Notes
+
+Logins are Supabase Auth users with three roles (Admin, Host, player), stored in `user_roles`. Row-level security (`supabase-lock-writes.sql`, `supabase-add-players.sql` and the later add-on files) lets everyone read every table, but only a signed-in role can write, and players can only change their own mates, picks and parties. Turn **Allow new users to sign up** off: players are made only by the `players` edge function from a valid join code.
+
+`supabase-unlock-writes.sql` reopens writes in an emergency; run `supabase-lock-writes.sql` again afterwards.
+
+## Troubleshooting
+
+**Function not responding:**
+- Check Edge Function logs in Supabase Dashboard
+- Verify the secret: `supabase secrets list`
+- Ensure your API key is valid at console.anthropic.com
+
+**"ANTHROPIC_API_KEY not configured" error:**
+- Re-run: `supabase secrets set ANTHROPIC_API_KEY=your_key`
+- Redeploy: `supabase functions deploy generate-profile`
+
+**Detailed setup guide:** See [supabase/functions/README.md](supabase/functions/README.md)
+
+---
+
+## Database Management
+
+### View Your Data
+
+1. In Supabase, click **Table Editor** in the sidebar
+2. Click on any table to view/edit data
+3. You can manually add, edit, or delete records here
+
+### Backup Your Data
+
+**Automatic Backups:**
+- Supabase automatically backs up your database daily
+- Backups kept for 7 days (free tier)
+
+**Manual Export:**
+1. Go to **Database** → **Backups** in Supabase
+2. Click "Export database"
+3. Save the file somewhere safe
+
+### Reset for Next Year
+
+Use Settings → Data → **Archive & Reset** in the app once the Hottest 100 is complete. It saves the year to the Archive and clears mates, picks, results and parties, keeping logins and settings.
 
 ## Real-Time Features
 

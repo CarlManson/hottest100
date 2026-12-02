@@ -3,13 +3,13 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-add-song-requests.sql` in the Supabase SQL Editor so anyone signed in can add a missing song from Mates & Picks (until then only the Admin can, and others see "Ask the Admin to run supabase-add-song-requests.sql")
-- Run `supabase-add-avatars.sql` in the Supabase SQL Editor to switch on mate pictures (until then every mate shows their fallback avatar and the Picture section stays hidden)
-- Run `supabase-add-party-joining.sql` in the Supabase SQL Editor so players can join parties (until then the Join button shows "Could not change the party")
-- Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
-- Run `supabase-add-join-link-labels.sql` in the Supabase SQL Editor to give join links names
-- Run `supabase-add-join-links.sql` in the Supabase SQL Editor for several join links with a party each (after the `players` function is redeployed)
-- Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
+- Nothing outstanding as of 3 Dec 2026: every SQL file above has been run on the live database and the `players`, `generate-profile`, `send-push` and `triplej-countdown` functions are up to date
+
+### Changed — docs brought up to date for launch
+- README rewritten for the current app: player logins and join links, parties, roles table with players, the order to run the SQL files, all four edge functions, and what to do each season
+- FAMILY_GUIDE.md is now a **Player guide** for friends and family: joining from a link, making picks, adding mates, parties, countdown day, alerts and scoring
+- QUICKSTART and SUPABASE_SETUP follow the login + row-level security setup instead of the old open database. PROJECT_NOTES (localStorage era) now points to CLAUDE.md, and DATABASE_MIGRATION is marked historical
+- supabase/functions/README.md lists every function and how to deploy it
 
 ### Changed — the 20/10 stays a surprise
 - Before the countdown everything says the tip is worth +50 for #1, as before. The 20 for #2 and 10 for #3 is announced as a "consolation prize" when it happens: the callout under the song, the crown badges, Tipped to Win and the Leaderboard rules only mention it once #3 is in

@@ -1,381 +1,157 @@
-# Triple J Hottest 100 Tracker
+# Fairest 100
 
-A beautiful, real-time web app for tracking your mates' predictions for the Triple J Hottest 100 countdown. Built with love for friends and music! 🔥
+A real-time scorecard for the triple j Hottest 100. Everyone picks their top 10 songs and tips the #1, then the leaderboard moves live as the countdown plays out, on phones, laptops and the TV.
 
-**Live Features:** Real-time sync, multi-device support, installable app, TV mode with Cast, beautiful mobile-optimized UI
-**Tech Stack:** React 18, TypeScript, Tailwind CSS v4, Supabase
-**Status:** Production-ready and fully tested
+Live at [fairest100.au](https://fairest100.au). Built with React 18, TypeScript, Tailwind CSS v4 + SCSS and Supabase.
 
 ---
 
-## 🎯 Why This Exists
+## For players
 
-Every year, mates across Australia gather to listen to the Triple J Hottest 100. This app makes it fun to:
-- Compete with friends to see who predicts best
-- Track scores in real-time as the countdown happens
-- Vote from any device (phone, tablet, laptop)
-- Never lose your data with cloud storage
+Got a join link from a mate? See the **[Player guide](FAMILY_GUIDE.md)**. In short:
 
-**Perfect for:** Friend groups, mates, office competitions, house parties
+1. Open the join link, pick a username and password (no email needed)
+2. Add yourself, pick your 10 songs and tip the song you reckon finishes #1
+3. Add your mates if they're not playing on their own phones, and put everyone in a party
+4. On countdown day, watch Home or TV mode as the songs come in
 
----
-
-## 🚀 Fork This Project
-
-**Want to build your own?** This project is designed to be copied and customized!
-
-### Quick Fork & Deploy (15 minutes)
-
-1. **Fork this repository** (click Fork button on GitHub)
-2. **Set up Supabase database** (free tier, 5 minutes)
-   - Follow [SUPABASE_SETUP.md](SUPABASE_SETUP.md)
-3. **Deploy to Netlify or Vercel** (drag & drop, 2 minutes)
-   - Follow [DEPLOYMENT.md](DEPLOYMENT.md)
-4. **Create your logins**: add an Admin (and optionally a Host) user in Supabase Auth, then run `supabase-add-roles.sql` and `supabase-lock-writes.sql` (see Logins & Roles below)
-5. **Share with your mates** and start voting!
-6. **Optional**: Set up AI profiles (requires Anthropic API key - see AI Member Profiles section below)
-
-### What You'll Need
-
-- GitHub account (free)
-- Supabase account (free - no credit card required)
-- Netlify or Vercel account (free)
-- 15 minutes of your time
-
-**Total Cost:** $0 forever (Supabase free tier is generous)
+Picks lock when the countdown starts.
 
 ---
 
-## 📚 Documentation
+## Features
 
-Perfect for first-time forkers:
-
-- **[⚡ Quick Start](QUICKSTART.md)** - Get running in 10 minutes
-- **[🗄️ Supabase Setup](SUPABASE_SETUP.md)** - Step-by-step database setup
-- **[📦 Deployment Guide](DEPLOYMENT.md)** - Host your app for free
-- **[📖 User Guide](FAMILY_GUIDE.md)** - How to use the app
-- **[🔧 Developer Notes](PROJECT_NOTES.md)** - Technical deep dive
-
----
-
-## ✨ Features
-
-### For Users
-- **Admin and Host logins**: Real Supabase Auth logins with two roles, enforced in the database (see Logins & Roles below). Visitors can watch everything without logging in
-- **Home**: Live leaderboard with countdown progress widget (also where you land after logging in). Before the countdown it shows a big countdown timer
-- **Hero Display**: Featured #1 song as large square tile with podium
-- **Pick the Winner**: Each mate picks one song to finish #1 for a +50 point bonus
-- **Parties**: Split your mates into parties (family, work, friends) and switch the home page, leaderboard and TV mode between them. Each party gets its own shareable link
-- **TV Mode**: A full-screen leaderboard for the telly that builds in intensity through the broadcast, with Cast, full screen and a "Show on your TV" guide. Old smart TVs can open `/tv` for a lightweight version
-- **Installable App**: Add it to your phone's home screen and it opens like an app, even on bad signal
-- **Song Alerts**: Opt-in alerts on phones and tablets every 10 songs, when your picks come in, and when the countdown starts (tap the bell next to the menu)
-- **AI Member Profiles**: Claude AI-powered personality labels and music taste analysis with cheeky Aussie commentary (requires Anthropic API key)
-- **Awards System**: Hottest 100 awards and achievements
-- **Mobile Optimized**: Beautiful responsive UI on phones, tablets, and desktop
-- **Song Management**: Import songs via JSON, CSV, or manual entry
-- **Member Management**: Rename and delete mates with confirmation
-- **Mates & Picks**: Everyone picks their top 10 songs and their winner; parties are managed on the same page
-- **Countdown Entry**: Enter results as they're announced (supports Hottest 100 & 200)
-- **Detailed Breakdown**: Comprehensive scoring table showing all vote matches
-- **Live Scoring**: Watch scores update in real-time across all devices
-- **Multi-Device**: Vote on phone, view on TV, enter on laptop
-- **Custom Look**: Event branding in `src/config/brand.ts`, a custom Riso-style icon set, and an app icon you can upload in Settings → Style
-
-### For Developers
-- **TypeScript**: Full type safety
-- **Real-time Sync**: Supabase subscriptions for live updates
-- **Modern Stack**: React 18, Vite, Tailwind CSS v4, SCSS modular library
-- **Responsive Grid**: Advanced tablet/desktop layout system
-- **Mobile-First**: Responsive design with refined breakpoints and careful UX
-- **Well Documented**: Clear code comments and comprehensive docs
-- **Easy Deploy**: Static build works anywhere
+- **Mates & Picks**: a guided flow. Add yourself and your mates, search the songs (with album art and 30-second previews), build a top 10 and tip the winner. Can't find a song? Add it, with a check for lookalikes so nobody adds the same song twice
+- **Player logins**: each person can have their own username and password, made from a join link. Players change only their own mates and picks, and everyone can see everyone's picks
+- **Parties**: split mates into groups (family, work, the netball team). Home, the leaderboard and TV mode can show one party at a time, and each party has its own link. Parties can be closed so only their maker and the Admin/Host can add people
+- **Pick the winner**: each mate tips one song to finish #1 for a +50 bonus
+- **Home**: before the countdown, a big timer over a wall of album covers. During it, the song that just played, the podium, the climb to #1, the leaderboard, latest songs, tips and crowd favourites
+- **TV mode**: a full-screen leaderboard for the telly that heats up as the countdown nears #1, with Cast, full screen and a "Show on your TV" guide. Old smart TVs can open `fairest100.au/tv` for a lightweight version
+- **Avatars**: a photo (with crop and zoom) or a cartoon for each mate, or a coloured bubble with their initials
+- **Installable app and song alerts**: add it to your home screen; on phones, opt-in alerts every 10 songs and when your picks come in, even with the app closed
+- **AI nicknames and profiles**: optional, cheeky Aussie write-ups of each mate's taste, powered by Claude
+- **Countdown entry**: Admin or Host enters results by hand, or switches on triple j auto-fill, which matches songs from triple j's countdown page every minute
+- **Archive**: past years' leaderboards and results, saved by Archive & Reset
+- **Share**: draw a mate's top 10 as a picture and share it
 
 ---
 
-## 🎮 How to Use
+## Scoring
 
-### Setup (Before Hottest 100)
-1. **Log in**: Admin or Host, from the menu or the Log in button on Home
-2. **Set the date**: Settings → Event sets the countdown date for everyone
-3. **Add Songs** (Admin): Import the ~100-200 eligible songs
-4. **Add Mates**: Create profiles for everyone playing on Mates & Picks
-5. **Vote**: Each person picks their top 10 songs and one song to win
-6. **Optional - Parties**: Once you have more than two mates, group them into parties on Mates & Picks
-7. **Optional - AI Profiles**: Generate AI nicknames/profiles for members (click ✎ next to member name - see AI Member Profiles section)
+| Where the song lands | Points |
+|---|---|
+| Hottest 100 #100 | 101 |
+| Hottest 100 #50 | 151 |
+| Hottest 100 #1 | 200 |
+| Hottest 200 #200 | 1 |
+| Hottest 200 #101 | 100 |
+| Tipped the #1 | +50 |
 
-Votes and winner picks lock automatically when the countdown starts or the first result is entered.
-
-### During the Countdown
-1. **Enter Results**: One person enters positions as announced
-2. **Watch Live**: Everyone sees the leaderboard update instantly, on Home, in TV mode or in the installed app
-3. **Celebrate**: Winner gets bragging rights for the year!
+You only score for songs that make the countdown; the order of your top 10 is just for you. The Hottest 200 opens once all 100 Hottest 100 spots are filled.
 
 ---
 
-## 📊 Scoring System
+## Logins & roles
 
-### Hottest 100
-- Position #100 = **101 points**
-- Position #50 = **151 points**
-- Position #1 = **200 points**
-
-### Hottest 200 (positions 101-200)
-- Position #200 = **1 point**
-- Position #150 = **51 points**
-- Position #101 = **100 points**
-
-### Winner pick bonus
-- Pick the song that finishes **#1** and get **+50 points**, whether or not it's in your top 10
-
-**Note:** You only score points if your song appears in the countdown. Your ranking (1-10) is just for your reference.
-
----
-
-## 🔐 Logins & Roles
-
-Logins are real Supabase Auth users (email + password). Turn sign-ups off and create the users by hand in the Supabase dashboard. The login box takes a username: `host` becomes `host@fairest100.au` (change `LOGIN_EMAIL_DOMAIN` in `src/context/AuthContext.tsx`), or type a full email.
+Logins are Supabase Auth users. Sign-ups are off: Admin and Host are made by hand in the Supabase dashboard, and players make their own through a join link.
 
 | Role | Can do |
 |------|--------|
-| **Visitor** (not logged in) | Home, TV mode, song alerts, install the app |
-| **Host** (one shared login) | Mates & Picks (mates, picks, parties, AI nicknames/profiles), Countdown results, Leaderboard, Archive, and the countdown date in Settings → Event |
-| **Admin** | Everything, including songs, archives and all settings |
+| **Visitor** (not logged in) | Home and TV mode (live once the countdown starts), song alerts, install the app |
+| **Player** (one per person, from a join link) | Add up to 10 mates, change their picks and winner tip until the countdown starts, make parties and join open ones, add a missing song, AI write-ups for their own mates, change their password |
+| **Host** (one shared login) | Every mate, pick and party, countdown results, leaderboard, archive, and the countdown date in Settings → Event |
+| **Admin** | Everything, including songs, join links, players, archives and all settings |
 
-Roles live in the `user_roles` table. Row-level security (`supabase-lock-writes.sql`) lets everyone read but only a signed-in role write. `supabase-unlock-writes.sql` is the emergency undo.
+The login box takes a username: `host` becomes `host@fairest100.au` (`LOGIN_EMAIL_DOMAIN` in `src/context/AuthContext.tsx`). Player usernames become `name@players.fairest100.au` behind the scenes; nobody's email is asked for.
 
-For the Host, Countdown and Leaderboard stay out of the menu until the countdown starts; the Admin always sees them.
+Row-level security in the database enforces all of this: everyone can read, only a signed-in role can write, and players can only write their own things. `supabase-unlock-writes.sql` is the emergency undo.
+
+**Join links** (Settings → Players): make as many as you like, each with a name, a code and a party new players start in. Share `https://your-site/?join=CODE`. Changing a code stops the old link working; logins already made keep working. The Admin can also reset player passwords, delete logins and move mates between logins there.
 
 ---
 
-## 🤖 AI Member Profiles (Optional)
+## Set up your own
 
-The app includes AI-powered member profiles that analyze music taste with cheeky Aussie personality. This feature is **optional** and requires an Anthropic API key.
+You'll need free accounts on GitHub and Supabase, and somewhere to host a static site (GitHub Pages, Netlify, Vercel, Cloudflare Pages).
 
-### What the AI Does
+### 1. Database
 
-- **Profile Labels**: Generates creative 2-3 word labels like "Chart Chaser", "Bandcamp Browser", "Pub Rock Warrior" based on their specific picks
-- **Music Taste Analysis**: Analyzes each member's song picks to identify genre preferences, mainstream vs indie leanings, and artist origin patterns (Australian-heavy, international mix, etc.) with cheeky Aussie commentary
+Create a Supabase project, then in the SQL Editor run these files from this repo, in this order:
 
-### How to Use
+1. `supabase-schema.sql` (tables)
+2. `supabase-add-song-unique-index.sql`, `supabase-add-song-previews.sql`, `supabase-add-winner-pick.sql`, `supabase-add-push.sql`
+3. Logins: in Authentication, turn off sign-ups and create an Admin (and optionally a Host) user, then run `supabase-add-roles.sql` (it has the steps at the top)
+4. `supabase-lock-writes.sql` once both logins work
+5. Players: `supabase-add-players.sql`, then `supabase-add-party-joining.sql`, `supabase-add-avatars.sql`, `supabase-add-cooldown-guard.sql`, `supabase-add-song-requests.sql`, `supabase-add-join-links.sql`, `supabase-add-join-link-labels.sql`
+6. `supabase-lock-hottest-200.sql`
 
-1. **Access**: Log in as Admin or Host and click the **✎ (edit)** button next to any member name on the Mates & Picks page
-2. **Choose Generation Type**:
-   - **🏷️ Re/generate Nickname**: Generates creative label only (e.g., "Pub Rock Warrior")
-   - **✨ Re/generate Profile**: Generates music taste description only (3-4 sentence analysis)
-3. **Independent Cooldowns**: Each generation type has a separate 24-hour cooldown per member to prevent excessive API usage
-4. **Requirement**: Member must have at least one vote to enable AI generation
+Every file is safe to run twice. Undo files: `supabase-unlock-writes.sql`, `supabase-remove-players.sql`, `supabase-remove-join-links.sql`.
 
-### Setup Requirements
-
-1. **Anthropic API Key**: Get one from [console.anthropic.com](https://console.anthropic.com/)
-2. **Supabase Edge Function**: Deploy the included `generate-profile` function
-3. **Store API Key**: Add it as a Supabase secret (not in your .env file)
-
-### Deployment Steps
+### 2. Edge functions
 
 ```bash
-# 1. Install Supabase CLI
-brew install supabase/tap/supabase
-
-# 2. Login to Supabase
-supabase login
-
-# 3. Link your project
 supabase link --project-ref YOUR_PROJECT_REF
-
-# 4. Set your Anthropic API key as a secret
-supabase secrets set ANTHROPIC_API_KEY=your_anthropic_api_key_here
-
-# 5. Deploy the function
+supabase functions deploy players --no-verify-jwt   # join links + player admin
+supabase functions deploy send-push                 # alerts when the app is closed
+supabase functions deploy triplej-countdown         # countdown auto-fill
+# Optional AI write-ups
+supabase secrets set ANTHROPIC_API_KEY=your_key
 supabase functions deploy generate-profile
 ```
 
-The function checks the caller's login, so only a signed-in Admin or Host can spend API credit.
+More in [supabase/functions/README.md](supabase/functions/README.md).
 
-Detailed instructions are in [supabase/functions/README.md](supabase/functions/README.md)
-
-### Cost & Usage
-
-- Uses Claude Haiku 5.5 (fast, cost-effective model)
-- Typical cost: ~$0.01-0.05 per profile generation
-- Only runs when you click "Generate AI Profile" buttons
-- **The app works perfectly without this feature** - it's just a fun addition!
-
----
-
-## 🛠️ Development
-
-### Local Development
+### 3. The site
 
 ```bash
-# Clone your fork
-git clone https://github.com/YOUR-USERNAME/hottest100.git
-cd hottest100
-
-# Install dependencies
 npm install
-
-# Create .env file with your Supabase credentials
-cp .env.example .env
-# Edit .env and add:
-# - Supabase URL and anonymous key
-# - Optional: VITE_STREAM_URL (Listen live button), VITE_CAST_APP_ID (Cast button)
-
-# Run development server
-npm run dev
+cp .env.example .env   # add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+npm run dev            # http://localhost:5173
 ```
 
-Open http://localhost:5173
+Optional: `VITE_STREAM_URL` (Listen live button), `VITE_CAST_APP_ID` (Cast button). Event name, year, colours and artwork live in `src/config/brand.ts`.
 
-### Build for Production
+Build with `npm run build` and host the `dist/` folder anywhere static. This repo deploys to GitHub Pages from `main` (see [DEPLOYMENT.md](DEPLOYMENT.md)). The build also writes the service worker (`/sw.js`) and the `/tv` page.
+
+### 4. Each season
+
+- Settings → Data → **Archive & Reset** once the Hottest 100 is done (saves the year, clears mates, picks, results and parties)
+- Settings → Event: set the new countdown date
+- Settings → Songs: import the new eligible songs (JSON with `artist`, `title`, `thumbnail`, `isAustralian`, `previewUrl`, or CSV `Artist, Title`)
+- Update `SONGS_RELEASE_AT` in `src/utils/songsRelease.ts` and `countdownYear` in `src/config/brand.ts`, and rerun `scripts/build-art-wall.py` for the album-art wall
+
+---
+
+## Development
 
 ```bash
-npm run build       # Creates dist/ folder
-npm run preview     # Test production build locally
-npm run lint        # Check for issues
-npm test            # Scoring and awards tests (Vitest)
+npm run dev      # dev server
+npm run build    # type check + production build
+npm run lint     # ESLint
+npm test         # Vitest: scoring, awards, matching, alerts
 ```
 
-The production build also writes the service worker (`/sw.js`) and the `/tv` page for old smart TVs.
-
-### Tech Stack Details
-
-- **React 18** - UI framework with hooks
-- **TypeScript** - Type safety and better DX
-- **Vite** - Lightning-fast build tool
-- **Tailwind CSS v4** - Utility-first styling
-- **Supabase** - PostgreSQL database with real-time subscriptions
+[CLAUDE.md](CLAUDE.md) is the detailed map of the code. [CHANGELOG.md](CHANGELOG.md) lists every change.
 
 ---
 
-## 🎨 Customization Ideas
+## Data & privacy
 
-This app is built to be customized! Here are some ideas:
-
-### Easy Customizations
-- Change color scheme (edit Tailwind classes)
-- Add your group name to the header
-- Customize scoring rules
-- Add custom badges or achievements
-- Change language/translations
-
-### Medium Complexity
-- Add authentication (member login)
-- Create historical year-over-year stats
-- Add Spotify integration for song previews
-- Create printable leaderboard PDFs
-- Add social sharing features
-
-### Advanced Features
-- Integrate with Triple J's API (if available)
-- Add real-time chat during countdown
-- Create predictive analytics
-- Build mobile apps (React Native)
-- Add voice control for countdown entry
+- Everything lives in your own Supabase project (Postgres, with daily backups on the free plan)
+- No emails for players, no analytics, no ads
+- "Which mate are you?" for alerts is saved on that phone only
+- Settings → Data exports everything as JSON
 
 ---
 
-## 🌍 Deployment Options
+## Limits on the Supabase free plan
 
-This is a static web app that works with any host:
-
-### Recommended (Easiest)
-- **Netlify**: Drag & drop deploy, automatic HTTPS
-- **Vercel**: GitHub integration, automatic deploys
-- **Cloudflare Pages**: Fast global CDN
-
-### Other Options
-- **GitHub Pages**: Free hosting for public repos
-- **AWS S3 + CloudFront**: Scalable and cheap
-- **Your own server**: Apache, Nginx, any static host
-
-See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed instructions.
+About 200 people can have the site open at once for live updates (realtime connections). Big reads are paged, so the 1,000-row API cap isn't a problem. If you expect a bigger crowd on countdown day, Supabase Pro for that month lifts the realtime limit.
 
 ---
 
-## 💾 Data & Privacy
+## Thanks
 
-### Where Data Lives
-- **Database**: Supabase (cloud PostgreSQL)
-- **Real-time**: WebSocket subscriptions
-- **Backups**: Automatic daily backups (7-day retention on free tier)
-
-### Privacy & Security
-- **Authentication**: Supabase Auth logins with Admin and Host roles; no passwords in the site's code
-- **Database rules**: Row-level security lets anyone read but only a signed-in role write
-- **Session Management**: Supabase keeps the session in localStorage and refreshes it
-- **Song alerts**: The "which mate are you" pick is saved on that device only
-- No analytics or tracking
-- No ads or external scripts
-- Your group's data stays in your Supabase project
-- You control everything
-
-### Backup & Export
-- Export all data as JSON anytime
-- Manual database backups via Supabase dashboard
-- Download leaderboard results
-
----
-
-## 🤝 Contributing
-
-This project was built for personal and group use, but contributions are welcome!
-
-**Ways to contribute:**
-- Report bugs via GitHub Issues
-- Suggest features or improvements
-- Submit pull requests
-- Share your customizations
-- Improve documentation
-
-**No contribution is too small!** Even fixing typos helps.
-
----
-
-## 📝 License
-
-MIT License - Feel free to fork, modify, and use for any purpose!
-
-See [LICENSE](LICENSE) file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- **Triple J** for the iconic Hottest 100 countdown
-- **Supabase** for the amazing free tier
-- **Australian music fans** everywhere
-
----
-
-## 📞 Support
-
-### For Users
-- Check the [User Guide](FAMILY_GUIDE.md)
-- Review [Troubleshooting](SUPABASE_SETUP.md#troubleshooting) section
-
-### For Developers
-- Read [Developer Notes](PROJECT_NOTES.md)
-- Check browser console for errors (F12)
-- Review Supabase logs in dashboard
-
-### Need Help?
-- Open a GitHub Issue
-- Check existing issues for solutions
-- Fork and customize as needed
-
----
-
-## 🎉 Have Fun!
-
-Built with ❤️ for mates who love music and friendly competition.
-
-**May the best predictor win!** 🏆
-
----
-
-## ⭐ Star This Repo
-
-If you found this useful, consider giving it a star! It helps others discover the project.
-
-**Ready to build your own?** → [Fork this repository](../../fork) and get started! 
+- triple j, for the Hottest 100
+- Supabase, for the free tier
+- Everyone who argues about #1 every January

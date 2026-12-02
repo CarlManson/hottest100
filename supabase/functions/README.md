@@ -1,6 +1,15 @@
 # Supabase Edge Functions Setup
 
-This directory contains Supabase Edge Functions for the Hottest 100 app.
+This directory contains the app's Supabase Edge Functions:
+
+| Function | What it does | Deploy |
+|---|---|---|
+| `players` | Join links: makes player logins from a join code; Admin actions for join links, password resets, deleting logins, moving mates | `supabase functions deploy players --no-verify-jwt` |
+| `generate-profile` | AI nicknames and music-taste write-ups (Admin/Host any mate, players their own); needs `ANTHROPIC_API_KEY` | `supabase functions deploy generate-profile` |
+| `send-push` | Song alerts to phones while the app is closed (web push) | `supabase functions deploy send-push` |
+| `triplej-countdown` | Reads triple j's countdown page for auto-fill (Admin/Host only) | `supabase functions deploy triplej-countdown` |
+
+`_shared/` holds code used by more than one function (and by the app's tests): `fetchAllRows.ts` (pages past the 1,000-row API cap) and `pushPlan.ts` (which alerts to send).
 
 ## Prerequisites
 
@@ -75,7 +84,6 @@ ANTHROPIC_API_KEY=your_anthropic_api_key_here
 ### Function not responding
 - Check the Edge Function logs in Supabase Dashboard
 - Verify the ANTHROPIC_API_KEY secret is set correctly
-- Ensure your Supabase project is on a paid plan (Edge Functions require a paid plan for production use)
 
 ### CORS errors
 - The function includes CORS headers for `Access-Control-Allow-Origin: *`

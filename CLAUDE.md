@@ -53,7 +53,7 @@ npm run lint      # Run ESLint
 - **Real-time Sync**: Supabase real-time channels subscribe to all table changes, automatically updating local state
 
 ### Database Schema
-Five main tables (see `supabase-schema.sql`):
+Main tables (see `supabase-schema.sql` and the `supabase-add-*.sql` files; the README lists the order to run them in):
 - `songs` - Eligible songs with metadata (title, artist, thumbnail, is_australian, preview_url)
 - `family_members` - Users who can vote (database table name kept as-is for compatibility)
 - `votes` - Top 10 picks per member (1-10 ranking)
@@ -69,7 +69,7 @@ All tables use UUIDs as primary keys with foreign key constraints and ON DELETE 
 Single-page app with tab navigation:
 - `App.tsx` - Root component with tab navigation
 - `PublicHome.tsx` - Home page (public and logged-in landing page) with podium quips and live leaderboard
-- `Settings.tsx` - Tabbed interface (AI Prompts, Songs, Data) for all administrative functions
+- `Settings.tsx` - Tabbed interface (Event, Parties, Players, Style, AI Prompts, Songs, Data); Host sees Event and Parties only
 - `VotingInterface.tsx` - Add members, select member, rank their top 10
 - `CountdownEntry.tsx` - Enter actual countdown results (separate tabs for 100 vs 200)
 - `Leaderboard.tsx` - Final rankings with scoring breakdown
@@ -137,7 +137,7 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 ## Key Implementation Details
 
 ### Settings Page
-`Settings.tsx` provides a tabbed interface for all administrative functions:
+`Settings.tsx` provides a tabbed interface for all administrative functions. **Event** (countdown date, links to Countdown/Leaderboard), **Parties** (`PartyManager`), **Players** (join links, logins; Admin), **Style** (app icon; Admin), plus:
 
 **Songs Tab** - Import and manage songs:
 - JSON import: `[{"artist": "...", "title": "...", "thumbnail": "url", "isAustralian": true}]`
@@ -163,11 +163,11 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 - Clear all data (with confirmation)
 
 ### Voting Flow
-1. Select member from dropdown
-2. Search/filter song list
-3. Add up to 10 songs (enforced)
-4. Reorder via up/down arrows (affects Vote.rank)
-5. Save updates member.votes via `updateFamilyMember()`
+1. Pick a mate under Who's playing (or add one)
+2. Search/filter the song list (sort by artist, song or most picked)
+3. Add up to 10 songs with the + button (enforced); rank is the order they were added, and removing one closes the gap
+4. Tip a winner with the crown
+5. Each change saves straight away via `updateFamilyMember()`
 
 ### Before the Countdown (Home + Mates & Picks)
 - Until the countdown starts (and no results), Home's hero is always the dark timer feature (`hero-banner--feature`), songs or not, with the countdown date under it.
