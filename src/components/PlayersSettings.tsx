@@ -12,38 +12,51 @@ interface PlayerLogin {
   lastSignInAt: string | null;
 }
 
+interface JoinLink {
+  code: string;
+  /** The party new players start in (join_codes.group_id) */
+  groupId: string | null;
+}
+
+const joinLinkFor = (code: string) =>
+  `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(code)}`;
+
 const formatWhen = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'never';
 
 /**
- * Settings → Players (Admin only): the join code and link, every player login with its mates,
+ * Settings → Players (Admin only): the join links (each with an optional party), every player login with its mates,
  * password resets (no email, so this is the only way back in), removing a login and moving a mate.
  */
 export const PlayersSettings: React.FC = () => {
-  const { familyMembers, setMateOwner } = useApp();
+  const { familyMembers, setMateOwner, groups, groupsAvailable } = useApp();
   const { userId: myId } = useAuth();
-  const [code, setCode] = useState('');
-  const [savedCode, setSavedCode] = useState('');
+  const [links, setLinks] = useState<JoinLink[] | null>(null);
+  // False until supabase-add-join-links.sql is run: one link, no party
+  const [linksAvailable, setLinksAvailable] = useState(true);
+  const [newCode, setNewCode] = useState('');
+  const [newGroupId, setNewGroupId] = useState('');
   const [players, setPlayers] = useState<PlayerLogin[] | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
   const [tempPasswords, setTempPasswords] = useState<Record<string, string>>({});
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState('');
 
   const load = useCallback(async () => {
     setError('');
     try {
-      const [codeRes, listRes] = await Promise.all([
-        callPlayersFunction<{ code: string }>({ action: 'get-code' }),
+      const [linksRes, listRes] = await Promise.all([
+        callPlayersFunction<{ available: boolean; links: JoinLink[] }>({ action: 'list-links' }),
         callPlayersFunction<{ players: PlayerLogin[] }>({ action: 'list' }),
       ]);
-      setCode(codeRes.code);
-      setSavedCode(codeRes.code);
+      setLinks(linksRes.links);
+      setLinksAvailable(linksRes.available);
       setPlayers([...listRes.players].sort((a, b) => a.name.localeCompare(b.name)));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load player logins.');
       setPlayers([]);
+      setLinks([]);
     }
   }, []);
 
@@ -52,33 +65,73 @@ export const PlayersSettings: React.FC = () => {
     load();
   }, [load]);
 
-  const joinLink = savedCode
-    ? `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(savedCode)}`
-    : '';
+  const partyName = (groupId: string | null) => groups.find((g) => g.id === groupId)?.name;
 
-  const saveCode = async () => {
-    setBusy('code');
+  const addLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = newCode.trim().toLowerCase();
+    setBusy('add-link');
     setError('');
+    setNotice('');
     try {
-      await callPlayersFunction({ action: 'set-code', code });
-      setSavedCode(code.trim());
-      setNotice(code.trim() ? 'Join code saved.' : 'Joining is turned off.');
+      await callPlayersFunction({ action: 'add-link', code, groupId: newGroupId || null });
+      setNewCode('');
+      setNewGroupId('');
+      const party = partyName(newGroupId || null);
+      setNotice(party ? `Link added. People who join with it start in ${party}.` : 'Link added.');
+      await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the code.');
+      setError(err instanceof Error ? err.message : 'Could not add the link.');
     } finally {
       setBusy('');
     }
   };
 
-  const copyLink = async () => {
+  const changeLinkParty = async (link: JoinLink, groupId: string) => {
+    setBusy(link.code);
+    setError('');
+    setNotice('');
     try {
-      await navigator.clipboard.writeText(joinLink);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.prompt('Copy this link:', joinLink);
+      await callPlayersFunction({ action: 'update-link', code: link.code, groupId: groupId || null });
+      setLinks((prev) => prev?.map((l) => (l.code === link.code ? { ...l, groupId: groupId || null } : l)) ?? prev);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not change the party.');
+    } finally {
+      setBusy('');
     }
   };
+
+  const removeLink = async (link: JoinLink) => {
+    if (!window.confirm(`Remove the link with code "${link.code}"? Anyone who hasn't joined yet won't be able to use it. Logins already made keep working.`)) return;
+    setBusy(link.code);
+    setError('');
+    setNotice('');
+    try {
+      await callPlayersFunction({ action: 'remove-link', code: link.code });
+      setNotice(`Removed the "${link.code}" link.`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not remove the link.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const copyLink = async (code: string) => {
+    const url = joinLinkFor(code);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(code);
+      setTimeout(() => setCopied(''), 2000);
+    } catch {
+      window.prompt('Copy this link:', url);
+    }
+  };
+
+  // Parties to start people in: any party works, closed ones too (the Admin is choosing)
+  const partyOptions = groupsAvailable ? [...groups].sort((a, b) => a.name.localeCompare(b.name)) : [];
+  const showParties = linksAvailable && partyOptions.length > 0;
+  const canAddLink = linksAvailable || (links?.length ?? 0) === 0;
 
   const resetPassword = async (player: PlayerLogin) => {
     if (!window.confirm(`Give ${player.name} (${player.username}) a new password? Their old one stops working.`)) return;
@@ -150,42 +203,96 @@ export const PlayersSettings: React.FC = () => {
       {error && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700" role="alert">{error}</div>}
       {notice && <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">{notice}</div>}
 
-      <section className="bg-white rounded-lg shadow-md p-4 sm:p-6">
-        <h2 className="text-xl font-bold text-gray-800 mb-1">Join code</h2>
+      <section className="players-join-links bg-white rounded-lg shadow-md p-4 sm:p-6">
+        <h2 className="text-xl font-bold text-gray-800 mb-1">Join links</h2>
         <p className="text-sm text-gray-600 mb-4">
-          Anyone with this code can make their own login and pick for themselves and the mates they add.
-          They can't change anyone else's. Share the link in your group chat. Clear the code to stop new people joining.
+          Anyone with a link can make their own login and pick for themselves and the mates they add.
+          They can't change anyone else's. Give a link a party and everyone who joins with it starts in that party
+          (they can still join or leave parties after). Remove a link to stop new people joining with it.
         </p>
-        <div className="flex flex-col sm:flex-row gap-2">
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="e.g. bluey-2027"
-            aria-label="Join code"
-            className="flex-1 p-2 border-2 border-gray-200 rounded-lg focus:border-primary-500 focus:outline-none"
-            autoCapitalize="none"
-          />
-          <button
-            onClick={saveCode}
-            disabled={busy === 'code' || code.trim() === savedCode}
-            className="px-5 py-2 bg-primary-500 text-white font-bold rounded-lg hover:bg-primary-600 disabled:opacity-50"
-          >
-            {busy === 'code' ? 'Saving…' : 'Save code'}
-          </button>
-        </div>
-        {joinLink && code.trim() !== savedCode ? (
-          <p className="players-join-unsaved mt-3 text-sm text-amber-700">
-            Save the code to update the join link. Until you do, the old link (code "{savedCode}") still works and the new code doesn't.
-          </p>
-        ) : joinLink ? (
-          <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2 text-sm">
-            <code className="players-join-link flex-1 bg-gray-100 rounded px-2 py-1.5 break-all">{joinLink}</code>
-            <button onClick={copyLink} className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">
-              {copied ? 'Copied!' : 'Copy join link'}
-            </button>
-          </div>
+
+        {links === null ? (
+          <p className="text-sm text-gray-500">Loading…</p>
+        ) : links.length === 0 ? (
+          <p className="text-sm text-gray-500 mb-4">Joining is off until you add a link.</p>
         ) : (
-          <p className="mt-3 text-sm text-gray-500">Joining is off until you save a code.</p>
+          <ul className="players-join-list divide-y divide-gray-100 mb-4">
+            {links.map((link) => (
+              <li key={link.code} className="players-join-row py-3 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-gray-800">{partyName(link.groupId) ?? 'No party'}</span>
+                  <span className="text-xs text-gray-500">code “{link.code}”</span>
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-sm">
+                  <code className="players-join-link flex-1 bg-gray-100 rounded px-2 py-1.5 break-all">{joinLinkFor(link.code)}</code>
+                  <div className="flex gap-2">
+                    <button onClick={() => copyLink(link.code)} className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">
+                      {copied === link.code ? 'Copied!' : 'Copy link'}
+                    </button>
+                    <button
+                      onClick={() => removeLink(link)}
+                      disabled={busy === link.code}
+                      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 font-semibold disabled:opacity-50"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+                {showParties && (
+                  <label className="flex items-center gap-2 text-xs text-gray-600">
+                    New players start in
+                    <select
+                      value={link.groupId ?? ''}
+                      onChange={(e) => changeLinkParty(link, e.target.value)}
+                      disabled={busy === link.code}
+                      className="border border-gray-300 rounded px-1.5 py-1 text-xs"
+                    >
+                      <option value="">No party</option>
+                      {partyOptions.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                    </select>
+                  </label>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {canAddLink && (
+          <form onSubmit={addLink} className="players-join-add flex flex-col sm:flex-row gap-2">
+            <input
+              value={newCode}
+              onChange={(e) => setNewCode(e.target.value)}
+              placeholder="New code, e.g. bluey-2027"
+              aria-label="New join code"
+              className="flex-1 p-2 border-2 border-gray-200 rounded-lg focus:border-primary-500 focus:outline-none"
+              autoCapitalize="none"
+              minLength={4}
+              required
+            />
+            {showParties && (
+              <select
+                value={newGroupId}
+                onChange={(e) => setNewGroupId(e.target.value)}
+                aria-label="Party new players start in"
+                className="p-2 border-2 border-gray-200 rounded-lg focus:border-primary-500 focus:outline-none"
+              >
+                <option value="">No party</option>
+                {partyOptions.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            )}
+            <button
+              type="submit"
+              disabled={busy === 'add-link' || newCode.trim().length < 4}
+              className="px-5 py-2 bg-primary-500 text-white font-bold rounded-lg hover:bg-primary-600 disabled:opacity-50"
+            >
+              {busy === 'add-link' ? 'Adding…' : 'Add link'}
+            </button>
+          </form>
+        )}
+        {!linksAvailable && (
+          <p className="mt-3 text-xs text-gray-500">
+            Run <code>supabase-add-join-links.sql</code> to have more than one link and give each link a party.
+          </p>
         )}
       </section>
 

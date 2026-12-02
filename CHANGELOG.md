@@ -7,7 +7,13 @@
 - Run `supabase-add-avatars.sql` in the Supabase SQL Editor to switch on mate pictures (until then every mate shows their fallback avatar and the Picture section stays hidden)
 - Run `supabase-add-party-joining.sql` in the Supabase SQL Editor so players can join parties (until then the Join button shows "Could not change the party")
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
+- Run `supabase-add-join-links.sql` in the Supabase SQL Editor for several join links with a party each (after the `players` function is redeployed)
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
+
+### Added — several join links, each with a party
+- Settings → Players now has **Join links**: add as many as you like, each with its own code and a party that new players start in (they can still join or leave parties after). Copy or remove each link on its own; removing one stops new people joining with it, logins already made keep working
+- Someone who joins with a party's link lands on Mates & Picks with that party already showing
+- Needs `supabase-add-join-links.sql` (keeps the current code as a link with no party) and the `players` function redeployed. Until the SQL is run there's still one link with no party; `supabase-remove-join-links.sql` is the undo
 
 ### Fixed — join links with an old code
 - If a join link's code has been changed since it was sent, the Join screen now shows the code box (empty) with "The code in your link doesn't work any more" so people can type the new one, instead of an error they couldn't get past

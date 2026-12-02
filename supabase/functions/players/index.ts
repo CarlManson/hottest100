@@ -5,9 +5,13 @@ import { fetchAllRows } from '../_shared/fetchAllRows.ts';
 // Player logins (supabase-add-players.sql). No emails: a username becomes
 // <username>@players.fairest100.au, an address nobody ever sees or emails.
 //
-//   join          anyone with the group's join code: makes a login + their own mate
-//   get-code      Admin: the current join code
-//   set-code      Admin: change the join code (empty turns joining off)
+//   join          anyone with a join code: makes a login + their own mate, put in the code's party
+//   list-links    Admin: every join code with its party (join_codes, supabase-add-join-links.sql)
+//   add-link      Admin: a new join code, with an optional party
+//   update-link   Admin: change a code's party
+//   remove-link   Admin: delete a code (links with it stop working)
+//   get-code      Admin: the single join code (before supabase-add-join-links.sql; kept for old pages)
+//   set-code      Admin: change the single join code (empty turns joining off)
 //   list          Admin: every player login with its mates
 //   reset         Admin: give a login a new temporary password
 //   delete        Admin: remove a login (and, if asked, its mates)
@@ -74,6 +78,37 @@ async function listPlayerUsers() {
   return users;
 }
 
+interface JoinLink { code: string; groupId: string | null }
+
+const normaliseCode = (value: unknown) => String(value ?? '').trim().toLowerCase();
+
+// join_codes doesn't exist until supabase-add-join-links.sql is run
+const isMissingTable = (error: { code?: string; message?: string } | null) =>
+  !!error && (error.code === '42P01' || error.code === 'PGRST205' || /join_codes.*(does not exist|schema cache)/.test(error.message ?? ''));
+
+/** Every join code. Before the SQL is run, the single code in join_config (with no party). */
+async function readLinks(): Promise<{ available: boolean; links: JoinLink[] }> {
+  const { data, error } = await admin.from('join_codes').select('code, group_id').order('created_at').order('code');
+  if (isMissingTable(error)) {
+    const { data: config } = await admin.from('join_config').select('code').eq('id', 1).maybeSingle();
+    const code = (config?.code ?? '').trim();
+    return { available: false, links: code ? [{ code, groupId: null }] : [] };
+  }
+  if (error) throw error;
+  return {
+    available: true,
+    links: (data ?? []).map((row: { code: string; group_id: string | null }) => ({ code: row.code, groupId: row.group_id })),
+  };
+}
+
+async function checkParty(groupId: unknown): Promise<string | null> {
+  const id = String(groupId ?? '');
+  if (!id) return null;
+  const { data } = await admin.from('groups').select('id').eq('id', id).maybeSingle();
+  if (!data) throw new Response(JSON.stringify({ error: "That party doesn't exist any more" }), { status: 400 });
+  return id;
+}
+
 async function join(req: Request, body: Record<string, unknown>) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
   const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
@@ -83,12 +118,12 @@ async function join(req: Request, body: Record<string, unknown>) {
     return json({ error: 'Too many wrong codes. Try again in 15 minutes.' }, 429);
   }
 
-  const { data: config } = await admin.from('join_config').select('code').eq('id', 1).maybeSingle();
-  const realCode = (config?.code ?? '').trim().toLowerCase();
-  if (!realCode) return json({ error: "Joining isn't open yet. Ask whoever runs your Fairest 100." }, 403);
+  const { links } = await readLinks();
+  if (!links.length) return json({ error: "Joining isn't open yet. Ask whoever runs your Fairest 100." }, 403);
 
-  const code = String(body.code ?? '').trim().toLowerCase();
-  if (code !== realCode) {
+  const code = normaliseCode(body.code);
+  const link = code ? links.find((l) => normaliseCode(l.code) === code) : undefined;
+  if (!link) {
     await admin.from('join_attempts').insert({ ip });
     return json({ error: "That join code isn't right. Check it with whoever sent you the link." }, 403);
   }
@@ -121,10 +156,17 @@ async function join(req: Request, body: Record<string, unknown>) {
     return json({ error: 'Could not make your login. Please try again.' }, 500);
   }
 
-  // Their own mate, ready for picks
-  await admin.from('family_members').insert({ name, owner_id: userId, user_id: userId });
+  // Their own mate, ready for picks, in the link's party (they can change parties later)
+  const { data: mate } = await admin.from('family_members')
+    .insert({ name, owner_id: userId, user_id: userId }).select('id').single();
+  let groupId: string | null = null;
+  if (mate && link.groupId) {
+    const { error: partyError } = await admin.from('group_members')
+      .insert({ group_id: link.groupId, family_member_id: mate.id });
+    if (!partyError) groupId = link.groupId;
+  }
 
-  return json({ ok: true, username });
+  return json({ ok: true, username, groupId });
 }
 
 serve(async (req) => {
@@ -144,6 +186,43 @@ serve(async (req) => {
     if ((await callerRole(req)) !== 'admin') return json({ error: 'Admin only' }, 403);
 
     switch (body.action) {
+      case 'list-links':
+        return json(await readLinks());
+      case 'add-link': {
+        const code = normaliseCode(body.code);
+        if (code.length < 4) return json({ error: 'Make the code at least 4 characters' }, 400);
+        const groupId = await checkParty(body.groupId);
+        const { available, links } = await readLinks();
+        if (links.some((l) => normaliseCode(l.code) === code)) return json({ error: 'There is already a link with that code' }, 409);
+        if (!available) {
+          if (groupId || links.length) {
+            return json({ error: 'Run supabase-add-join-links.sql to have more than one link, or links with a party' }, 400);
+          }
+          const { error } = await admin.from('join_config').upsert({ id: 1, code, updated_at: new Date().toISOString() });
+          if (error) throw error;
+          return json({ ok: true });
+        }
+        const { error } = await admin.from('join_codes').insert({ code, group_id: groupId });
+        if (error) throw error;
+        return json({ ok: true });
+      }
+      case 'update-link': {
+        const code = normaliseCode(body.code);
+        const groupId = await checkParty(body.groupId);
+        const { error } = await admin.from('join_codes').update({ group_id: groupId }).eq('code', code);
+        if (isMissingTable(error)) return json({ error: 'Run supabase-add-join-links.sql to give links a party' }, 400);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+      case 'remove-link': {
+        const code = normaliseCode(body.code);
+        const { available } = await readLinks();
+        const { error } = available
+          ? await admin.from('join_codes').delete().eq('code', code)
+          : await admin.from('join_config').update({ code: null, updated_at: new Date().toISOString() }).eq('id', 1);
+        if (error) throw error;
+        return json({ ok: true });
+      }
       case 'get-code': {
         const { data } = await admin.from('join_config').select('code').eq('id', 1).maybeSingle();
         return json({ code: data?.code ?? '' });
@@ -190,6 +269,9 @@ serve(async (req) => {
         return json({ error: 'Unknown action' }, 400);
     }
   } catch (err) {
+    if (err instanceof Response) {
+      return new Response(err.body, { status: err.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
     console.error(err);
     return json({ error: 'Something went wrong. Please try again.' }, 500);
   }
