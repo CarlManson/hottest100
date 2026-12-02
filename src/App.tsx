@@ -24,11 +24,13 @@ import { Icon } from './components/icons/Icon';
 import { AppLoading } from './components/AppLoading';
 import { JoinModal } from './components/JoinModal';
 import { useFirstScreenReady } from './hooks/useFirstScreenReady';
+import { useGroupView } from './hooks/useGroupView';
 
 type Tab = 'home' | 'tv' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
 
 function AppContent() {
-  const { archives, songs, countdownResults, hottest200Results, familyMembers, loading } = useApp();
+  const { archives, songs, countdownResults, hottest200Results, familyMembers, loading, groups: allGroups } = useApp();
+  const { selectGroup } = useGroupView();
   // Single instance so each reveal notifies once, whichever page is open
   const { countdownDate } = useCountdownSettings();
   const notifications = useResultNotifications(songs, countdownResults, hottest200Results, familyMembers, countdownDate, !loading);
@@ -438,7 +440,14 @@ function AppContent() {
               initialCode={joinCode}
               onClose={() => setShowJoin(false)}
               onLoginInstead={() => { setShowJoin(false); setLoginNext('voting'); setShowLoginModal(true); }}
-              onJoined={() => { setShowJoin(false); setActiveTab('voting'); updateHash('voting'); }}
+              onJoined={(groupId) => {
+                setShowJoin(false);
+                // Their link's party: show it on Home and Who's playing straight away
+                const party = groupId ? allGroups.find((g) => g.id === groupId) : undefined;
+                if (party) selectGroup(party);
+                setActiveTab('voting');
+                updateHash('voting');
+              }}
             />
         )}
 

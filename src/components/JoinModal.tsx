@@ -6,8 +6,8 @@ interface JoinModalProps {
   /** From a join link (?join=CODE): filled in and tucked away */
   initialCode?: string;
   onClose: () => void;
-  /** Signed in as the new player */
-  onJoined: () => void;
+  /** Signed in as the new player. groupId: the party their link put them in */
+  onJoined: (groupId: string | null) => void;
   onLoginInstead: () => void;
 }
 
@@ -40,10 +40,10 @@ export const JoinModal: React.FC<JoinModalProps> = ({ initialCode = '', onClose,
     setJoining(true);
     setError('');
     try {
-      await callPlayersFunction({ action: 'join', code, name, username: cleanUsername, password });
+      const res = await callPlayersFunction<{ groupId?: string | null }>({ action: 'join', code, name, username: cleanUsername, password });
       const signInError = await signIn(cleanUsername, password);
       if (signInError) throw new Error(signInError);
-      onJoined();
+      onJoined(res.groupId ?? null);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not join. Please try again.';
       if (/join code isn't right/i.test(message)) {
