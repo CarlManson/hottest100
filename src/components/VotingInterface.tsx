@@ -12,6 +12,7 @@ import { MyLoginCard } from './MyLoginCard';
 import { useAuth } from '../context/AuthContext';
 import { MateAvatar } from './MateAvatar';
 import { AvatarEditor } from './AvatarEditor';
+import { useGroupView } from '../hooks/useGroupView';
 
 /** How the Find songs list is ordered. Remembered per browser. */
 type SongSort = 'artist' | 'title' | 'popular';
@@ -65,7 +66,10 @@ export const VotingInterface: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [addingSong, setAddingSong] = useState(false);
   // Who's playing party filter
-  const [mateParty, setMateParty] = useState('');
+  // null = follow the party picked on Home (until they choose here)
+  const [chosenParty, setMateParty] = useState<string | null>(null);
+  const { selectedGroup: homeParty } = useGroupView();
+  const mateParty = chosenParty ?? homeParty?.id ?? '';
   // Phones show one panel at a time: the song finder or the mate's picks (desktop shows both)
   const [pickView, setPickView] = useState<'find' | 'picks'>('find');
   const [songSort, setSongSort] = useState<SongSort>(readSongSort);
