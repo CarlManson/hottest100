@@ -266,7 +266,6 @@ $primary: var(--brand-primary, #2552c8);
     gap: 0.5rem;
     margin-top: 1rem;
 }
-.picks-mate-search,
 .picks-mate-party {
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
@@ -276,8 +275,7 @@ $primary: var(--brand-primary, #2552c8);
     font-size: 1rem;
     &:focus { outline: none; border-color: $primary; }
 }
-.picks-mate-search { flex: 1 1 0; min-width: 0; }
-.picks-mate-party { flex: 1 1 0; min-width: 0; max-width: 50%; font-weight: 700; color: $ink; text-overflow: ellipsis; }
+.picks-mate-party { flex: 1 1 0; min-width: 0; max-width: 100%; font-weight: 700; color: $ink; text-overflow: ellipsis; }
 .picks-mates-scroll {
     &.is-capped {
         max-height: min(26rem, 60vh);

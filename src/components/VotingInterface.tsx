@@ -64,8 +64,7 @@ export const VotingInterface: React.FC = () => {
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [addingSong, setAddingSong] = useState(false);
-  // Who's playing filters
-  const [mateSearch, setMateSearch] = useState('');
+  // Who's playing party filter
   const [mateParty, setMateParty] = useState('');
   // Phones show one panel at a time: the song finder or the mate's picks (desktop shows both)
   const [pickView, setPickView] = useState<'find' | 'picks'>('find');
@@ -100,14 +99,11 @@ export const VotingInterface: React.FC = () => {
   // Players see their own mates up top and everyone else's below (view only); Admin/Host already see everyone
   const otherMates = isStaff ? [] : familyMembers.filter((m) => !myMates.includes(m));
   const partyFilter = groupsAvailable ? groups.find((g) => g.id === mateParty) : undefined;
-  const mateTerm = foldText(mateSearch.trim());
-  const showsMate = (m: FamilyMember) =>
-    (!mateTerm || foldText(m.name).includes(mateTerm)) && (!partyFilter || partyFilter.memberIds.includes(m.id));
+  const showsMate = (m: FamilyMember) => !partyFilter || partyFilter.memberIds.includes(m.id);
   const shownMine = myMates.filter(showsMate);
   const shownOthers = otherMates.filter(showsMate);
-  const filtering = !!mateTerm || !!partyFilter;
-  // Only worth the room once the list gets long, or there are parties to pick from
-  const showMateFilters = myMates.length + otherMates.length > 5 || (groupsAvailable && groups.length > 0);
+  const filtering = !!partyFilter;
+  const showPartyFilter = groupsAvailable && groups.length > 0;
   const me = isPlayer ? familyMembers.find((m) => !!userId && m.userId === userId) : undefined;
   const atMateLimit = isPlayer && myMates.length >= MAX_MATES_PER_PLAYER;
   const matesWithPicks = myMates.filter((m) => m.votes.length > 0);
@@ -425,17 +421,8 @@ export const VotingInterface: React.FC = () => {
           </button>
         </form>}
         {addError && <p className="picks-add-error mt-2 text-sm text-red-600" role="alert">{addError}</p>}
-        {showMateFilters && (
+        {showPartyFilter && (
           <div className="picks-mate-filters">
-            <input
-              type="search"
-              placeholder="Find a mate"
-              aria-label="Find a mate"
-              className="picks-mate-search"
-              value={mateSearch}
-              onChange={(e) => setMateSearch(e.target.value)}
-            />
-            {groupsAvailable && groups.length > 0 && (
               <select
                 className="picks-mate-party"
                 aria-label="Show a party"
@@ -447,10 +434,9 @@ export const VotingInterface: React.FC = () => {
                   <option key={g.id} value={g.id}>{g.emoji ? `${g.emoji} ` : ''}{g.name} ({g.memberIds.length})</option>
                 ))}
               </select>
-            )}
           </div>
         )}
-        <div className={`picks-mates-scroll${showMateFilters ? ' is-capped' : ''}`}>
+        <div className="picks-mates-scroll is-capped">
         {shownMine.length > 0 && (
           <ul className="picks-mate-list">
             {shownMine.map((member) => {
@@ -519,7 +505,7 @@ export const VotingInterface: React.FC = () => {
           </div>
         )}
           {filtering && shownMine.length === 0 && shownOthers.length === 0 && (
-            <p className="picks-mate-none">No mates match{partyFilter ? ` in ${partyFilter.name}` : ''}{mateTerm ? ` "${mateSearch.trim()}"` : ''}.</p>
+            <p className="picks-mate-none">Nobody in {partyFilter?.name} yet.</p>
           )}
         </div>
         {matesWithPicks.length > 0 && (
@@ -991,9 +977,6 @@ export const VotingInterface: React.FC = () => {
 };
 
 /** Adds a song to the top 10 (or takes it out). Only this button picks: tapping the row does nothing, so scrolling can't add songs by accident. */
-/** Lower case, accents flattened, for the mate search */
-const foldText = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
 const AddSongButton: React.FC<{
   added: boolean;
   full: boolean;
