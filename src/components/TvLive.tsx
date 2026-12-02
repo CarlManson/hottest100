@@ -5,6 +5,7 @@ import { COUNTDOWN_YEAR } from '../config/brand';
 import { Icon } from './icons/Icon';
 import { WinnerPickBadge } from './WinnerPick';
 import { joinNames } from '../utils/winnerPick';
+import { podiumSteps, PODIUM_DISPLAY_SLOTS } from '../utils/podium';
 
 // The pieces of TV mode's live layout (see TVMode.tsx and _tv.scss): the song playing now with its
 // album art bleeding off the left edge, the climb to #1 along the bottom, and the standings.
@@ -119,21 +120,16 @@ interface StandingsProps {
   showField?: boolean;
 }
 
-const PODIUM_ORDER = [2, 1, 3];
-
 /**
  * Top three on a podium (2 · 1 · 3), everyone else in tight frameless columns below it.
- * Tied mates share a step.
+ * Ties never leave a step empty: the steps take the top three people, each showing their shared
+ * rank (see podiumSteps).
  */
 export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdownResults, hottest200Results, bumps, bumpId, isFinal, showField = true }) => {
   const anyScore = entries.some((e) => e.score > 0);
-  const steps = new Map<number, StandingEntry[]>();
-  if (anyScore) {
-    for (const e of entries) {
-      if (e.score > 0 && e.rank <= 3) steps.set(e.rank, [...(steps.get(e.rank) ?? []), e]);
-    }
-  }
-  const onPodium = new Set([...steps.values()].flat().map((e) => e.member.id));
+  const steps = anyScore ? podiumSteps(entries) : [];
+  const onPodium = new Set(steps.flatMap((s) => s.entries).map((e) => e.member.id));
+  const jointChampions = steps.filter((s) => s.rank === 1).reduce((n, s) => n + s.entries.length, 0) > 1;
   const field = entries.filter((e) => !onPodium.has(e.member.id));
   const crowded = field.length > 10;
 
@@ -142,23 +138,26 @@ export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdow
 
   return (
     <div className="tv-standings">
-      {steps.size > 0 && (
+      {steps.length > 0 && (
         <div className={`tv-podium ${isFinal ? 'is-final' : ''}`}>
-          {PODIUM_ORDER.map((rank, i) => {
-            const group = steps.get(rank);
-            // Ties shift the ranks (1, 1, 3): keep each step in its slot even when a rank is missing
-            if (!group) return <div key={`empty-${i}`} className="tv-podium__step is-empty" />;
+          {PODIUM_DISPLAY_SLOTS.map((slot) => {
+            const step = steps.find((s) => s.slot === slot);
+            // Only empty when fewer than three mates have points
+            if (!step) return <div key={`empty-${slot}`} className="tv-podium__step is-empty" />;
+            const { rank, entries: group } = step;
+            // Colour and height follow the shared rank: a tie for 1st is two gold steps
+            const tier = Math.min(rank, 3);
             const lead = group[0];
             return (
-              <div key={rank} className={`tv-podium__step tv-podium__step--${rank} ${group.some((e) => bumps.has(e.member.id)) ? 'score-bump' : ''}`}>
+              <div key={slot} className={`tv-podium__step tv-podium__step--${tier} ${group.some((e) => bumps.has(e.member.id)) ? 'score-bump' : ''}`}>
                 <div className="tv-podium__names">
-                  {isFinal && rank === 1 && <div className="tv-podium__champion"><Icon name="crown" /> {group.length > 1 ? 'Champions' : 'Champion'}</div>}
+                  {isFinal && rank === 1 && <div className="tv-podium__champion"><Icon name="crown" /> {group.length > 1 ? 'Champions' : jointChampions ? 'Joint champion' : 'Champion'}</div>}
                   {group.slice(0, 3).map((e) => (
                     <div key={e.member.id} className="tv-podium__name">{e.member.name}</div>
                   ))}
                   {group.length > 3 && <div className="tv-podium__more">+{group.length - 3} more</div>}
                   <div className="tv-podium__meta">
-                    {group.length > 1 ? 'Tied' : `${lead.hits} of ${lead.member.votes.length}`}
+                    {group.length > 1 ? 'Tied' : `${step.sharedRank ? 'Tied · ' : ''}${lead.hits} of ${lead.member.votes.length}`}
                     {group.length === 1 && (
                       <WinnerPickBadge
                         member={lead.member}
