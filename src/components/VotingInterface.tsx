@@ -41,6 +41,7 @@ export const VotingInterface: React.FC = () => {
     familyMembers,
     groups,
     groupsAvailable,
+    setMateInGroup,
     countdownResults,
     hottest200Results,
     addFamilyMember,
@@ -70,6 +71,10 @@ export const VotingInterface: React.FC = () => {
   const [chosenParty, setMateParty] = useState<string | null>(null);
   const { selectedGroup: homeParty } = useGroupView();
   const mateParty = chosenParty ?? homeParty?.id ?? '';
+  // Party a new mate goes into. null = the party shown in Who's playing (so they show up in the list)
+  const [chosenAddParty, setAddParty] = useState<string | null>(null);
+  // Mates whose winner tip was skipped this visit, so their finished picks show without it
+  const [skippedWinner, setSkippedWinner] = useState<string[]>([]);
   // Phones show one panel at a time: the song finder or the mate's picks (desktop shows both)
   const [pickView, setPickView] = useState<'find' | 'picks'>('find');
   const [songSort, setSongSort] = useState<SongSort>(readSongSort);
@@ -108,6 +113,12 @@ export const VotingInterface: React.FC = () => {
   const shownOthers = otherMates.filter(showsMate);
   const filtering = !!partyFilter;
   const showPartyFilter = groupsAvailable && groups.length > 0;
+  // Parties a new mate can go straight into: Admin/Host any, players their own or any that isn't closed
+  const joinableParties = groupsAvailable
+    ? groups.filter((g) => isStaff || (!!userId && g.ownerId === userId) || !g.closed)
+    : [];
+  const addParty = chosenAddParty ?? (joinableParties.some((g) => g.id === mateParty) ? mateParty : '');
+  const addPartyGroup = joinableParties.find((g) => g.id === addParty);
   const me = isPlayer ? familyMembers.find((m) => !!userId && m.userId === userId) : undefined;
   const atMateLimit = isPlayer && myMates.length >= MAX_MATES_PER_PLAYER;
   const matesWithPicks = myMates.filter((m) => m.votes.length > 0);
@@ -135,10 +146,28 @@ export const VotingInterface: React.FC = () => {
   // Ref for scrolling to voting panel
   const votingPanelRef = useRef<HTMLDivElement>(null);
 
+  // Top 10 full but no winner tipped yet: the board turns gold and asks for one before showing the finished list
+  const waitingOnWinner = (member: FamilyMember) =>
+    winnerPickAvailable &&
+    !votesLocked &&
+    canEdit(member) &&
+    member.votes.length >= 10 &&
+    !member.winnerSongId &&
+    !skippedWinner.includes(member.id);
+
+  const showFinishedPicks = () => {
+    setPickView('picks');
+    // Phones: the crown tapped may be well down the song list, so bring the finished list into view
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      setTimeout(() => votingPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    }
+  };
+
   const handleEditVotes = (member: FamilyMember) => {
     setSelectedMember(member);
-    // Someone else's mate opens on their picks to look at; a full top 10 too
-    setPickView(!canEdit(member) || member.votes.length >= 10 ? 'picks' : 'find');
+    // Someone else's mate opens on their picks to look at; a finished top 10 too
+    // (a full top 10 still waiting on a winner tip opens on the songs, crowns at the ready)
+    setPickView(!canEdit(member) || (member.votes.length >= 10 && !waitingOnWinner(member)) ? 'picks' : 'find');
 
     // Scroll to voting panel on mobile
     setTimeout(() => {
@@ -157,6 +186,13 @@ export const VotingInterface: React.FC = () => {
       const id = await addFamilyMember({ name: name.trim() }, { isMe, userId: userId ?? undefined });
       setPendingId(id);
       setNewMemberName('');
+      if (id && addPartyGroup) {
+        try {
+          await setMateInGroup(addPartyGroup.id, id, true);
+        } catch {
+          setAddError(`Added ${name.trim()}, but couldn't put them in ${addPartyGroup.name}. Try the Join button under Parties.`);
+        }
+      }
     } catch (err) {
       const message = (err as { message?: string })?.message ?? '';
       setAddError(/10 mates/.test(message)
@@ -285,7 +321,8 @@ export const VotingInterface: React.FC = () => {
         };
         updateFamilyMember(updatedMember);
         setSelectedMember(updatedMember);
-        if (updatedMember.votes.length === 10) setPickView('picks');
+        // Full: show the finished list, unless a winner tip is still to come (then stay on the songs)
+        if (updatedMember.votes.length === 10 && !waitingOnWinner(updatedMember)) setPickView('picks');
       }
     }
   };
@@ -295,6 +332,14 @@ export const VotingInterface: React.FC = () => {
     const winnerSongId = selectedMember.winnerSongId === songId ? undefined : songId;
     setWinnerPick(selectedMember.id, winnerSongId ?? null);
     setSelectedMember({ ...selectedMember, winnerSongId });
+    // That was the last step: on to the finished list
+    if (winnerSongId && waitingOnWinner(selectedMember)) showFinishedPicks();
+  };
+
+  const skipWinnerTip = () => {
+    if (!selectedMember) return;
+    setSkippedWinner((ids) => [...ids, selectedMember.id]);
+    showFinishedPicks();
   };
 
   const winnerPickSong = (member: FamilyMember) =>
@@ -424,6 +469,21 @@ export const VotingInterface: React.FC = () => {
             <Icon name="add" /> Add
           </button>
         </form>}
+        {!atMateLimit && joinableParties.length > 0 && (
+          <label className="picks-add-party">
+            <span className="picks-add-party-label">Add to</span>
+            <select
+              className="picks-add-party-select"
+              value={addParty}
+              onChange={(e) => setAddParty(e.target.value)}
+            >
+              <option value="">No party</option>
+              {joinableParties.map((g) => (
+                <option key={g.id} value={g.id}>{g.emoji ? `${g.emoji} ` : ''}{g.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {addError && <p className="picks-add-error mt-2 text-sm text-red-600" role="alert">{addError}</p>}
         {showPartyFilter && (
           <div className="picks-mate-filters">
@@ -544,13 +604,15 @@ export const VotingInterface: React.FC = () => {
           <p className="picks-section-hint mb-0">Tap a name above to choose their 10 songs.</p>
         </div>
       )}
-      {selectedMember && (
-        <div ref={votingPanelRef} className="picks-board bg-white rounded-lg shadow-md p-4 sm:p-6 mb-4 sm:mb-6 scroll-mt-4">
+      {selectedMember && (() => {
+        const tipWinner = waitingOnWinner(selectedMember);
+        return (
+        <div ref={votingPanelRef} className={`picks-board${tipWinner ? ' is-tip-winner' : ''} bg-white rounded-lg shadow-md p-4 sm:p-6 mb-4 sm:mb-6 scroll-mt-4`}>
             <div className="picks-panel-header">
               <h3 className="picks-section-title mb-0"><span className="picks-section-title-number">2</span> Picks for {selectedMember.name}</h3>
               <div className="picks-progress">
                 <div className="picks-progress-text">
-                  <span>{selectedMember.votes.length} of 10 picked</span>
+                  <span>{tipWinner ? '10 of 10 picked. One more thing…' : `${selectedMember.votes.length} of 10 picked`}</span>
                   {!votesLocked && canEdit(selectedMember) && <span className="picks-saved"><Icon name="check" /> Saved</span>}
                 </div>
                 <div className="picks-progress-bar"><div className="picks-progress-fill" style={{ width: `${selectedMember.votes.length * 10}%` }} /></div>
@@ -559,7 +621,20 @@ export const VotingInterface: React.FC = () => {
             {!canEdit(selectedMember) && (
               <p className="picks-tip mb-0"><Icon name="lock" /> {selectedMember.name} belongs to someone else's login, so you can look but not change.</p>
             )}
-            {!votesLocked && canEdit(selectedMember) && (
+            {tipWinner && (
+              <div className="picks-winner-prompt" role="status">
+                <span className="picks-winner-prompt-icon" aria-hidden="true"><Icon name="crown" /></span>
+                <div className="picks-winner-prompt-body">
+                  <p className="picks-winner-prompt-title">Top 10 done! Now tip the #1</p>
+                  <p className="picks-winner-prompt-text">
+                    Which song does {selectedMember.name.trim().split(/\s+/)[0]} reckon will win? Tap its <Icon name="crown" /> for
+                    a <strong>+50 bonus</strong> if it finishes #1. It can be any song, in their top 10 or not.
+                  </p>
+                  <button type="button" className="picks-winner-prompt-skip" onClick={skipWinnerTip}>Skip for now</button>
+                </div>
+              </div>
+            )}
+            {!tipWinner && !votesLocked && canEdit(selectedMember) && (
               <p className="picks-tip mb-0">
                 <Icon name="plus" /> adds a song, <Icon name="check" /> takes it out
                 {winnerPickAvailable && <>, <Icon name="crown" /> tips the #1 for +50</>}. Order doesn't matter.
@@ -657,6 +732,7 @@ export const VotingInterface: React.FC = () => {
                     )}
                     {winnerPickAvailable && (
                       <WinnerPickButton
+                        prompt={tipWinner}
                         picked={selectedMember.winnerSongId === song.id}
                         disabled={votesLocked || !canEdit(selectedMember)}
                         onClick={() => handleWinnerPick(song.id)}
@@ -718,6 +794,7 @@ export const VotingInterface: React.FC = () => {
                       {winnerPickAvailable && (
                         <WinnerPickButton
                           dark
+                          prompt={tipWinner}
                           picked={selectedMember.winnerSongId === vote.songId}
                           disabled={votesLocked || !canEdit(selectedMember)}
                           onClick={() => handleWinnerPick(vote.songId)}
@@ -787,13 +864,13 @@ export const VotingInterface: React.FC = () => {
                 })()}
               </div>
             )}
-            {selectedMember.votes.length === 10 && !votesLocked && (() => {
+            {selectedMember.votes.length === 10 && !votesLocked && !tipWinner && (() => {
               const next = myMates.find((m) => m.id !== selectedMember.id && m.votes.length < 10);
               return (
                 <div className="picks-complete">
                   <p className="picks-complete-title"><Icon name="success" /> {selectedMember.name}'s all set</p>
                   <p className="picks-complete-text">
-                    {winnerPickAvailable && !selectedMember.winnerSongId ? 'Last thing (optional): tip a winner with the crown. ' : ''}
+                    {winnerPickAvailable && !selectedMember.winnerSongId ? 'No winner tipped. Tap a crown any time before the countdown for +50. ' : ''}
                     {next ? `${next.name} still needs picks.` : 'Add another mate, or you\'re done.'}
                   </p>
                   <div className="picks-complete-actions">
@@ -814,7 +891,8 @@ export const VotingInterface: React.FC = () => {
           </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Parties: only worth it with more than two mates (kept if some already exist, so they can be edited or deleted) */}
       {/* Admin/Host can set parties up empty, before anyone's in; players see them once there are 3+ mates */}
@@ -1010,8 +1088,10 @@ const WinnerPickButton: React.FC<{
   picked: boolean;
   disabled: boolean;
   dark?: boolean;
+  /** Waiting on a winner tip: every crown stands out */
+  prompt?: boolean;
   onClick: () => void;
-}> = ({ picked, disabled, dark, onClick }) => {
+}> = ({ picked, disabled, dark, prompt, onClick }) => {
   if (disabled && !picked) return null;
   return (
     <button
@@ -1023,7 +1103,8 @@ const WinnerPickButton: React.FC<{
       disabled={disabled}
       aria-pressed={picked}
       title={picked ? 'Winner pick (tap to clear)' : 'Pick to win #1 (+50)'}
-      className={`winner-pick-button flex-shrink-0 rounded-full p-1 transition text-lg sm:text-xl ${
+      aria-label={picked ? 'Winner pick (tap to clear)' : 'Pick to win #1 (+50)'}
+      className={`winner-pick-button${prompt && !picked ? ' is-prompt' : ''} flex-shrink-0 rounded-full p-1 transition text-lg sm:text-xl ${
         picked
           ? 'text-yellow-500 bg-yellow-100'
           : dark
