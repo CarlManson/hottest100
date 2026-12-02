@@ -184,6 +184,10 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 - `SongsReleaseCountdown.tsx` shows signed-in Admin/Host a text line, "Songs added in 1d 4h 12m", under the Home countdown timer and at the top of Mates & Picks. It hides once songs exist or the time passes.
 - The time is `SONGS_RELEASE_AT` in `src/utils/songsRelease.ts` (1 Dec 2026, 8:00 AM AWST). Update it each season.
 
+### Adding a missing song
+- Mates & Picks has "Can't find a song? Add it" (`AddSongModal.tsx`) for anyone signed in (players until the countdown starts). It calls the `add_song` database function (`supabase-add-song-requests.sql`, `requestSong` in AppContext), which adds one song or hands back the existing one; bulk import stays Admin only (songs RLS unchanged).
+- Lookalikes show while typing (`findSongLookalikes` in `src/utils/songDuplicates.ts`, built on the triple j matcher's `normalise`/`titleScore`/`artistScore`); an exact match blocks the add. A new song goes straight into the selected mate's top 10 if there's room.
+
 ### Song Previews
 - `songs.preview_url` (`supabase-add-song-previews.sql`) holds triple j's ~30s sample for each song. `SongArtwork.tsx` draws the album art with a play/pause button over it when a song has one; it's used on Mates & Picks (catalogue, top 10, winner pick), profile picks and Most Picked. Tapping it never selects the row.
 - `src/utils/previewPlayer.ts` keeps one shared `<audio>`, so starting a clip stops the last one.
