@@ -173,7 +173,11 @@ export const PlayersSettings: React.FC = () => {
             {busy === 'code' ? 'Saving…' : 'Save code'}
           </button>
         </div>
-        {joinLink ? (
+        {joinLink && code.trim() !== savedCode ? (
+          <p className="players-join-unsaved mt-3 text-sm text-amber-700">
+            Save the code to update the join link. Until you do, the old link (code "{savedCode}") still works and the new code doesn't.
+          </p>
+        ) : joinLink ? (
           <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2 text-sm">
             <code className="players-join-link flex-1 bg-gray-100 rounded px-2 py-1.5 break-all">{joinLink}</code>
             <button onClick={copyLink} className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">
