@@ -6,6 +6,7 @@ import { SongArtwork } from './SongArtwork';
 import { useCountdown } from '../hooks/useCountdownSettings';
 import { SongsReleaseCountdown } from './SongsReleaseCountdown';
 import { Icon } from './icons/Icon';
+import { AddSongModal } from './AddSongModal';
 import { PartyManager } from './PartyManager';
 import { MyLoginCard } from './MyLoginCard';
 import { useAuth } from '../context/AuthContext';
@@ -61,6 +62,7 @@ export const VotingInterface: React.FC = () => {
   const [adding, setAdding] = useState(false);
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [addingSong, setAddingSong] = useState(false);
   const [songSort, setSongSort] = useState<SongSort>(readSongSort);
   const changeSongSort = (sort: SongSort) => {
     setSongSort(sort);
@@ -305,6 +307,8 @@ export const VotingInterface: React.FC = () => {
   }, [songs, searchTerm, songSort, pickCounts]);
 
   const selectedSongIds = selectedMember?.votes.map((v) => v.songId) || [];
+  // Anyone signed in can add a missing song; players only until the countdown starts (the database says the same)
+  const canAddSongs = isStaff || (isPlayer && !countdownUnderway);
 
   return (
     <div className="max-w-7xl mx-auto p-3 sm:p-6">
@@ -523,6 +527,11 @@ export const VotingInterface: React.FC = () => {
               ))}
             </div>
             <div className="max-h-[55vh] sm:max-h-[600px] overflow-y-auto space-y-1.5 sm:space-y-2">
+              {filteredSongs.length === 0 && searchTerm.trim() && (
+                <p className="song-search-empty text-sm text-gray-600 p-3">
+                  No songs match "{searchTerm.trim()}".{canAddSongs && ' Is it missing? Add it below.'}
+                </p>
+              )}
               {filteredSongs.map((song) => {
                 const isSelected = selectedSongIds.includes(song.id);
                 return (
@@ -576,6 +585,15 @@ export const VotingInterface: React.FC = () => {
                 );
               })}
             </div>
+            {canAddSongs && (
+              <button
+                type="button"
+                className="add-missing-song mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border-2 border-dashed border-primary-400 text-primary-600 font-bold text-sm hover:bg-primary-50"
+                onClick={() => setAddingSong(true)}
+              >
+                <Icon name="add" /> Can't find a song? Add it
+              </button>
+            )}
             <button
               type="button"
               className="picks-sticky-bar lg:hidden"
@@ -838,6 +856,23 @@ export const VotingInterface: React.FC = () => {
       )}
 
       {isPlayer && <MyLoginCard />}
+
+      {addingSong && (
+        <AddSongModal
+          initialTitle={filteredSongs.length === 0 ? searchTerm : ''}
+          pickFor={
+            selectedMember && !votesLocked && canEdit(selectedMember)
+              ? {
+                  name: selectedMember.name,
+                  pickedIds: selectedSongIds,
+                  full: selectedSongIds.length >= 10,
+                  pick: handleToggleSong,
+                }
+              : undefined
+          }
+          onClose={() => setAddingSong(false)}
+        />
+      )}
 
       {/* Edit Member Modal */}
       {editingMember && (() => {

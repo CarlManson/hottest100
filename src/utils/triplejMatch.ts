@@ -69,14 +69,14 @@ export function similarity(a: string, b: string): number {
   return (2 * shared) / (pairs(a).length + bPairs.length);
 }
 
-function titleScore(a: string, b: string): number {
+export function titleScore(a: string, b: string): number {
   const na = normalise(a);
   const nb = normalise(b);
   if (na === nb) return 1;
   return similarity(na, nb);
 }
 
-function artistScore(a: string, b: string): number {
+export function artistScore(a: string, b: string): number {
   const whole = similarity(normalise(a), normalise(b));
   const namesA = artistNames(a);
   const namesB = artistNames(b);

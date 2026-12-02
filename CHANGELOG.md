@@ -3,10 +3,17 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
+- Run `supabase-add-song-requests.sql` in the Supabase SQL Editor so anyone signed in can add a missing song from Mates & Picks (until then only the Admin can, and others see "Ask the Admin to run supabase-add-song-requests.sql")
 - Run `supabase-add-avatars.sql` in the Supabase SQL Editor to switch on mate pictures (until then every mate shows their fallback avatar and the Picture section stays hidden)
 - Run `supabase-add-party-joining.sql` in the Supabase SQL Editor so players can join parties (until then the Join button shows "Could not change the party")
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
+
+### Added — add a missing song from Mates & Picks
+- Under Find songs, **Can't find a song? Add it** opens a popup: song title, artist (suggests artists already in the list) and an Australian artist tick. If a search found nothing, the popup starts with what you typed
+- **No double entries**: as you type, songs that look the same show up underneath ("Is it one of these?"), ignoring case, accents, punctuation and "feat." bits, with a **Pick this** button. If it's the same song, the Add button is switched off. The database checks again and hands back the song that's there instead of adding a copy
+- Once added, a green **Song added** box confirms it, and the song goes straight into the mate's top 10 if there's room. "Add another" or "Done" from there
+- Anyone signed in can add songs one at a time this way: Admin, Host and players (players until the countdown starts, like their picks). Bulk import and removing songs stay Admin only in Settings. Each added song records which login added it (`songs.added_by`)
 
 ### Added — search Current Songs
 - Settings → Songs → Current Songs has a search bar. Type part of a song title or artist (or both, like "lorde royals") to narrow the list, with a "Showing 12 of 1,017" count. Case and accents don't matter, so "beyonce" finds Beyoncé

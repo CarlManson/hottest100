@@ -39,6 +39,8 @@ interface AppContextType extends AppState {
   setMateInGroup: (groupId: string, memberId: string, inGroup: boolean) => Promise<void>;
   addSong: (song: Omit<Song, 'id'>) => Promise<void>;
   addSongs: (songs: Omit<Song, 'id'>[]) => Promise<void>;
+  /** One missing song from Mates & Picks (any login). Hands back the existing song if it's already in. */
+  requestSong: (title: string, artist: string, isAustralian: boolean) => Promise<{ id: string; alreadyThere: boolean }>;
   removeSong: (songId: string) => Promise<void>;
   /** Resolves to the new mate's id. `isMe` links it to the signed-in player's login. */
   addFamilyMember: (member: Omit<FamilyMember, 'id' | 'votes'>, options?: { isMe?: boolean; userId?: string }) => Promise<string | null>;
@@ -484,6 +486,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       console.error('Error adding song:', error);
       throw error;
     }
+  };
+
+  const requestSong = async (title: string, artist: string, isAustralian: boolean) => {
+    const { data, error } = await (supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{ data: { id: string; already_there: boolean }[] | null; error: { code?: string; message: string } | null }>)(
+      'add_song',
+      { p_title: title, p_artist: artist, p_is_australian: isAustralian }
+    );
+    if (error) {
+      console.error('Error adding song:', error);
+      if (error.code === 'PGRST202') {
+        throw new Error('Adding songs isn\'t switched on yet. Ask the Admin to run supabase-add-song-requests.sql.');
+      }
+      throw new Error(error.message || 'Could not add the song');
+    }
+    const row = data?.[0];
+    if (!row) throw new Error('Could not add the song');
+    await loadSongs();
+    return { id: row.id, alreadyThere: row.already_there };
   };
 
   const addSongs = async (songs: Omit<Song, 'id'>[]) => {
@@ -1180,6 +1203,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setMateInGroup,
         addSong,
         addSongs,
+        requestSong,
         removeSong,
         addFamilyMember,
         setMateOwner,
