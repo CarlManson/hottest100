@@ -11,6 +11,7 @@
 
 ### Changed — tidier Mates & Picks on phones
 - A mate's picks are now one card instead of three. On phones, a switch at the top flips between **Find songs** and **Sam's picks 3/10** (the count pops as you add), so you no longer scroll past the whole song list to see the top 10, or past ten empty slots to get back
+- The switch uses the mate's first name ("Abby's picks") and cuts a long one short with "…". Before, a long name like Abby Butler pushed the page wider than the phone screen
 - The picks side shows one "7 to go · Find songs" row instead of the empty slots, and opens by itself when the 10th song goes in, with the "all set" box. A mate who already has 10 opens on their picks
 - The tip is one short line, and the floating "3 of 10 picked · See picks" bar is gone
 - Desktop keeps the song finder and the dark Top 10 side by side, now inside the same card
