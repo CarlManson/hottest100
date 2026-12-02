@@ -195,6 +195,7 @@ export const CountdownEntry: React.FC = () => {
     ...hottest200Results.map((r) => r.songId)
   ];
   const availableSongs = filteredSongs.filter((s) => !allAssignedSongIds.includes(s.id));
+  const nextPosition = getNextPosition();
 
   return (
     <div className="max-w-6xl mx-auto p-3 sm:p-6">
@@ -290,7 +291,7 @@ export const CountdownEntry: React.FC = () => {
           <div>
             <h3 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Add Song</h3>
             <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4">
-              Tap a song to add it at the next spot, counting down from {maxPosition} to {minPosition}.
+              Tap + next to a song to add it at the next spot, counting down from {maxPosition} to {minPosition}.
             </p>
             {getNextPosition() !== null && (
               <p className="countdown-next-spot mb-3 sm:mb-4 text-sm font-semibold text-gray-800">
@@ -311,8 +312,8 @@ export const CountdownEntry: React.FC = () => {
               />
             </div>
 
-            {/* Phones: no scroll box inside the page. Until a search, only the first few songs show. */}
-            <div className={`add-song-list lg:max-h-96 lg:overflow-y-auto space-y-1.5 sm:space-y-2 ${searchTerm ? '' : 'is-unsearched'}`}>
+            {/* Scrolls inside its own box; only the + button adds, so scrolling can't add a song by mistake */}
+            <div className="add-song-list max-h-[60vh] lg:max-h-96 overflow-y-auto overscroll-contain space-y-1.5 sm:space-y-2">
               {availableSongs.length === 0 ? (
                 <p className="text-gray-500 text-xs sm:text-sm">
                   {songs.length === 0
@@ -325,12 +326,8 @@ export const CountdownEntry: React.FC = () => {
                 availableSongs.map((song) => (
                   <div
                     key={song.id}
-                    onClick={() => !isUpdating && handleAddResult(song.id)}
-                    role="button"
                     className={`add-song-item flex items-center gap-2 sm:gap-3 p-3 min-h-12 bg-gray-50 rounded-lg transition ${
-                      isUpdating
-                        ? 'cursor-not-allowed opacity-50'
-                        : 'cursor-pointer hover:bg-gray-100 active:bg-primary-50'
+                      isUpdating ? 'opacity-50' : ''
                     }`}
                   >
                     {song.thumbnail && (
@@ -354,13 +351,20 @@ export const CountdownEntry: React.FC = () => {
                         <div className="song-picked-by text-[10px] sm:text-xs text-primary-600 font-medium">Picked by {pickedBy(song.id)}</div>
                       )}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => handleAddResult(song.id)}
+                      disabled={isUpdating || nextPosition === null}
+                      aria-label={nextPosition === null ? `${song.title}: this countdown is full` : `Add ${song.title} at #${nextPosition}`}
+                      title={nextPosition === null ? 'This countdown is full' : `Add at #${nextPosition}`}
+                      className="song-add-button"
+                    >
+                      <Icon name="plus" />
+                    </button>
                   </div>
                 ))
               )}
             </div>
-            {!searchTerm && availableSongs.length > 8 && (
-              <p className="add-song-more lg:hidden mt-2 text-xs text-gray-500">Search to find the other {availableSongs.length - 8} songs</p>
-            )}
           </div>
 
           <div className="bg-gray-900 rounded-lg p-4 sm:p-6">
