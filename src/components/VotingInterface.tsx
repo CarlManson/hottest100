@@ -70,7 +70,6 @@ export const VotingInterface: React.FC = () => {
     setSongSort(sort);
     try { localStorage.setItem(SONG_SORT_KEY, sort); } catch { /* private mode: just don't remember */ }
   };
-  const [expandedMember, setExpandedMember] = useState<string | null>(null);
   const [editingMember, setEditingMember] = useState<FamilyMember | null>(null);
   const [editingName, setEditingName] = useState('');
   const [lockOverridden, setLockOverridden] = useState(false);
@@ -94,6 +93,8 @@ export const VotingInterface: React.FC = () => {
     : familyMembers
         .filter((m) => !!userId && m.ownerId === userId)
         .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId));
+  // Players see their own mates up top and everyone else's below (view only); Admin/Host already see everyone
+  const otherMates = isStaff ? [] : familyMembers.filter((m) => !myMates.includes(m));
   const me = isPlayer ? familyMembers.find((m) => !!userId && m.userId === userId) : undefined;
   const atMateLimit = isPlayer && myMates.length >= MAX_MATES_PER_PLAYER;
   const matesWithPicks = myMates.filter((m) => m.votes.length > 0);
@@ -123,8 +124,8 @@ export const VotingInterface: React.FC = () => {
 
   const handleEditVotes = (member: FamilyMember) => {
     setSelectedMember(member);
-    setPickView(member.votes.length >= 10 ? 'picks' : 'find');
-    setExpandedMember(null); // Collapse any expanded accordion on mobile
+    // Someone else's mate opens on their picks to look at; a full top 10 too
+    setPickView(!canEdit(member) || member.votes.length >= 10 ? 'picks' : 'find');
 
     // Scroll to voting panel on mobile
     setTimeout(() => {
@@ -476,6 +477,33 @@ export const VotingInterface: React.FC = () => {
             {regenNotice && !regenProgress && <p className="picks-regen-notice" role="status">{regenNotice}</p>}
           </div>
         )}
+        {otherMates.length > 0 && (
+          <div className="picks-others">
+            <h4 className="picks-others-title">Everyone else <span>({otherMates.length})</span></h4>
+            <p className="picks-others-hint">Tap a name to see their picks.</p>
+            <ul className="picks-mate-list">
+              {otherMates.map((member) => {
+                const count = member.votes.length;
+                const done = count === 10;
+                return (
+                  <li key={member.id} className={`picks-mate is-other ${selectedMember?.id === member.id ? 'is-selected' : ''}`}>
+                    <button type="button" className="picks-mate-main" onClick={() => handleEditVotes(member)}>
+                      <MateAvatar member={member} className="picks-mate-avatar" />
+                      <span className="picks-mate-name">
+                        {member.name}
+                        {winnerPickAvailable && member.winnerSongId && <span className="ml-1"><Icon name="crown" title="Winner tipped" /></span>}
+                      </span>
+                      <span className={`picks-mate-status ${done ? 'is-done' : ''}`}>
+                        {done ? <><Icon name="check" /> All set</> : count === 0 ? 'No picks yet' : `${count} of 10`}
+                      </span>
+                      <span className="picks-mate-bar"><span className={`picks-mate-bar-fill block ${done ? 'is-done' : ''}`} style={{ width: `${count * 10}%` }} /></span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </div>
       {!selectedMember && myMates.length > 0 && !votesLocked && (
         <div className="bg-white/70 rounded-xl p-4 sm:p-6 mb-4 sm:mb-6 border-2 border-dashed border-primary-200">
@@ -490,7 +518,7 @@ export const VotingInterface: React.FC = () => {
               <div className="picks-progress">
                 <div className="picks-progress-text">
                   <span>{selectedMember.votes.length} of 10 picked</span>
-                  {!votesLocked && <span className="picks-saved"><Icon name="check" /> Saved</span>}
+                  {!votesLocked && canEdit(selectedMember) && <span className="picks-saved"><Icon name="check" /> Saved</span>}
                 </div>
                 <div className="picks-progress-bar"><div className="picks-progress-fill" style={{ width: `${selectedMember.votes.length * 10}%` }} /></div>
               </div>
@@ -506,6 +534,7 @@ export const VotingInterface: React.FC = () => {
             )}
 
             {/* Phones: one panel at a time */}
+            {canEdit(selectedMember) && (
             <div className="picks-tabs lg:hidden" role="tablist" aria-label={`Picks for ${selectedMember.name}`}>
               <button
                 type="button"
@@ -529,8 +558,9 @@ export const VotingInterface: React.FC = () => {
                 </span>
               </button>
             </div>
+            )}
 
-          <div className="picks-panels">
+          <div className={`picks-panels${canEdit(selectedMember) ? '' : ' is-view-only'}`}>
           <div className={`picks-find${pickView === 'find' ? '' : ' is-hidden-phone'}`}>
             <h3 className="picks-panel-title hidden lg:block text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Find songs <span className="text-sm font-semibold text-gray-500">({songs.length.toLocaleString()} eligible)</span></h3>
             <input
@@ -594,7 +624,7 @@ export const VotingInterface: React.FC = () => {
                     {winnerPickAvailable && (
                       <WinnerPickButton
                         picked={selectedMember.winnerSongId === song.id}
-                        disabled={votesLocked}
+                        disabled={votesLocked || !canEdit(selectedMember)}
                         onClick={() => handleWinnerPick(song.id)}
                       />
                     )}
@@ -655,11 +685,11 @@ export const VotingInterface: React.FC = () => {
                         <WinnerPickButton
                           dark
                           picked={selectedMember.winnerSongId === vote.songId}
-                          disabled={votesLocked}
+                          disabled={votesLocked || !canEdit(selectedMember)}
                           onClick={() => handleWinnerPick(vote.songId)}
                         />
                       )}
-                      {!votesLocked && (
+                      {!votesLocked && canEdit(selectedMember) && (
                         <button
                           onClick={() => handleToggleSong(vote.songId)}
                           className="text-red-400 hover:text-red-300 px-1 sm:px-2 text-lg sm:text-xl"
@@ -709,7 +739,7 @@ export const VotingInterface: React.FC = () => {
                         <div className="font-semibold text-xs sm:text-sm truncate text-white">{pick.title}</div>
                         <div className="text-[10px] sm:text-xs text-gray-400 truncate">{pick.artist}</div>
                       </div>
-                      {!votesLocked && (
+                      {!votesLocked && canEdit(selectedMember) && (
                         <button
                           onClick={() => handleWinnerPick(pick.id)}
                           className="text-red-400 hover:text-red-300 px-1 sm:px-2 text-lg sm:text-xl"
@@ -755,135 +785,6 @@ export const VotingInterface: React.FC = () => {
       {/* Parties: only worth it with more than two mates (kept if some already exist, so they can be edited or deleted) */}
       {/* Admin/Host can set parties up empty, before anyone's in; players see them once there are 3+ mates */}
       {(isStaff || familyMembers.length > 2 || groups.length > 0) && <PartyManager />}
-
-      {/* All Mates' Votes */}
-      {familyMembers.length > 0 && (
-        <div className="mb-4 sm:mb-6">
-          <h3 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4 text-gray-800">Everyone's Picks</h3>
-
-          {/* Mobile Accordion View */}
-          <div className="md:hidden space-y-2">
-            {familyMembers.map((member) => (
-              <div
-                key={member.id}
-                className="bg-white rounded-xl shadow-lg border-2 border-primary-200 overflow-hidden"
-              >
-                <button
-                  onClick={() => setExpandedMember(expandedMember === member.id ? null : member.id)}
-                  className="w-full flex items-center justify-between p-4 text-left hover:bg-gray-50 transition"
-                >
-                  <h4 className="text-lg font-bold text-gray-800 flex items-center gap-2"><MateAvatar member={member} size="2rem" />{member.name}</h4>
-                  <div className="flex items-center gap-2">
-                    <span className="bg-primary-500 text-white px-2.5 py-0.5 rounded-full font-bold text-xs">
-                      {member.votes.length}/10
-                    </span>
-                    <span className="text-gray-500 text-xl">
-                      {expandedMember === member.id ? '−' : '+'}
-                    </span>
-                  </div>
-                </button>
-                {expandedMember === member.id && (
-                  <div className="p-4 pt-0 border-t border-gray-100">
-                    {member.votes.length === 0 ? (
-                      <p className="text-gray-500 text-center py-4 text-sm">No picks yet</p>
-                    ) : (
-                      <div className="space-y-1.5 mb-3">
-                        {member.votes.map((vote) => {
-                          const song = songs.find((s) => s.id === vote.songId);
-                          if (!song) return null;
-                          return (
-                            <div
-                              key={vote.songId}
-                              className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg"
-                            >
-                              <SongArtwork song={song} className="w-10 h-10 rounded" />
-                              <div className="flex-1 min-w-0">
-                                <div className="font-semibold text-xs truncate">{song.title}</div>
-                                <div className="text-[10px] text-gray-600 flex items-center gap-1">
-                                  <span className="truncate">{song.artist}</span>
-                                  {song.isAustralian && (
-                                    <span className="bg-primary-500 text-white text-[10px] font-bold px-1 py-0.5 rounded flex-shrink-0">
-                                      AUS
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                    {winnerPickAvailable && <WinnerPickSummary song={winnerPickSong(member)} />}
-                    {canEdit(member) && (
-                      <button
-                        onClick={() => handleEditVotes(member)}
-                        className="w-full bg-primary-500 text-white px-4 py-2 rounded-lg hover:bg-primary-600 transition font-semibold text-sm"
-                      >
-                        Edit picks
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop Grid View */}
-          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {familyMembers.map((member) => (
-              <div
-                key={member.id}
-                className="bg-white rounded-xl shadow-lg p-4 sm:p-6 border-2 border-primary-200"
-              >
-                <div className="flex items-center justify-between mb-3 sm:mb-4">
-                  <h4 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2 min-w-0"><MateAvatar member={member} size="2.5rem" /><span className="truncate">{member.name}</span></h4>
-                  <span className="bg-primary-500 text-white px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full font-bold text-xs sm:text-sm">
-                    {member.votes.length}/10
-                  </span>
-                </div>
-                {member.votes.length === 0 ? (
-                  <p className="text-gray-500 text-center py-6 sm:py-8 text-sm">No picks yet</p>
-                ) : (
-                  <div className="space-y-1.5 sm:space-y-2">
-                    {member.votes.map((vote) => {
-                      const song = songs.find((s) => s.id === vote.songId);
-                      if (!song) return null;
-                      return (
-                        <div
-                          key={vote.songId}
-                          className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-50 rounded-lg"
-                        >
-                          <SongArtwork song={song} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
-                          <div className="flex-1 min-w-0">
-                            <div className="font-semibold text-xs sm:text-sm truncate">{song.title}</div>
-                            <div className="text-[10px] sm:text-xs text-gray-600 flex items-center gap-1">
-                              <span className="truncate">{song.artist}</span>
-                              {song.isAustralian && (
-                                <span className="bg-primary-500 text-white text-[10px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">
-                                  AUS
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                {winnerPickAvailable && <WinnerPickSummary song={winnerPickSong(member)} />}
-                {canEdit(member) && (
-                  <button
-                    onClick={() => handleEditVotes(member)}
-                    className="w-full mt-3 sm:mt-4 bg-primary-500 text-white px-4 py-2 rounded-lg hover:bg-primary-600 transition font-semibold text-sm sm:text-base"
-                  >
-                    Edit picks
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {isPlayer && <MyLoginCard />}
 
@@ -1101,10 +1002,3 @@ const WinnerPickButton: React.FC<{
   );
 };
 
-const WinnerPickSummary: React.FC<{ song?: Song }> = ({ song }) => (
-  <div className="winner-pick-summary mt-3 flex items-center gap-1.5 text-xs sm:text-sm text-gray-700 bg-yellow-50 border border-yellow-200 rounded-lg px-2 py-1.5">
-    <Icon name="crown" />
-    <span className="font-semibold flex-shrink-0">Winner pick:</span>
-    <span className="truncate">{song ? `${song.title} · ${song.artist}` : 'none yet'}</span>
-  </div>
-);

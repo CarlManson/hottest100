@@ -14,6 +14,8 @@
 - The picks side shows one "7 to go · Find songs" row instead of the empty slots, and opens by itself when the 10th song goes in, with the "all set" box. A mate who already has 10 opens on their picks
 - The tip is one short line, and the floating "3 of 10 picked · See picks" bar is gone
 - Desktop keeps the song finder and the dark Top 10 side by side, now inside the same card
+- **Everyone's Picks is gone**: it listed the same mates as Who's playing. Admin and Host already see every mate there. Players see their own mates, then an **Everyone else** list underneath; tap a name to see that mate's picks
+- Someone else's mate opens on just their picks (no song finder, no × or crown buttons, no "Saved"), with the "you can look but not change" note
 
 ### Added — add a missing song from Mates & Picks
 - Under Find songs, **Can't find a song? Add it** opens a popup: song title, artist (suggests artists already in the list) and an Australian artist tick. If a search found nothing, the popup starts with what you typed

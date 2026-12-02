@@ -259,6 +259,14 @@ $primary: var(--brand-primary, #2552c8);
 }
 .picks-section-hint { color: var(--color-gray-600); font-size: 0.9375rem; margin-bottom: 1rem; }
 
+.picks-others {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--color-gray-300);
+    &-title { font-weight: 900; font-size: 1rem; color: $ink; span { color: var(--color-gray-500); font-weight: 700; } }
+    &-hint { font-size: 0.8125rem; color: var(--color-gray-600); }
+    .picks-mate-list { margin-top: 0.5rem; }
+}
 .picks-mate-list { display: grid; gap: 0.5rem; margin-top: 1rem; @media (min-width: 768px) { grid-template-columns: repeat(2, 1fr); } @media (min-width: 1100px) { grid-template-columns: repeat(3, 1fr); } }
 
 .picks-mate {
@@ -355,6 +363,12 @@ $primary: var(--brand-primary, #2552c8);
     @media (min-width: 1024px) { grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
 }
 .picks-panels > * { min-width: 0; }
+// Someone else's mate: just their picks, full width
+.picks-panels.is-view-only {
+    grid-template-columns: 1fr;
+    .picks-find { display: none; }
+    .picks-mine { display: block; }
+}
 @media (max-width: 1023px) {
     .picks-find.is-hidden-phone,
     .picks-mine.is-hidden-phone { display: none; }
