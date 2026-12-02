@@ -99,7 +99,7 @@ export function tipCallout(songId: string, position: number, tipped: TippedSong[
   }
   if (!tip) return null;
   if (points > 0) {
-    return `${joinNames(tip.names)}'s tip lands at #${position}. +${points}${tip.names.length > 1 ? ' each' : ''}`;
+    return `Consolation prize! ${joinNames(tip.names)}'s tip lands at #${position}. +${points}${tip.names.length > 1 ? ' each' : ''}`;
   }
   return `That was ${joinNames(tip.names)}'s winner pick. Out at #${position}.`;
 }

@@ -6,11 +6,24 @@ export const WINNER_PICK_BONUSES: Readonly<Record<number, number>> = { 1: 50, 2:
 /** The top tier: what tipping the #1 is worth */
 export const WINNER_PICK_BONUS = WINNER_PICK_BONUSES[1];
 
-/** "50 for #1, 20 for #2, 10 for #3" */
+/** "50 for #1, 20 for #2 and 10 for #3" */
 export const WINNER_PICK_RULE = Object.entries(WINNER_PICK_BONUSES)
   .map(([position, points]) => `${points} for #${position}`)
   .join(', ')
   .replace(/, ([^,]*)$/, ' and $1');
+
+/** "20 for #2 and 10 for #3": the consolation prizes, kept quiet until the countdown reaches #3 */
+export const CONSOLATION_RULE = Object.entries(WINNER_PICK_BONUSES)
+  .filter(([position]) => position !== '1')
+  .map(([position, points]) => `${points} for #${position}`)
+  .join(' and ');
+
+/**
+ * Everyone is told the tip is worth +50 for #1. The 20/10 for #2/#3 is a surprise "consolation prize",
+ * only mentioned once the countdown reaches #3.
+ */
+export const consolationRevealed = (countdownResults: CountdownResult[]): boolean =>
+  countdownResults.some((r) => r.position <= 3);
 
 /** Bonus points a tipped song earns at this position (0 below the top three or unplayed) */
 export const winnerPickPoints = (position: number | undefined): number =>

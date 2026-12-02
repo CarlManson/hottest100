@@ -13,7 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { MateAvatar } from './MateAvatar';
 import { AvatarEditor } from './AvatarEditor';
 import { useGroupView } from '../hooks/useGroupView';
-import { WINNER_PICK_RULE } from '../utils/scoring';
+import { WINNER_PICK_BONUS } from '../utils/scoring';
 
 /** How the Find songs list is ordered. Remembered per browser. */
 type SongSort = 'artist' | 'title' | 'popular';
@@ -693,7 +693,7 @@ export const VotingInterface: React.FC = () => {
                   <p className="picks-winner-prompt-title">Top 10 done! Now tip the #1</p>
                   <p className="picks-winner-prompt-text">
                     Which song does {selectedMember.name.trim().split(/\s+/)[0]} reckon will win? Tap its <Icon name="crown" /> for
-                    a bonus: <strong>{WINNER_PICK_RULE}</strong>. It can be any song, in their top 10 or not.
+                    a <strong>+{WINNER_PICK_BONUS} bonus</strong> if it finishes #1. It can be any song, in their top 10 or not.
                   </p>
                   <button type="button" className="picks-winner-prompt-skip" onClick={skipWinnerTip}>Skip for now</button>
                 </div>
@@ -702,7 +702,7 @@ export const VotingInterface: React.FC = () => {
             {!tipWinner && !votesLocked && canEdit(selectedMember) && (
               <p className="picks-tip mb-0">
                 <Icon name="plus" /> adds a song, <Icon name="check" /> takes it out
-                {winnerPickAvailable && <>, <Icon name="crown" /> tips the #1 for bonus points</>}. Order doesn't matter.
+                {winnerPickAvailable && <>, <Icon name="crown" /> tips the #1 for +{WINNER_PICK_BONUS}</>}. Order doesn't matter.
               </p>
             )}
 
@@ -895,7 +895,7 @@ export const VotingInterface: React.FC = () => {
             {winnerPickAvailable && (
               <div className="winner-pick-slot mt-4 sm:mt-6 pt-4 border-t border-gray-700">
                 <h4 className="text-sm sm:text-base font-semibold text-white mb-1">
-                  <Icon name="crown" /> Winner pick <span className="text-yellow-400 text-xs sm:text-sm font-normal">{WINNER_PICK_RULE}</span>
+                  <Icon name="crown" /> Winner pick <span className="text-yellow-400">+{WINNER_PICK_BONUS}</span>
                 </h4>
                 {(() => {
                   const pick = winnerPickSong(selectedMember);
@@ -945,7 +945,7 @@ export const VotingInterface: React.FC = () => {
                 <div className="picks-complete">
                   <p className="picks-complete-title"><Icon name="success" /> {selectedMember.name}'s all set</p>
                   <p className="picks-complete-text">
-                    {winnerPickAvailable && !selectedMember.winnerSongId ? `No winner tipped. Tap a crown any time before the countdown for a bonus (${WINNER_PICK_RULE}). ` : ''}
+                    {winnerPickAvailable && !selectedMember.winnerSongId ? `No winner tipped. Tap a crown any time before the countdown for +${WINNER_PICK_BONUS}. ` : ''}
                     {needsMe && !atMateLimit
                       ? 'Now add yourself and pick your own 10.'
                       : next ? `${next.name} still needs picks.` : atMateLimit ? 'That\'s everyone. You\'re done!' : 'Add another mate, or you\'re done.'}
@@ -1184,8 +1184,8 @@ const WinnerPickButton: React.FC<{
       }}
       disabled={disabled}
       aria-pressed={picked}
-      title={picked ? 'Winner pick (tap to clear)' : `Pick to win #1 (${WINNER_PICK_RULE})`}
-      aria-label={picked ? 'Winner pick (tap to clear)' : `Pick to win #1 (${WINNER_PICK_RULE})`}
+      title={picked ? 'Winner pick (tap to clear)' : `Pick to win #1 (+${WINNER_PICK_BONUS})`}
+      aria-label={picked ? 'Winner pick (tap to clear)' : `Pick to win #1 (+${WINNER_PICK_BONUS})`}
       className={`winner-pick-button${prompt && !picked ? ' is-prompt' : ''} flex-shrink-0 rounded-full p-1 transition text-lg sm:text-xl ${
         picked
           ? 'text-yellow-500 bg-yellow-100'

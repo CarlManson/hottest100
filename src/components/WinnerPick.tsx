@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import type { CountdownResult, FamilyMember, Song } from '../types';
-import { WINNER_PICK_RULE, winnerPickPoints } from '../utils/scoring';
+import { CONSOLATION_RULE, WINNER_PICK_BONUS, consolationRevealed, winnerPickPoints } from '../utils/scoring';
 import { getPickPosition, getTippedSongs, getWinnerPickStatus, pickScored } from '../utils/winnerPick';
 import { Icon } from './icons/Icon';
 
@@ -66,11 +66,13 @@ export const TippedToWin: React.FC<TippedProps> = ({ songs, familyMembers, count
       <p className="text-xs sm:text-sm text-gray-600 mb-4">
         {winnerIn
           ? scored > 0
-            ? `The top three are in. Tips that landed: ${WINNER_PICK_RULE}.`
-            : 'The top three are in. No tips landed this year.'
+            ? `The #1 is in. +${WINNER_PICK_BONUS} for calling it, consolation prizes for close calls.`
+            : 'The #1 is in. No tips landed this year.'
+          : consolationRevealed(countdownResults)
+          ? `${alive} winner pick${alive === 1 ? '' : 's'} still in the running for +${WINNER_PICK_BONUS}. Consolation prize: ${CONSOLATION_RULE}.`
           : countdownResults.length > 0
-          ? `${alive} winner pick${alive === 1 ? '' : 's'} still in the running. Bonus: ${WINNER_PICK_RULE}.`
-          : `Everyone's pick for #1. Bonus: ${WINNER_PICK_RULE}.`}
+          ? `${alive} winner pick${alive === 1 ? '' : 's'} still in the running for +${WINNER_PICK_BONUS} points`
+          : `Everyone's pick for #1. Nail it for +${WINNER_PICK_BONUS} points.`}
       </p>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
         {tipped.map(({ song, names, status, position }) => (
