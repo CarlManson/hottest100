@@ -39,6 +39,7 @@ export const VotingInterface: React.FC = () => {
     songs,
     familyMembers,
     groups,
+    groupsAvailable,
     countdownResults,
     hottest200Results,
     addFamilyMember,
@@ -63,6 +64,9 @@ export const VotingInterface: React.FC = () => {
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [addingSong, setAddingSong] = useState(false);
+  // Who's playing filters
+  const [mateSearch, setMateSearch] = useState('');
+  const [mateParty, setMateParty] = useState('');
   // Phones show one panel at a time: the song finder or the mate's picks (desktop shows both)
   const [pickView, setPickView] = useState<'find' | 'picks'>('find');
   const [songSort, setSongSort] = useState<SongSort>(readSongSort);
@@ -95,6 +99,15 @@ export const VotingInterface: React.FC = () => {
         .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId));
   // Players see their own mates up top and everyone else's below (view only); Admin/Host already see everyone
   const otherMates = isStaff ? [] : familyMembers.filter((m) => !myMates.includes(m));
+  const partyFilter = groupsAvailable ? groups.find((g) => g.id === mateParty) : undefined;
+  const mateTerm = foldText(mateSearch.trim());
+  const showsMate = (m: FamilyMember) =>
+    (!mateTerm || foldText(m.name).includes(mateTerm)) && (!partyFilter || partyFilter.memberIds.includes(m.id));
+  const shownMine = myMates.filter(showsMate);
+  const shownOthers = otherMates.filter(showsMate);
+  const filtering = !!mateTerm || !!partyFilter;
+  // Only worth the room once the list gets long, or there are parties to pick from
+  const showMateFilters = myMates.length + otherMates.length > 5 || (groupsAvailable && groups.length > 0);
   const me = isPlayer ? familyMembers.find((m) => !!userId && m.userId === userId) : undefined;
   const atMateLimit = isPlayer && myMates.length >= MAX_MATES_PER_PLAYER;
   const matesWithPicks = myMates.filter((m) => m.votes.length > 0);
@@ -412,9 +425,35 @@ export const VotingInterface: React.FC = () => {
           </button>
         </form>}
         {addError && <p className="picks-add-error mt-2 text-sm text-red-600" role="alert">{addError}</p>}
-        {myMates.length > 0 && (
+        {showMateFilters && (
+          <div className="picks-mate-filters">
+            <input
+              type="search"
+              placeholder="Find a mate"
+              aria-label="Find a mate"
+              className="picks-mate-search"
+              value={mateSearch}
+              onChange={(e) => setMateSearch(e.target.value)}
+            />
+            {groupsAvailable && groups.length > 0 && (
+              <select
+                className="picks-mate-party"
+                aria-label="Show a party"
+                value={mateParty}
+                onChange={(e) => setMateParty(e.target.value)}
+              >
+                <option value="">All parties</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>{g.emoji ? `${g.emoji} ` : ''}{g.name} ({g.memberIds.length})</option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+        <div className={`picks-mates-scroll${showMateFilters ? ' is-capped' : ''}`}>
+        {shownMine.length > 0 && (
           <ul className="picks-mate-list">
-            {myMates.map((member) => {
+            {shownMine.map((member) => {
               const count = member.votes.length;
               const done = count === 10;
               return (
@@ -452,6 +491,37 @@ export const VotingInterface: React.FC = () => {
             })}
           </ul>
         )}
+        {shownOthers.length > 0 && (
+          <div className="picks-others">
+            <h4 className="picks-others-title">Everyone else <span>({filtering ? `${shownOthers.length} of ${otherMates.length}` : otherMates.length})</span></h4>
+            <p className="picks-others-hint">Tap a name to see their picks.</p>
+            <ul className="picks-mate-list">
+              {shownOthers.map((member) => {
+                const count = member.votes.length;
+                const done = count === 10;
+                return (
+                  <li key={member.id} className={`picks-mate is-other ${selectedMember?.id === member.id ? 'is-selected' : ''}`}>
+                    <button type="button" className="picks-mate-main" onClick={() => handleEditVotes(member)}>
+                      <MateAvatar member={member} className="picks-mate-avatar" />
+                      <span className="picks-mate-name">
+                        {member.name}
+                        {winnerPickAvailable && member.winnerSongId && <span className="ml-1"><Icon name="crown" title="Winner tipped" /></span>}
+                      </span>
+                      <span className={`picks-mate-status ${done ? 'is-done' : ''}`}>
+                        {done ? <><Icon name="check" /> All set</> : count === 0 ? 'No picks yet' : `${count} of 10`}
+                      </span>
+                      <span className="picks-mate-bar"><span className={`picks-mate-bar-fill block ${done ? 'is-done' : ''}`} style={{ width: `${count * 10}%` }} /></span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+          {filtering && shownMine.length === 0 && shownOthers.length === 0 && (
+            <p className="picks-mate-none">No mates match{partyFilter ? ` in ${partyFilter.name}` : ''}{mateTerm ? ` "${mateSearch.trim()}"` : ''}.</p>
+          )}
+        </div>
         {matesWithPicks.length > 0 && (
           <div className="picks-regen">
             <button
@@ -475,33 +545,6 @@ export const VotingInterface: React.FC = () => {
                   : `New nickname and profile for ${matesWithPicks.length === 1 ? 'this mate' : 'every mate here with picks'}. Each can be redone once a day.`}
             </p>
             {regenNotice && !regenProgress && <p className="picks-regen-notice" role="status">{regenNotice}</p>}
-          </div>
-        )}
-        {otherMates.length > 0 && (
-          <div className="picks-others">
-            <h4 className="picks-others-title">Everyone else <span>({otherMates.length})</span></h4>
-            <p className="picks-others-hint">Tap a name to see their picks.</p>
-            <ul className="picks-mate-list">
-              {otherMates.map((member) => {
-                const count = member.votes.length;
-                const done = count === 10;
-                return (
-                  <li key={member.id} className={`picks-mate is-other ${selectedMember?.id === member.id ? 'is-selected' : ''}`}>
-                    <button type="button" className="picks-mate-main" onClick={() => handleEditVotes(member)}>
-                      <MateAvatar member={member} className="picks-mate-avatar" />
-                      <span className="picks-mate-name">
-                        {member.name}
-                        {winnerPickAvailable && member.winnerSongId && <span className="ml-1"><Icon name="crown" title="Winner tipped" /></span>}
-                      </span>
-                      <span className={`picks-mate-status ${done ? 'is-done' : ''}`}>
-                        {done ? <><Icon name="check" /> All set</> : count === 0 ? 'No picks yet' : `${count} of 10`}
-                      </span>
-                      <span className="picks-mate-bar"><span className={`picks-mate-bar-fill block ${done ? 'is-done' : ''}`} style={{ width: `${count * 10}%` }} /></span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
           </div>
         )}
       </div>
@@ -948,6 +991,9 @@ export const VotingInterface: React.FC = () => {
 };
 
 /** Adds a song to the top 10 (or takes it out). Only this button picks: tapping the row does nothing, so scrolling can't add songs by accident. */
+/** Lower case, accents flattened, for the mate search */
+const foldText = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 const AddSongButton: React.FC<{
   added: boolean;
   full: boolean;
