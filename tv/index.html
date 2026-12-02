@@ -304,23 +304,30 @@
           ranks.push(rank);
         }
 
-        // Podium: the first three places (2 · 1 · 3), tied mates sharing a step
-        var steps = { 1: [], 2: [], 3: [] }, onPodium = {};
+        // Podium (2 · 1 · 3): the top three people take a step each, anyone tied with the third
+        // shares the 3rd step, and each step shows its shared rank, so a tie never leaves a step
+        // empty (same rules as podiumSteps in src/utils/podium.ts)
+        var steps = [], onPodium = {};
         for (i = 0; i < s.board.length; i++) {
-          if (s.board[i].score > 0 && ranks[i] <= 3) { steps[ranks[i]].push(s.board[i]); onPodium[i] = true; }
+          if (s.board[i].score <= 0 || ranks[i] > 3) continue;
+          if (steps.length < 3) steps.push({ rank: ranks[i], people: [s.board[i]] });
+          else steps[2].people.push(s.board[i]);
+          onPodium[i] = true;
         }
         var podium = '';
-        if (steps[1].length) {
-          var order = [2, 1, 3];
+        if (steps.length) {
+          var order = [1, 0, 2];
           podium = '<table class="podium"><tbody><tr>';
           for (var o = 0; o < 3; o++) {
             var step = steps[order[o]];
-            if (!step.length) { podium += '<td></td>'; continue; }
+            if (!step) { podium += '<td></td>'; continue; }
+            var shared = false;
+            for (var q = 0; q < steps.length; q++) if (steps[q] !== step && steps[q].rank === step.rank) shared = true;
             var names = [];
-            for (var n = 0; n < step.length && n < 3; n++) names.push(esc(step[n].name));
-            podium += '<td class="p' + order[o] + '"><div class="p-name">' + names.join(' &amp; ') + '</div>' +
-              '<div class="p-meta">' + (step.length > 1 ? 'Tied' : step[0].hits + ' of ' + step[0].picks) + '</div>' +
-              '<div class="p-block">' + step[0].score + '</div></td>';
+            for (var n = 0; n < step.people.length && n < 3; n++) names.push(esc(step.people[n].name));
+            podium += '<td class="p' + step.rank + '"><div class="p-name">' + names.join(' &amp; ') + '</div>' +
+              '<div class="p-meta">' + (step.people.length > 1 ? 'Tied' : (shared ? 'Tied &middot; ' : '') + step.people[0].hits + ' of ' + step.people[0].picks) + '</div>' +
+              '<div class="p-block">' + step.people[0].score + '</div></td>';
           }
           podium += '</tr></tbody></table>';
         }

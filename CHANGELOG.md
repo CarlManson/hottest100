@@ -7,6 +7,11 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Fixed — podium with tied scores
+- A tie no longer leaves a podium step empty. Before, a tie for 1st (ranks 1, 1, 3) left the 2nd step blank. Now the three steps always hold the top three mates, each showing their shared rank: a tie for 1st is two gold steps marked 1 next to a bronze step marked 3, a tie for 2nd is two silver steps, and a three-way tie is three gold steps
+- Mates tied with someone on another step show "Tied" under their name; anyone tied with the 3rd mate shares the 3rd step. At the final, a tie for 1st reads "Joint champion" on each step
+- Applies to TV mode, the live stage on Home, and the old-TV page at fairest100.au/tv. The unused old `Podium` component (same bug) is removed
+
 ### Added — players join existing parties
 - On Mates & Picks, a signed-in player sees a **Join** button on every party they didn't make. It opens a row of their own mates (themselves first): tap one to put them in the party, tap again to take them out. Once any of theirs are in, the button reads "Joined ✓"
 - Players still can't move anyone else's mates, or rename or delete someone else's party. The database enforces it: `supabase-add-party-joining.sql` lets a player add or remove only the mates their login owns, in any party
