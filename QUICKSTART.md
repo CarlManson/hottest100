@@ -1,93 +1,36 @@
-# Quick Start - Get Running in 10 Minutes
+# Quick Start
 
-## What You're Building
+Get your own copy running locally in about 10 minutes. For the full list of database files and edge functions, see the README's [Set up your own](README.md#set-up-your-own).
 
-A web app where your family can:
-- Vote for their top 10 songs
-- See results update live as the countdown happens
-- Track who predicted best with automatic scoring
-- Access from any device (phone, laptop, tablet)
+## 1. Database (5 minutes)
 
-## Setup Steps
+1. Sign up at [supabase.com](https://supabase.com) (free) and create a project
+2. In **SQL Editor**, paste and run `supabase-schema.sql`
+3. In **Authentication**, turn off "Allow new users to sign up" and add an Admin user (tick Auto Confirm), then run `supabase-add-roles.sql` (follow the steps at its top)
 
-### 1. Create Supabase Database (5 minutes)
+## 2. Configure (2 minutes)
 
-1. Go to [supabase.com](https://supabase.com) and sign up (free)
-2. Create a new project
-3. In Supabase, go to **SQL Editor**
-4. Copy everything from `supabase-schema.sql` and paste it in
-5. Click "Run"
+1. In Supabase, **Project Settings → API**: copy the Project URL and the anon public key
+2. `cp .env.example .env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
 
-### 2. Configure the App (2 minutes)
-
-1. In Supabase, go to **Settings** → **API**
-2. Copy your **Project URL** and **anon public** key
-3. In your project folder, create a file called `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-4. Edit `.env` and paste your credentials:
-   ```
-   VITE_SUPABASE_URL=paste-your-url-here
-   VITE_SUPABASE_ANON_KEY=paste-your-key-here
-   ```
-
-### 3. Run the App (1 minute)
+## 3. Run (1 minute)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and you're ready!
+Open http://localhost:5173 and log in with username `admin` (or your full email).
 
-### 4. Deploy for Your Family (2 minutes)
+## 4. Before you share it
 
-**Option A: Netlify (Easiest)**
-1. Run `npm run build`
-2. Drag the `dist` folder to [netlify.com](https://netlify.com)
-3. Add your environment variables in Netlify settings
-4. Share the URL!
+- Run `supabase-lock-writes.sql` so only signed-in logins can change anything
+- Run the player files and deploy the `players` function if friends will join with their own logins
+- Settings → Event: set the countdown date. Settings → Songs: import the eligible songs. Settings → Players: make a join link
+- Deploy the site (see [DEPLOYMENT.md](DEPLOYMENT.md)) and send the join link around
 
-**Option B: Vercel**
-```bash
-npm install -g vercel
-vercel
-```
+## Need help?
 
-Follow the prompts and you're done!
-
-## What's Next?
-
-1. **Add Songs**: Go to "Manage Songs" and import eligible songs
-2. **Add Family**: Go to "Family Votes" and add everyone
-3. **Start Voting**: Each person picks their top 10
-4. **Countdown Day**: Enter results as they're announced
-5. **Watch Leaderboard**: See who wins in real-time!
-
-## Real-Time Features
-
-When anyone updates the app, everyone sees it instantly:
-- Dad adds a song → Everyone sees it
-- Sister votes → Her picks appear for all
-- You enter results → Leaderboard updates live
-
-No refreshing needed!
-
-## Need Help?
-
-- **Full setup guide**: [SUPABASE_SETUP.md](SUPABASE_SETUP.md)
-- **How to use**: [FAMILY_GUIDE.md](FAMILY_GUIDE.md)
-- **Technical details**: [PROJECT_NOTES.md](PROJECT_NOTES.md)
-
-## Costs
-
-**Free** for family use! Supabase free tier includes:
-- 500MB database (way more than you need)
-- Unlimited users
-- Real-time updates
-- Everything works forever on free plan
-
----
-
-**Have fun and may the best predictor win!** 🔥
+- **Setup in detail**: [SUPABASE_SETUP.md](SUPABASE_SETUP.md)
+- **How to play**: [FAMILY_GUIDE.md](FAMILY_GUIDE.md)
+- **How the code fits together**: [CLAUDE.md](CLAUDE.md)
