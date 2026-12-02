@@ -3,21 +3,29 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { groupSlug } from '../utils/groups';
 import type { Group } from '../types';
+import { Icon } from './icons/Icon';
 
-type Draft = { id?: string; name: string; emoji: string; memberIds: string[] };
+type Draft = { id?: string; name: string; emoji: string; memberIds: string[]; startIds: string[]; closed?: boolean };
 
-const emptyDraft: Draft = { name: '', emoji: '', memberIds: [] };
+/** Players' parties need this many mates; Admin/Host can make empty ones */
+const MIN_PARTY_MATES = 3;
+
+const emptyDraft: Draft = { name: '', emoji: '', memberIds: [], startIds: [] };
 
 /** Party management on the Mates & Picks page (stored in the `groups` tables) */
 export const PartyManager: React.FC = () => {
-  const { groups, groupsAvailable, familyMembers, saveGroup, removeGroup } = useApp();
-  const { isStaff, userId } = useAuth();
+  const { groups, groupsAvailable, groupsClosedAvailable, familyMembers, saveGroup, removeGroup, setMateInGroup } = useApp();
+  const { isStaff, isPlayer, userId } = useAuth();
   // Anyone can make a party with anyone's mates in it; only its maker (or Admin/Host) changes it
   const canEditGroup = (group: Group) => isStaff || (!!userId && group.ownerId === userId);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState('');
+  // Joining: a player puts their own mates into anyone's party (one tap per mate)
+  const [joiningId, setJoiningId] = useState<string | null>(null);
+  const [busy, setBusy] = useState('');
+  const [joinError, setJoinError] = useState<{ groupId: string; message: string } | null>(null);
 
   if (!groupsAvailable) {
     return (
@@ -30,9 +38,31 @@ export const PartyManager: React.FC = () => {
 
   const members = [...familyMembers].sort((a, b) => a.name.localeCompare(b.name));
   const memberName = (id: string) => familyMembers.find(m => m.id === id)?.name;
+  // The mates this player's login looks after, themselves first
+  const myMates = isPlayer && userId
+    ? familyMembers
+        .filter(m => m.ownerId === userId)
+        .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId) || a.name.localeCompare(b.name))
+    : [];
+  // Closed parties can't be joined, but a player can still take their own mates out
+  const hasMyMates = (group: Group) => myMates.some(m => group.memberIds.includes(m.id));
+  const canJoin = (group: Group) => isPlayer && myMates.length > 0 && !canEditGroup(group) && (!group.closed || hasMyMates(group));
+
+  const toggleMateInGroup = async (group: Group, memberId: string) => {
+    const inGroup = group.memberIds.includes(memberId);
+    setBusy(`${group.id}-${memberId}`);
+    setJoinError(null);
+    try {
+      await setMateInGroup(group.id, memberId, !inGroup);
+    } catch {
+      setJoinError({ groupId: group.id, message: 'Could not change the party. Please try again.' });
+    } finally {
+      setBusy('');
+    }
+  };
 
   const startEdit = (group: Group) =>
-    setDraft({ id: group.id, name: group.name, emoji: group.emoji ?? '', memberIds: [...group.memberIds] });
+    setDraft({ id: group.id, name: group.name, emoji: group.emoji ?? '', memberIds: [...group.memberIds], startIds: [...group.memberIds], closed: group.closed });
 
   const toggleMember = (id: string) =>
     setDraft(d => d && {
@@ -46,11 +76,13 @@ export const PartyManager: React.FC = () => {
     if (!name) return setError('Give the party a name');
     const clash = groups.find(g => g.id !== draft.id && groupSlug(g.name) === groupSlug(name));
     if (clash) return setError(`There's already a party called "${clash.name}"`);
+    // A player's party needs at least 3 mates in it; Admin/Host can make empty ones and fill them later
+    if (!isStaff && draft.memberIds.length < MIN_PARTY_MATES) return setError(`Pick at least ${MIN_PARTY_MATES} mates for the party`);
 
     setSaving(true);
     setError('');
     try {
-      await saveGroup({ id: draft.id, name, emoji: draft.emoji, memberIds: draft.memberIds });
+      await saveGroup({ id: draft.id, name, emoji: draft.emoji, memberIds: draft.memberIds, closed: draft.closed }, draft.startIds);
       setDraft(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the party. Please try again.');
@@ -87,7 +119,7 @@ export const PartyManager: React.FC = () => {
           <h3 className="text-xl sm:text-2xl font-bold text-gray-800">Parties</h3>
           {!draft && (
             <button
-              onClick={() => { setDraft({ ...emptyDraft }); setError(''); }}
+              onClick={() => { setDraft({ ...emptyDraft, closed: groupsClosedAvailable ? false : undefined }); setError(''); }}
               className="px-4 py-2 bg-primary-500 text-white font-bold rounded-lg hover:bg-primary-600 transition text-sm"
             >
               + New party
@@ -95,7 +127,8 @@ export const PartyManager: React.FC = () => {
           )}
         </div>
         <p className="text-sm text-gray-600 mb-4">
-          Everyone can switch the home page, leaderboard and TV mode to a party. Put anyone's mates in yours; mates can be in more than one party.{!isStaff && ' You can change the parties you made.'}
+          Everyone can switch the home page, leaderboard and TV mode to a party. Put anyone's mates in yours; mates can be in more than one party.
+          {isPlayer && ' You can change the parties you made, and join any other party that isn\'t closed with you and your mates.'}
         </p>
 
         {draft && (
@@ -125,7 +158,7 @@ export const PartyManager: React.FC = () => {
 
             <fieldset>
               <legend className="text-xs font-semibold text-gray-700 mb-2">
-                Mates ({draft.memberIds.length} selected)
+                Mates ({draft.memberIds.length} selected{!isStaff && `, at least ${MIN_PARTY_MATES}`})
               </legend>
               {members.length === 0 ? (
                 <p className="text-sm text-gray-500">Add mates above first.</p>
@@ -150,6 +183,23 @@ export const PartyManager: React.FC = () => {
                 </div>
               )}
             </fieldset>
+
+            {draft.closed !== undefined && (
+              <label className="party-closed-toggle flex items-start gap-2 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draft.closed}
+                  onChange={e => setDraft({ ...draft, closed: e.target.checked })}
+                  className="accent-primary-500 mt-0.5"
+                />
+                <span>
+                  <span className="font-semibold text-gray-800">Closed party</span>
+                  <span className="block text-xs text-gray-600">
+                    Others can't join it. Only {isStaff ? 'the Admin, Host and whoever made it' : 'you (and the Admin)'} can add mates.
+                  </span>
+                </span>
+              </label>
+            )}
 
             {error && <p className="text-sm text-red-600">{error}</p>}
 
@@ -182,6 +232,7 @@ export const PartyManager: React.FC = () => {
                     <div className="font-bold text-gray-900">
                       {group.emoji && <span className="mr-1.5">{group.emoji}</span>}
                       {group.name}
+                      {group.closed && <span className="party-closed-badge ml-1.5 inline-block align-[-0.15em] text-gray-600"><Icon name="lock" size="1.1em" title="Closed party" /></span>}
                     </div>
                     <div className="text-xs sm:text-sm text-gray-600 mt-0.5">
                       {group.memberIds.length === 0
@@ -196,6 +247,17 @@ export const PartyManager: React.FC = () => {
                     <button onClick={() => copyLink(group, true)} className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">
                       {copied === `${group.id}-true` ? 'Copied!' : 'Copy TV link'}
                     </button>
+                    {canJoin(group) && (
+                      <button
+                        onClick={() => { setJoiningId(joiningId === group.id ? null : group.id); setJoinError(null); }}
+                        aria-expanded={joiningId === group.id}
+                        className={`party-join-button px-3 py-1.5 rounded-lg font-semibold ${
+                          joiningId === group.id ? 'bg-primary-500 text-white' : 'bg-primary-100 text-primary-700 hover:bg-primary-200'
+                        }`}
+                      >
+                        {joiningId === group.id ? 'Done' : hasMyMates(group) ? 'Joined ✓' : 'Join'}
+                      </button>
+                    )}
                     {canEditGroup(group) && <>
                       <button onClick={() => { startEdit(group); setError(''); }} className="px-3 py-1.5 rounded-lg bg-primary-100 text-primary-700 hover:bg-primary-200 font-semibold">
                         Edit
@@ -206,6 +268,36 @@ export const PartyManager: React.FC = () => {
                     </>}
                   </div>
                 </div>
+                {canJoin(group) && joiningId === group.id && (
+                  <div className="party-join-panel mt-3 pt-3 border-t border-gray-100">
+                    <p className="text-xs font-semibold text-gray-700 mb-2">
+                      {group.closed
+                        ? `${group.name} is closed: you can take yours out, but not add more`
+                        : `Tap to put ${myMates.length === 1 ? 'yourself' : 'you and your mates'} in or out of ${group.name}`}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {myMates.filter(m => !group.closed || group.memberIds.includes(m.id)).map(m => {
+                        const inGroup = group.memberIds.includes(m.id);
+                        const isBusy = busy === `${group.id}-${m.id}`;
+                        return (
+                          <button
+                            key={m.id}
+                            onClick={() => toggleMateInGroup(group, m.id)}
+                            disabled={!!busy}
+                            aria-pressed={inGroup}
+                            className={`party-join-chip flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold transition disabled:opacity-60 ${
+                              inGroup ? 'bg-primary-500 text-white' : 'bg-white text-gray-700 ring-1 ring-gray-300 hover:ring-primary-300'
+                            }`}
+                          >
+                            <span aria-hidden="true">{isBusy ? '…' : inGroup ? '✓' : '+'}</span>
+                            {m.name}{m.userId === userId && <span className="opacity-75 font-normal">(you)</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {joinError?.groupId === group.id && <p className="text-sm text-red-600 mt-2">{joinError.message}</p>}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

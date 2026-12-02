@@ -18,11 +18,17 @@ interface AppContextType extends AppState {
   groups: Group[];
   /** False until supabase-add-groups.sql has been run */
   groupsAvailable: boolean;
+  /** False until supabase-add-party-joining.sql adds groups.closed */
+  groupsClosedAvailable: boolean;
   /** False until supabase-add-winner-pick.sql has been run */
   winnerPickAvailable: boolean;
   setWinnerPick: (memberId: string, songId: string | null) => Promise<void>;
-  saveGroup: (group: Omit<Group, 'id'> & { id?: string }) => Promise<void>;
+  /** `previousMemberIds`: who was in the party when editing began, so only the mates the editor
+   *  added or removed change (someone who joined in the meantime stays in). */
+  saveGroup: (group: Omit<Group, 'id'> & { id?: string }, previousMemberIds?: string[]) => Promise<void>;
   removeGroup: (groupId: string) => Promise<void>;
+  /** Put one mate into a party or take them out (players can do this for their own mates in any party) */
+  setMateInGroup: (groupId: string, memberId: string, inGroup: boolean) => Promise<void>;
   addSong: (song: Omit<Song, 'id'>) => Promise<void>;
   addSongs: (songs: Omit<Song, 'id'>[]) => Promise<void>;
   removeSong: (songId: string) => Promise<void>;
@@ -67,6 +73,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [archives, setArchives] = useState<ArchiveSummary[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [groupsAvailable, setGroupsAvailable] = useState(false);
+  const [groupsClosedAvailable, setGroupsClosedAvailable] = useState(false);
   const [winnerPickAvailable, setWinnerPickAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isGeneratingProfiles, setIsGeneratingProfiles] = useState(false);
@@ -365,11 +372,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const loadGroups = async () => {
-    const [groupsRes, membersRes] = await Promise.all([
+    const [groupsRes, membersRes, closedRes] = await Promise.all([
       (supabase.from('groups' as never) as any).select('*').order('name', { ascending: true }),
       fetchAllRows((from, to) => (supabase.from('group_members' as never) as any)
         .select('*').order('group_id').order('family_member_id').range(from, to)),
+      // Errors until supabase-add-party-joining.sql adds the column, which hides the Closed switch
+      (supabase.from('groups' as never) as any).select('closed').limit(1),
     ]);
+    setGroupsClosedAvailable(!closedRes.error);
 
     // Tables not created yet: hide group features rather than erroring
     if (groupsRes.error || membersRes.error) {
@@ -384,33 +394,55 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       name: row.name,
       emoji: row.emoji || undefined,
       ownerId: row.owner_id || undefined,
+      closed: typeof row.closed === 'boolean' ? row.closed : undefined,
       memberIds: (membersRes.data || [])
         .filter((m: any) => m.group_id === row.id)
         .map((m: any) => m.family_member_id),
     })));
   };
 
-  const saveGroup = async (group: Omit<Group, 'id'> & { id?: string }) => {
-    const fields = { name: group.name.trim(), emoji: group.emoji?.trim() || null };
+  const saveGroup = async (group: Omit<Group, 'id'> & { id?: string }, previousMemberIds: string[] = []) => {
+    const fields: Record<string, unknown> = { name: group.name.trim(), emoji: group.emoji?.trim() || null };
+    // Only send `closed` once supabase-add-party-joining.sql has added the column
+    if (group.closed !== undefined) fields.closed = group.closed;
     let groupId = group.id;
 
     if (groupId) {
       const { error } = await (supabase.from('groups' as never) as any).update(fields).eq('id', groupId);
       if (error) throw error;
-      const { error: clearError } = await (supabase.from('group_members' as never) as any).delete().eq('group_id', groupId);
-      if (clearError) throw clearError;
     } else {
       const { data, error } = await (supabase.from('groups' as never) as any).insert([fields]).select('id').single();
       if (error) throw error;
       groupId = data.id;
     }
 
-    if (group.memberIds.length > 0) {
+    // Change only who the editor added or removed, so mates who joined meanwhile aren't dropped
+    const before = group.id ? previousMemberIds : [];
+    const removed = before.filter(id => !group.memberIds.includes(id));
+    const added = group.memberIds.filter(id => !before.includes(id));
+
+    if (removed.length > 0) {
       const { error } = await (supabase.from('group_members' as never) as any)
-        .insert(group.memberIds.map(memberId => ({ group_id: groupId, family_member_id: memberId })));
+        .delete().eq('group_id', groupId).in('family_member_id', removed);
+      if (error) throw error;
+    }
+    if (added.length > 0) {
+      const { error } = await (supabase.from('group_members' as never) as any)
+        .upsert(added.map(memberId => ({ group_id: groupId, family_member_id: memberId })),
+          { onConflict: 'group_id,family_member_id', ignoreDuplicates: true });
       if (error) throw error;
     }
 
+    await loadGroups();
+  };
+
+  const setMateInGroup = async (groupId: string, memberId: string, inGroup: boolean) => {
+    const table = supabase.from('group_members' as never) as any;
+    const { error } = inGroup
+      ? await table.upsert([{ group_id: groupId, family_member_id: memberId }],
+          { onConflict: 'group_id,family_member_id', ignoreDuplicates: true })
+      : await table.delete().eq('group_id', groupId).eq('family_member_id', memberId);
+    if (error) throw error;
     await loadGroups();
   };
 
@@ -1074,10 +1106,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         loadArchiveData,
         groups,
         groupsAvailable,
+        groupsClosedAvailable,
         winnerPickAvailable,
         setWinnerPick,
         saveGroup,
         removeGroup,
+        setMateInGroup,
         addSong,
         addSongs,
         removeSong,

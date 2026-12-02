@@ -701,7 +701,8 @@ export const VotingInterface: React.FC = () => {
       )}
 
       {/* Parties: only worth it with more than two mates (kept if some already exist, so they can be edited or deleted) */}
-      {(familyMembers.length > 2 || groups.length > 0) && <PartyManager />}
+      {/* Admin/Host can set parties up empty, before anyone's in; players see them once there are 3+ mates */}
+      {(isStaff || familyMembers.length > 2 || groups.length > 0) && <PartyManager />}
 
       {/* All Mates' Votes */}
       {familyMembers.length > 0 && (
