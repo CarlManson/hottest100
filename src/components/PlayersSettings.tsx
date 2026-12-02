@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { callPlayersFunction } from '../utils/auth';
 import type { FamilyMember } from '../types';
+import { Icon } from './icons/Icon';
 
 interface PlayerLogin {
   id: string;
@@ -36,6 +37,8 @@ export const PlayersSettings: React.FC<{ onManageParties?: () => void }> = ({ on
   const [linksAvailable, setLinksAvailable] = useState(true);
   const [newCode, setNewCode] = useState('');
   const [newGroupId, setNewGroupId] = useState('');
+  // Changing a link's code: which link, and the new code being typed
+  const [editing, setEditing] = useState<{ code: string; value: string; groupId: string } | null>(null);
   const [players, setPlayers] = useState<PlayerLogin[] | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -87,15 +90,35 @@ export const PlayersSettings: React.FC<{ onManageParties?: () => void }> = ({ on
     }
   };
 
-  const changeLinkParty = async (link: JoinLink, groupId: string) => {
+  // Edit a link: a new code is added with the party, then the old code goes (the old link stops
+  // working); a party change alone just updates the link
+  const saveLink = async (e: React.FormEvent, link: JoinLink) => {
+    e.preventDefault();
+    if (!editing) return;
+    const code = editing.value.trim().toLowerCase();
+    const groupId = editing.groupId || null;
     setBusy(link.code);
     setError('');
     setNotice('');
     try {
-      await callPlayersFunction({ action: 'update-link', code: link.code, groupId: groupId || null });
-      setLinks((prev) => prev?.map((l) => (l.code === link.code ? { ...l, groupId: groupId || null } : l)) ?? prev);
+      if (code !== link.code) {
+        if (linksAvailable) {
+          await callPlayersFunction({ action: 'add-link', code, groupId });
+          await callPlayersFunction({ action: 'remove-link', code: link.code });
+        } else {
+          // One link only until supabase-add-join-links.sql: clear the old code first
+          await callPlayersFunction({ action: 'remove-link', code: link.code });
+          await callPlayersFunction({ action: 'add-link', code, groupId: null });
+        }
+        setNotice(`Code changed to "${code}". Share the new link: the old one no longer works.`);
+      } else if (groupId !== link.groupId) {
+        await callPlayersFunction({ action: 'update-link', code: link.code, groupId });
+      }
+      setEditing(null);
+      await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not change the party.');
+      setError(err instanceof Error ? err.message : 'Could not save the link.');
+      await load();
     } finally {
       setBusy('');
     }
@@ -227,38 +250,80 @@ export const PlayersSettings: React.FC<{ onManageParties?: () => void }> = ({ on
           <ul className="players-join-list divide-y divide-gray-100 mb-4">
             {links.map((link) => (
               <li key={link.code} className="players-join-row py-3 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-gray-800">{partyName(link.groupId) ?? 'No party'}</span>
-                  <span className="text-xs text-gray-500">code “{link.code}”</span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-sm">
-                  <code className="players-join-link flex-1 bg-gray-100 rounded px-2 py-1.5 break-all">{joinLinkFor(link.code)}</code>
-                  <div className="flex gap-2">
-                    <button onClick={() => copyLink(link.code)} className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">
-                      {copied === link.code ? 'Copied!' : 'Copy link'}
-                    </button>
-                    <button
-                      onClick={() => removeLink(link)}
-                      disabled={busy === link.code}
-                      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 font-semibold disabled:opacity-50"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-                {showParties && (
-                  <label className="flex items-center gap-2 text-xs text-gray-600">
-                    New players start in
-                    <select
-                      value={link.groupId ?? ''}
-                      onChange={(e) => changeLinkParty(link, e.target.value)}
-                      disabled={busy === link.code}
-                      className="border border-gray-300 rounded px-1.5 py-1 text-xs"
-                    >
-                      <option value="">No party</option>
-                      {partyOptions.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                    </select>
-                  </label>
+                {editing?.code === link.code ? (
+                  <form onSubmit={(e) => saveLink(e, link)} className="players-join-edit space-y-2 text-sm">
+                    <label className="block">
+                      <span className="block text-xs font-semibold text-gray-700 mb-1">Code</span>
+                      <input
+                        value={editing.value}
+                        onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+                        aria-label={`Code for the ${link.code} link`}
+                        className="w-full p-2 border-2 border-gray-200 rounded-lg focus:border-primary-500 focus:outline-none"
+                        autoCapitalize="none"
+                        autoFocus
+                        minLength={4}
+                        required
+                      />
+                      {editing.value.trim().toLowerCase() !== link.code && (
+                        <span className="block mt-1 text-xs text-amber-700">The old link stops working once you save. Logins already made keep working.</span>
+                      )}
+                    </label>
+                    {showParties && (
+                      <label className="block">
+                        <span className="block text-xs font-semibold text-gray-700 mb-1">New players start in</span>
+                        <select
+                          value={editing.groupId}
+                          onChange={(e) => setEditing({ ...editing, groupId: e.target.value })}
+                          className="w-full p-2 border-2 border-gray-200 rounded-lg focus:border-primary-500 focus:outline-none"
+                        >
+                          <option value="">No party</option>
+                          {partyOptions.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                        </select>
+                      </label>
+                    )}
+                    <div className="flex gap-2">
+                      <button
+                        type="submit"
+                        disabled={busy === link.code || editing.value.trim().length < 4}
+                        className="px-4 py-1.5 rounded-lg bg-primary-500 text-white hover:bg-primary-600 font-semibold disabled:opacity-50"
+                      >
+                        {busy === link.code ? 'Saving…' : 'Save'}
+                      </button>
+                      <button type="button" onClick={() => setEditing(null)} className="px-4 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeLink(link)}
+                        disabled={busy === link.code}
+                        className="ml-auto px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 font-semibold disabled:opacity-50"
+                      >
+                        Remove link
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-gray-800">{partyName(link.groupId) ?? 'No party'}</span>
+                      <span className="text-xs text-gray-500">code “{link.code}”</span>
+                      <button
+                        type="button"
+                        onClick={() => setEditing({ code: link.code, value: link.code, groupId: link.groupId ?? '' })}
+                        className="players-join-edit-button p-1 rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                        aria-label={`Edit the ${link.code} link`}
+                        title="Change the code or party"
+                      >
+                        <Icon name="edit" size="1.1em" />
+                      </button>
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-sm">
+                      <code className="players-join-link flex-1 bg-gray-100 rounded px-2 py-1.5 break-all">{joinLinkFor(link.code)}</code>
+                      <button onClick={() => copyLink(link.code)} className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold">
+                        {copied === link.code ? 'Copied!' : 'Copy link'}
+                      </button>
+                    </div>
+                  </>
                 )}
               </li>
             ))}
