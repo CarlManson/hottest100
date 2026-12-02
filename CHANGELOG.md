@@ -9,6 +9,10 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Fixed — join links with an old code
+- If a join link's code has been changed since it was sent, the Join screen now shows the code box (empty) with "The code in your link doesn't work any more" so people can type the new one, instead of an error they couldn't get past
+- Settings → Players hides the join link while a new code is typed but not saved, so the link you copy always has the code that works
+
 ### Changed — your own mate says when they're not in the party you're looking at
 - When the Who's playing dropdown is on a party you're not in, your row still shows (dashed outline) with "You're not in Work" underneath, and a **Join** button when that party is open to you
 

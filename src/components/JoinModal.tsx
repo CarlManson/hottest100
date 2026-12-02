@@ -23,7 +23,10 @@ export const JoinModal: React.FC<JoinModalProps> = ({ initialCode = '', onClose,
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [joining, setJoining] = useState(false);
-  const codeFromLink = !!initialCode;
+  // A code from the link stays hidden, unless the server turns it down (an old link, or the
+  // code was changed since): then the box shows so it can be fixed without leaving.
+  const [showCode, setShowCode] = useState(!initialCode);
+  const codeFromLink = !showCode;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,7 +45,16 @@ export const JoinModal: React.FC<JoinModalProps> = ({ initialCode = '', onClose,
       if (signInError) throw new Error(signInError);
       onJoined();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not join. Please try again.');
+      const message = err instanceof Error ? err.message : 'Could not join. Please try again.';
+      if (/join code isn't right/i.test(message)) {
+        if (codeFromLink) setCode('');
+        setShowCode(true);
+        setError(codeFromLink
+          ? "The code in your link doesn't work any more. Type in the latest code from whoever runs your Fairest 100."
+          : message);
+      } else {
+        setError(message);
+      }
     } finally {
       setJoining(false);
     }
@@ -60,7 +72,7 @@ export const JoinModal: React.FC<JoinModalProps> = ({ initialCode = '', onClose,
             <div>
               <label htmlFor="join-code" className="block text-sm font-semibold text-gray-700 mb-1">Join code</label>
               <input id="join-code" value={code} onChange={(e) => setCode(e.target.value)} className={inputClass}
-                placeholder="From whoever runs your Fairest 100" autoCapitalize="none" autoComplete="off" required autoFocus />
+                placeholder="From whoever runs your Fairest 100" autoCapitalize="none" autoComplete="off" required autoFocus={!initialCode} />
             </div>
           )}
           <div>
