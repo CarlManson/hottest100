@@ -9,6 +9,12 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Changed — tidier Mates & Picks on phones
+- A mate's picks are now one card instead of three. On phones, a switch at the top flips between **Find songs** and **Sam's picks 3/10** (the count pops as you add), so you no longer scroll past the whole song list to see the top 10, or past ten empty slots to get back
+- The picks side shows one "7 to go · Find songs" row instead of the empty slots, and opens by itself when the 10th song goes in, with the "all set" box. A mate who already has 10 opens on their picks
+- The tip is one short line, and the floating "3 of 10 picked · See picks" bar is gone
+- Desktop keeps the song finder and the dark Top 10 side by side, now inside the same card
+
 ### Added — add a missing song from Mates & Picks
 - Under Find songs, **Can't find a song? Add it** opens a popup: song title, artist (suggests artists already in the list) and an Australian artist tick. If a search found nothing, the popup starts with what you typed
 - **No double entries**: as you type, songs that look the same show up underneath ("Is it one of these?"), ignoring case, accents, punctuation and "feat." bits, with a **Pick this** button. If it's the same song, the Add button is switched off. The database checks again and hands back the song that's there instead of adding a copy
