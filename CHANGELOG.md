@@ -9,6 +9,9 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Changed — the phone menu closes when you tap outside it
+- Below 1024px, tapping or clicking anywhere outside the open menu (or pressing Escape) now closes it, instead of leaving it open until you hit the menu button again
+
 ### Changed — tip the winner before the "all set" list, and new mates join your party
 - When a mate's 10th song goes in and they haven't tipped a winner, the picks card turns gold and asks for the #1 ("Top 10 done! Now tip the #1", +50 if it wins) with every crown highlighted, instead of jumping straight to the finished list. Tipping one (or **Skip for now**) then shows the finished list with the "all set" box. A full top 10 still waiting on a tip opens on the songs
 - The "all set" box only points at mates this login can pick for. When there's none left, **Add another mate** becomes the main button and jumps to the name box, ready to type. It no longer shows on someone else's mate
