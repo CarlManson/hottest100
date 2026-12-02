@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { findSongLookalikes } from '../utils/songDuplicates';
+import { normalise } from '../utils/triplejMatch';
 import { SongArtwork } from './SongArtwork';
 import { Icon } from './icons/Icon';
 
@@ -35,20 +36,33 @@ export const AddSongModal: React.FC<Props> = ({ initialTitle = '', pickFor, onCl
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<Done | null>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const artistRef = useRef<HTMLInputElement>(null);
+  // The parent hands a new onClose on every render (live updates re-render it), so keep it in a ref:
+  // re-running the effect used to pull focus back to the first box while someone was typing
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
-    titleRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    artistRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   const artists = useMemo(
     () => Array.from(new Set(songs.map((s) => s.artist))).sort((a, b) => a.localeCompare(b)),
     [songs]
   );
-  const lookalikes = useMemo(() => findSongLookalikes(title, artist, songs), [title, artist, songs]);
+  // Artist typed but no title yet: show what that artist already has in the list
+  const artistSongs = useMemo(() => {
+    const key = normalise(artist);
+    if (key.length < 2 || normalise(title).length >= 2) return [];
+    return songs.filter((s) => normalise(s.artist) === key).slice(0, 6);
+  }, [artist, title, songs]);
+  const lookalikes = useMemo(
+    () => (artistSongs.length > 0 ? artistSongs.map((song) => ({ song, exact: false })) : findSongLookalikes(title, artist, songs)),
+    [artistSongs, title, artist, songs]
+  );
   const exact = lookalikes.find((l) => l.exact);
   const canSubmit = title.trim().length > 0 && artist.trim().length > 0 && !exact && !saving;
 
@@ -79,7 +93,7 @@ export const AddSongModal: React.FC<Props> = ({ initialTitle = '', pickFor, onCl
     setTitle('');
     setArtist('');
     setIsAustralian(false);
-    setTimeout(() => titleRef.current?.focus(), 0);
+    setTimeout(() => artistRef.current?.focus(), 0);
   };
 
   return (
@@ -126,10 +140,30 @@ export const AddSongModal: React.FC<Props> = ({ initialTitle = '', pickFor, onCl
             <p className="text-sm text-gray-600 mb-3">
               Can't find it in the list? Add it here and it's there for everyone{pickFor ? `, and it goes straight into ${pickFor.name}'s picks` : ''}.
             </p>
+            <label className="block text-sm font-semibold text-gray-700 mb-1" htmlFor="add-song-artist-input">Artist</label>
+            <input
+              id="add-song-artist-input"
+              ref={artistRef}
+              type="text"
+              autoComplete="off"
+              list="add-song-artists"
+              value={artist}
+              onChange={(e) => {
+                const value = e.target.value;
+                setArtist(value);
+                // Picked a known artist: copy their Australian tick
+                const known = songs.find((s) => normalise(s.artist) === normalise(value));
+                if (known) setIsAustralian(!!known.isAustralian);
+              }}
+              className="w-full p-3 border border-gray-300 rounded-lg mb-3 text-base"
+              maxLength={200}
+            />
+            <datalist id="add-song-artists">
+              {artists.map((a) => <option key={a} value={a} />)}
+            </datalist>
             <label className="block text-sm font-semibold text-gray-700 mb-1" htmlFor="add-song-title-input">Song title</label>
             <input
               id="add-song-title-input"
-              ref={titleRef}
               type="text"
               autoComplete="off"
               value={title}
@@ -137,20 +171,6 @@ export const AddSongModal: React.FC<Props> = ({ initialTitle = '', pickFor, onCl
               className="w-full p-3 border border-gray-300 rounded-lg mb-3 text-base"
               maxLength={200}
             />
-            <label className="block text-sm font-semibold text-gray-700 mb-1" htmlFor="add-song-artist-input">Artist</label>
-            <input
-              id="add-song-artist-input"
-              type="text"
-              autoComplete="off"
-              list="add-song-artists"
-              value={artist}
-              onChange={(e) => setArtist(e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg mb-3 text-base"
-              maxLength={200}
-            />
-            <datalist id="add-song-artists">
-              {artists.map((a) => <option key={a} value={a} />)}
-            </datalist>
             <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-4 cursor-pointer">
               <input type="checkbox" checked={isAustralian} onChange={(e) => setIsAustralian(e.target.checked)} className="w-5 h-5" />
               Australian artist
@@ -159,7 +179,11 @@ export const AddSongModal: React.FC<Props> = ({ initialTitle = '', pickFor, onCl
             {lookalikes.length > 0 && (
               <div className={`add-song-lookalikes rounded-xl p-3 mb-4 border ${exact ? 'bg-amber-50 border-amber-400' : 'bg-gray-50 border-gray-200'}`}>
                 <p className="text-sm font-bold text-gray-800 mb-2">
-                  {exact ? 'That song is already in the list' : 'Is it one of these?'}
+                  {exact
+                    ? 'That song is already in the list'
+                    : artistSongs.length > 0
+                      ? `Already in the list by ${artistSongs[0].artist}`
+                      : 'Is it one of these?'}
                 </p>
                 <div className="space-y-2">
                   {lookalikes.map(({ song, exact: same }) => {

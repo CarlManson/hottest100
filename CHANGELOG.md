@@ -19,6 +19,8 @@
 - Someone else's mate opens on just their picks (no song finder, no × or crown buttons, no "Saved"), with the "you can look but not change" note
 
 ### Added — add a missing song from Mates & Picks
+- **Fixed**: typing in the popup no longer jumps back to the first box. Any live update on the page used to pull the cursor back, so you couldn't pick an artist
+- **Artist comes first** now. Pick a known artist and their songs already in the list show underneath, and the Australian artist tick copies theirs
 - Under Find songs, **Can't find a song? Add it** opens a popup: song title, artist (suggests artists already in the list) and an Australian artist tick. If a search found nothing, the popup starts with what you typed
 - **No double entries**: as you type, songs that look the same show up underneath ("Is it one of these?"), ignoring case, accents, punctuation and "feat." bits, with a **Pick this** button. If it's the same song, the Add button is switched off. The database checks again and hands back the song that's there instead of adding a copy
 - Once added, a green **Song added** box confirms it, and the song goes straight into the mate's top 10 if there's room. "Add another" or "Done" from there
