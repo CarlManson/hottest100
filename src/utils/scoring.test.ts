@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateScore, getLeaderboard, calculateWinnerBonus, calculateMaxPossibleScore, WINNER_PICK_BONUS, WINNER_PICK_RULE } from './scoring';
+import { calculateScore, getLeaderboard, calculateWinnerBonus, calculateMaxPossibleScore, WINNER_PICK_BONUS, WINNER_PICK_RULE, CONSOLATION_RULE, consolationRevealed } from './scoring';
 import type { CountdownResult, FamilyMember } from '../types';
 
 const member = (id: string, songIds: string[]): FamilyMember => ({
@@ -70,6 +70,12 @@ describe('winner pick bonus', () => {
 
   it('spells out the tiers', () => {
     expect(WINNER_PICK_RULE).toBe('50 for #1, 20 for #2 and 10 for #3');
+    expect(CONSOLATION_RULE).toBe('20 for #2 and 10 for #3');
+  });
+
+  it('keeps the consolation prize quiet until #3 is in', () => {
+    expect(consolationRevealed(h100([['a', 4]]))).toBe(false);
+    expect(consolationRevealed(h100([['a', 3]]))).toBe(true);
   });
 
   it('adds 50 when the pick is #1, even outside the top ten', () => {

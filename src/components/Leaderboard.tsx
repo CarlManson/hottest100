@@ -8,7 +8,7 @@ import { GroupMenu } from './GroupMenu';
 import { Icon } from './icons/Icon';
 import { PreCountdownNotice } from './PreCountdownNotice';
 import { WinnerPickBadge } from './WinnerPick';
-import { WINNER_PICK_RULE, calculateWinnerBonus } from '../utils/scoring';
+import { CONSOLATION_RULE, WINNER_PICK_BONUS, calculateWinnerBonus, consolationRevealed } from '../utils/scoring';
 import { getPickPosition } from '../utils/winnerPick';
 import { RankAvatar } from './RankAvatar';
 
@@ -193,7 +193,7 @@ export const Leaderboard: React.FC = () => {
                   <div className="winner-pick-match p-2 sm:p-3 bg-yellow-50 rounded-lg border-l-4 border-yellow-500">
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-sm sm:text-base truncate"><Icon name="crown" /> {position === 1 ? 'Called the winner' : `Tip landed at #${position}`}</div>
+                        <div className="font-semibold text-sm sm:text-base truncate"><Icon name="crown" /> {position === 1 ? 'Called the winner' : `Consolation prize (#${position})`}</div>
                         <div className="text-xs sm:text-sm text-gray-600 truncate">{song ? `${song.title} · ${song.artist}` : ''}</div>
                       </div>
                       <div className="text-right ml-2">
@@ -255,7 +255,7 @@ export const Leaderboard: React.FC = () => {
           <li>• <strong>Before Hottest 200 is revealed:</strong> Hottest 100 songs score 1-100 points (Position #100 = 1 pt, #1 = 100 pts)</li>
           <li>• <strong>After Hottest 200 is revealed:</strong> Hottest 100 scores 101-200 points (Position #100 = 101 pts, #1 = 200 pts), Hottest 200 scores 1-100 points (Position #200 = 1 pt, #101 = 100 pts)</li>
           <li>• Only songs that appear in the countdown earn points</li>
-          <li>• <strong>Winner pick:</strong> the song you tipped to win earns bonus points if it makes the top three: {WINNER_PICK_RULE} (it doesn't have to be in your top 10)</li>
+          <li>• <strong>Winner pick:</strong> +{WINNER_PICK_BONUS} points if the song you picked to win finishes #1 (it doesn't have to be in your top 10){consolationRevealed(countdownResults) && <>. Consolation prize: {CONSOLATION_RULE}</>}</li>
           <li>• Efficiency % = Your score vs the max possible score from top 10 songs currently in the countdown</li>
         </ul>
       </div>

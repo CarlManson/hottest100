@@ -77,8 +77,8 @@ describe('tipCallout', () => {
     getTippedSongs([m('Sam', 'a'), m('Jo', 'a'), m('Kim', 'b')], [song('a'), song('b')], results, []);
 
   it('says whose tip landed at #3 or #2', () => {
-    expect(tipCallout('a', 3, tipped([r('a', 3)]))).toBe("Sam and Jo's tip lands at #3. +10 each");
-    expect(tipCallout('b', 2, tipped([r('b', 2)]))).toBe("Kim's tip lands at #2. +20");
+    expect(tipCallout('a', 3, tipped([r('a', 3)]))).toBe("Consolation prize! Sam and Jo's tip lands at #3. +10 each");
+    expect(tipCallout('b', 2, tipped([r('b', 2)]))).toBe("Consolation prize! Kim's tip lands at #2. +20");
   });
 
   it('calls the #1, or says nobody did', () => {
