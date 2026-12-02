@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { groupSlug } from '../utils/groups';
 import type { Group } from '../types';
+import { Icon } from './icons/Icon';
 
 type Draft = { id?: string; name: string; emoji: string; memberIds: string[]; startIds: string[]; closed?: boolean };
 
@@ -231,7 +232,7 @@ export const PartyManager: React.FC = () => {
                     <div className="font-bold text-gray-900">
                       {group.emoji && <span className="mr-1.5">{group.emoji}</span>}
                       {group.name}
-                      {group.closed && <span className="party-closed-badge ml-2 align-middle text-[11px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">Closed</span>}
+                      {group.closed && <span className="party-closed-badge ml-1.5 inline-block align-[-0.15em] text-gray-600"><Icon name="lock" size="1.1em" title="Closed party" /></span>}
                     </div>
                     <div className="text-xs sm:text-sm text-gray-600 mt-0.5">
                       {group.memberIds.length === 0
