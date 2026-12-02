@@ -10,6 +10,9 @@
 - Run `supabase-add-join-links.sql` in the Supabase SQL Editor for several join links with a party each (after the `players` function is redeployed)
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Added — Parties in Settings
+- Settings has a **Parties** tab (Admin and Host) with the same party editor as Mates & Picks, so you can make a party and give a join link to it without leaving Settings. Settings → Players → Join links has a "Manage parties" link to it
+
 ### Added — several join links, each with a party
 - Settings → Players now has **Join links**: add as many as you like, each with its own code and a party that new players start in (they can still join or leave parties after). Copy or remove each link on its own; removing one stops new people joining with it, logins already made keep working
 - Someone who joins with a party's link lands on Mates & Picks with that party already showing

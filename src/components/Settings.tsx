@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PlayersSettings } from './PlayersSettings';
+import { PartyManager } from './PartyManager';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { AppIconSetting } from './AppIconSetting';
@@ -43,7 +44,7 @@ Be observant, funny, and engaging about their musical preferences. Keep it frien
 Return format:
 MUSIC_TASTE: [Your 3-4 sentence analysis here]`;
 
-type TabType = 'event' | 'players' | 'style' | 'ai' | 'songs' | 'data';
+type TabType = 'event' | 'parties' | 'players' | 'style' | 'ai' | 'songs' | 'data';
 
 export const Settings: React.FC = () => {
   const {
@@ -61,7 +62,7 @@ export const Settings: React.FC = () => {
   } = useApp();
 
   // Hosts only get the Event tab; the rest is for the Admin
-  const { isAdmin } = useAuth();
+  const { isAdmin, isStaff } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('event');
 
   // Countdown settings
@@ -458,7 +459,7 @@ export const Settings: React.FC = () => {
       <div className="mb-6">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">Settings</h1>
         <p className="text-sm sm:text-base text-gray-600">
-          {isAdmin ? 'Manage the event, player logins, style, AI prompts, songs, and data' : 'Set the countdown date. Songs, style and data are looked after by the Admin.'}
+          {isAdmin ? 'Manage the event, parties, player logins, style, AI prompts, songs, and data' : 'Set the countdown date and manage parties. Songs, style and data are looked after by the Admin.'}
         </p>
       </div>
 
@@ -474,6 +475,18 @@ export const Settings: React.FC = () => {
         >
           <Icon name="calendar" /> Event
         </button>
+        {isStaff && (
+        <button
+          onClick={() => setActiveTab('parties')}
+          className={`px-4 py-2 font-semibold transition whitespace-nowrap ${
+            activeTab === 'parties'
+              ? 'text-primary-600 border-b-2 border-primary-600'
+              : 'text-gray-600 hover:text-gray-800'
+          }`}
+        >
+          <Icon name="star" /> Parties
+        </button>
+        )}
         {isAdmin && (<>
         <button
           onClick={() => setActiveTab('players')}
@@ -534,7 +547,10 @@ export const Settings: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'players' && isAdmin && <PlayersSettings />}
+      {/* The same party editor as Mates & Picks, so parties can be set up beside the join links */}
+      {activeTab === 'parties' && isStaff && <PartyManager />}
+
+      {activeTab === 'players' && isAdmin && <PlayersSettings onManageParties={() => setActiveTab('parties')} />}
 
       {activeTab === 'style' && (
         <div className="space-y-6">
