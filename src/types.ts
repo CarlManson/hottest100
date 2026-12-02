@@ -69,6 +69,8 @@ export interface Group {
   memberIds: string[];
   /** Who made it (groups.owner_id); players can change only their own */
   ownerId?: string;
+  /** Closed parties can't be joined; only the maker and Admin/Host add mates. Undefined until the column exists. */
+  closed?: boolean;
 }
 
 export interface AppState {

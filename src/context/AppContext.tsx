@@ -18,6 +18,8 @@ interface AppContextType extends AppState {
   groups: Group[];
   /** False until supabase-add-groups.sql has been run */
   groupsAvailable: boolean;
+  /** False until supabase-add-party-joining.sql adds groups.closed */
+  groupsClosedAvailable: boolean;
   /** False until supabase-add-winner-pick.sql has been run */
   winnerPickAvailable: boolean;
   setWinnerPick: (memberId: string, songId: string | null) => Promise<void>;
@@ -71,6 +73,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [archives, setArchives] = useState<ArchiveSummary[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [groupsAvailable, setGroupsAvailable] = useState(false);
+  const [groupsClosedAvailable, setGroupsClosedAvailable] = useState(false);
   const [winnerPickAvailable, setWinnerPickAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isGeneratingProfiles, setIsGeneratingProfiles] = useState(false);
@@ -369,11 +372,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const loadGroups = async () => {
-    const [groupsRes, membersRes] = await Promise.all([
+    const [groupsRes, membersRes, closedRes] = await Promise.all([
       (supabase.from('groups' as never) as any).select('*').order('name', { ascending: true }),
       fetchAllRows((from, to) => (supabase.from('group_members' as never) as any)
         .select('*').order('group_id').order('family_member_id').range(from, to)),
+      // Errors until supabase-add-party-joining.sql adds the column, which hides the Closed switch
+      (supabase.from('groups' as never) as any).select('closed').limit(1),
     ]);
+    setGroupsClosedAvailable(!closedRes.error);
 
     // Tables not created yet: hide group features rather than erroring
     if (groupsRes.error || membersRes.error) {
@@ -388,6 +394,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       name: row.name,
       emoji: row.emoji || undefined,
       ownerId: row.owner_id || undefined,
+      closed: typeof row.closed === 'boolean' ? row.closed : undefined,
       memberIds: (membersRes.data || [])
         .filter((m: any) => m.group_id === row.id)
         .map((m: any) => m.family_member_id),
@@ -395,7 +402,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const saveGroup = async (group: Omit<Group, 'id'> & { id?: string }, previousMemberIds: string[] = []) => {
-    const fields = { name: group.name.trim(), emoji: group.emoji?.trim() || null };
+    const fields: Record<string, unknown> = { name: group.name.trim(), emoji: group.emoji?.trim() || null };
+    // Only send `closed` once supabase-add-party-joining.sql has added the column
+    if (group.closed !== undefined) fields.closed = group.closed;
     let groupId = group.id;
 
     if (groupId) {
@@ -1097,6 +1106,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         loadArchiveData,
         groups,
         groupsAvailable,
+        groupsClosedAvailable,
         winnerPickAvailable,
         setWinnerPick,
         saveGroup,
