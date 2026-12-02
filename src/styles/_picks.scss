@@ -377,7 +377,7 @@ $primary: var(--brand-primary, #2552c8);
 }
 .picks-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.25rem;
     padding: 0.25rem;
     margin-bottom: 0.75rem;
@@ -399,13 +399,14 @@ $primary: var(--brand-primary, #2552c8);
     font-weight: 800;
     font-size: 0.875rem;
     color: var(--color-gray-600);
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
     transition: background 0.15s, color 0.15s;
     &.is-active { background: white; color: $ink; box-shadow: 0 1px 4px rgb(0 0 0 / 0.12); }
     &:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
 }
+.picks-tab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .picks-tab-count {
     flex-shrink: 0;
     font-size: 0.75rem;

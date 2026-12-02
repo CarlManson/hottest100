@@ -552,7 +552,8 @@ export const VotingInterface: React.FC = () => {
                 className={`picks-tab${pickView === 'picks' ? ' is-active' : ''}`}
                 onClick={() => setPickView('picks')}
               >
-                {selectedMember.name}'s picks
+                {/* First name only, cut short if it's still long, so the switch never pushes the page wider */}
+                <span className="picks-tab-label">{selectedMember.name.trim().split(/\s+/)[0]}'s picks</span>
                 <span key={selectedMember.votes.length} className={`picks-tab-count${selectedMember.votes.length === 10 ? ' is-full' : ''}`}>
                   {selectedMember.votes.length}/10
                 </span>
