@@ -455,6 +455,7 @@ export const VotingInterface: React.FC = () => {
         {!atMateLimit && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); handleAddMember(); }}>
           <input
             type="text"
+            id="picks-new-mate"
             placeholder={!isPlayer && myMates.length === 0 ? 'Your name' : "A mate's name"}
             aria-label="Name"
             className="flex-1 min-w-0 p-2 sm:p-3 border-2 border-gray-300 rounded-lg focus:border-primary-500 focus:outline-none text-sm sm:text-base"
@@ -864,14 +865,24 @@ export const VotingInterface: React.FC = () => {
                 })()}
               </div>
             )}
-            {selectedMember.votes.length === 10 && !votesLocked && !tipWinner && (() => {
-              const next = myMates.find((m) => m.id !== selectedMember.id && m.votes.length < 10);
+            {selectedMember.votes.length === 10 && !votesLocked && !tipWinner && canEdit(selectedMember) && (() => {
+              // Only point at a mate this login can actually pick for
+              const next = myMates.find((m) => m.id !== selectedMember.id && m.votes.length < 10 && canEdit(m));
+              const addAnother = () => {
+                setSelectedMember(null);
+                // To the name box, ready to type
+                setTimeout(() => {
+                  const input = document.getElementById('picks-new-mate') as HTMLInputElement | null;
+                  input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  input?.focus({ preventScroll: true });
+                }, 50);
+              };
               return (
                 <div className="picks-complete">
                   <p className="picks-complete-title"><Icon name="success" /> {selectedMember.name}'s all set</p>
                   <p className="picks-complete-text">
                     {winnerPickAvailable && !selectedMember.winnerSongId ? 'No winner tipped. Tap a crown any time before the countdown for +50. ' : ''}
-                    {next ? `${next.name} still needs picks.` : 'Add another mate, or you\'re done.'}
+                    {next ? `${next.name} still needs picks.` : atMateLimit ? 'That\'s everyone. You\'re done!' : 'Add another mate, or you\'re done.'}
                   </p>
                   <div className="picks-complete-actions">
                     {next && (
@@ -880,8 +891,8 @@ export const VotingInterface: React.FC = () => {
                       </button>
                     )}
                     {!atMateLimit && (
-                      <button type="button" className="picks-complete-secondary" onClick={() => { setSelectedMember(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-                        Add another mate
+                      <button type="button" className={next ? 'picks-complete-secondary' : 'picks-complete-button'} onClick={addAnother}>
+                        Add another mate{!next && <> <Icon name="arrow-right" /></>}
                       </button>
                     )}
                   </div>
