@@ -889,10 +889,13 @@ export const Settings: React.FC = () => {
                         </div>
                       </div>
                       <button
+                        type="button"
                         onClick={() => removeSong(song.id)}
-                        className="text-red-600 hover:text-red-800 text-sm font-semibold flex-shrink-0"
+                        aria-label={`Remove ${song.title} by ${song.artist}`}
+                        title="Remove song"
+                        className="current-song-remove w-10 h-10 flex items-center justify-center rounded-lg text-lg text-red-600 hover:text-red-800 hover:bg-red-50 flex-shrink-0"
                       >
-                        Remove
+                        <Icon name="close" />
                       </button>
                     </div>
                   ))}

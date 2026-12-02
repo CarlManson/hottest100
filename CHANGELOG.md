@@ -10,6 +10,7 @@
 
 ### Added — search Current Songs
 - Settings → Songs → Current Songs has a search bar. Type part of a song title or artist (or both, like "lorde royals") to narrow the list, with a "Showing 12 of 1,017" count. Case and accents don't matter, so "beyonce" finds Beyoncé
+- Each song in that list has an **×** button to remove it, in place of the "Remove" text
 
 ### Changed — Countdown song list
 - On the Countdown page the songs still to add now sit in their own scrolling box on every screen size, so you can scroll the whole catalogue on a phone without searching first (before, phones showed only the first 8)
