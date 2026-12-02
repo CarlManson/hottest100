@@ -276,7 +276,7 @@ $primary: var(--brand-primary, #2552c8);
         flex: 1;
         min-width: 0;
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: auto 1fr auto;
         gap: 0.25rem 0.5rem;
         align-items: center;
         text-align: left;
@@ -287,7 +287,8 @@ $primary: var(--brand-primary, #2552c8);
     &-name { font-weight: 800; color: $ink; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     &-status { font-size: 0.8125rem; font-weight: 700; color: var(--color-gray-600); white-space: nowrap; }
     &-status.is-done { color: #1f8a4c; }
-    &-bar { grid-column: 1 / -1; height: 0.3125rem; border-radius: 999px; background: var(--color-gray-200); overflow: hidden; }
+    &-avatar { grid-row: span 2; --avatar-size: 2.5rem; }
+    &-bar { grid-column: 2 / -1; height: 0.3125rem; border-radius: 999px; background: var(--color-gray-200); overflow: hidden; }
     &-bar-fill { height: 100%; background: $primary; border-radius: inherit; }
     &-bar-fill.is-done { background: #2fb36a; }
 }

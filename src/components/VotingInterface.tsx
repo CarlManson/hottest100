@@ -9,6 +9,8 @@ import { Icon } from './icons/Icon';
 import { PartyManager } from './PartyManager';
 import { MyLoginCard } from './MyLoginCard';
 import { useAuth } from '../context/AuthContext';
+import { MateAvatar } from './MateAvatar';
+import { AvatarEditor } from './AvatarEditor';
 
 /** How the Find songs list is ordered. Remembered per browser. */
 type SongSort = 'artist' | 'title' | 'popular';
@@ -51,6 +53,7 @@ export const VotingInterface: React.FC = () => {
     getProfileForMember,
     winnerPickAvailable,
     setWinnerPick,
+    avatarsAvailable,
   } = useApp();
   const { isStaff, isAdmin, isPlayer, userId, displayName, username } = useAuth();
   const [newMemberName, setNewMemberName] = useState('');
@@ -408,6 +411,7 @@ export const VotingInterface: React.FC = () => {
               return (
                 <li key={member.id} className={`picks-mate ${selectedMember?.id === member.id ? 'is-selected' : ''}`}>
                   <button type="button" className="picks-mate-main" onClick={() => handleEditVotes(member)}>
+                    <MateAvatar member={member} className="picks-mate-avatar" />
                     <span className="picks-mate-name">
                       {member.name}
                       {isPlayer && member.userId === userId && <span className="picks-mate-you">You</span>}
@@ -421,7 +425,7 @@ export const VotingInterface: React.FC = () => {
                   <button
                     onClick={() => handleStartEdit(member)}
                     className="text-blue-600 hover:text-blue-800 p-2 rounded-lg hover:bg-blue-50"
-                    title="Rename or AI profile"
+                    title="Picture, name or AI profile"
                     aria-label={`Manage ${member.name}`}
                   >
                     <Icon name="edit" />
@@ -720,7 +724,7 @@ export const VotingInterface: React.FC = () => {
                   onClick={() => setExpandedMember(expandedMember === member.id ? null : member.id)}
                   className="w-full flex items-center justify-between p-4 text-left hover:bg-gray-50 transition"
                 >
-                  <h4 className="text-lg font-bold text-gray-800">{member.name}</h4>
+                  <h4 className="text-lg font-bold text-gray-800 flex items-center gap-2"><MateAvatar member={member} size="2rem" />{member.name}</h4>
                   <div className="flex items-center gap-2">
                     <span className="bg-primary-500 text-white px-2.5 py-0.5 rounded-full font-bold text-xs">
                       {member.votes.length}/10
@@ -784,7 +788,7 @@ export const VotingInterface: React.FC = () => {
                 className="bg-white rounded-xl shadow-lg p-4 sm:p-6 border-2 border-primary-200"
               >
                 <div className="flex items-center justify-between mb-3 sm:mb-4">
-                  <h4 className="text-lg sm:text-xl font-bold text-gray-800">{member.name}</h4>
+                  <h4 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2 min-w-0"><MateAvatar member={member} size="2.5rem" /><span className="truncate">{member.name}</span></h4>
                   <span className="bg-primary-500 text-white px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full font-bold text-xs sm:text-sm">
                     {member.votes.length}/10
                   </span>
@@ -859,6 +863,10 @@ export const VotingInterface: React.FC = () => {
                   ×
                 </button>
               </div>
+
+              {avatarsAvailable && (
+                <AvatarEditor member={familyMembers.find((m) => m.id === editingMember.id) ?? editingMember} />
+              )}
 
               {/* Rename Section */}
               <div className="mb-6">

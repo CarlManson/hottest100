@@ -1,5 +1,6 @@
 import React from 'react';
 import type { FamilyMember } from '../types';
+import { MateAvatar } from './MateAvatar';
 
 interface PickerChipsProps {
   pickers: FamilyMember[] | undefined;
@@ -20,6 +21,7 @@ export const PickerChips: React.FC<PickerChipsProps> = ({ pickers, myMateId, max
     <div className={`picker-chips ${className}`} aria-label={`Picked by ${pickers.map((p) => p.name).join(', ')}`}>
       {shown.map((p) => (
         <span key={p.id} className={`picker-chip ${p.id === myMateId ? 'is-you' : ''}`}>
+          <MateAvatar member={p} />
           {p.id === myMateId ? 'You' : p.name}
         </span>
       ))}

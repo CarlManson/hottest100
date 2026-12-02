@@ -9,6 +9,7 @@ import { Icon } from './icons/Icon';
 import { PreCountdownNotice } from './PreCountdownNotice';
 import { WinnerPickBadge } from './WinnerPick';
 import { WINNER_PICK_BONUS, calculateWinnerBonus } from '../utils/scoring';
+import { RankAvatar } from './RankAvatar';
 
 export const Leaderboard: React.FC = () => {
   const {
@@ -105,15 +106,7 @@ export const Leaderboard: React.FC = () => {
                         : 'bg-gray-50 hover:bg-gray-100'
                     }`}
                   >
-                    <div className={`flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full font-bold text-lg sm:text-xl ${
-                      entry.score === 0 ? 'bg-gray-200 text-gray-400' :
-                      rank === 1 ? 'bg-yellow-500 text-white' :
-                      rank === 2 ? 'bg-gray-400 text-white' :
-                      rank === 3 ? 'bg-amber-600 text-white' :
-                      'bg-gray-300 text-gray-700'
-                    }`}>
-                      {entry.score === 0 ? '-' : rank}
-                    </div>
+                    <RankAvatar member={entry.member} rank={entry.score === 0 ? null : rank} className="w-12 h-12 sm:w-14 sm:h-14 text-lg sm:text-xl" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <div className="font-semibold text-sm sm:text-lg truncate">{entry.member.name}</div>

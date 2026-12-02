@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import { useScoreBumps } from '../hooks/useScoreBumps';
 import { WinnerPickBadge } from './WinnerPick';
 import { Icon } from './icons/Icon';
+import { RankAvatar } from './RankAvatar';
 
 export interface LeaderboardEntry {
   member: FamilyMember;
@@ -93,15 +94,7 @@ export const HomeLeaderboard: React.FC<HomeLeaderboardProps> = ({
               } ${profile ? 'cursor-pointer hover:shadow-md' : ''}`}
             >
               <div className="rank-badge-wrap flex flex-col items-center gap-0.5">
-                <div className={`rank-badge flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full font-bold text-lg sm:text-xl ${
-                  entry.score === 0 ? 'bg-gray-200 text-gray-400' :
-                  rank === 1 ? 'bg-yellow-500 text-white' :
-                  rank === 2 ? 'bg-gray-400 text-white' :
-                  rank === 3 ? 'bg-amber-600 text-white' :
-                  'bg-gray-300 text-gray-700'
-                }`}>
-                  {entry.score === 0 ? '-' : rank}
-                </div>
+                <RankAvatar member={entry.member} rank={entry.score === 0 ? null : rank} className="rank-badge w-12 h-12 sm:w-14 sm:h-14 text-lg sm:text-xl" />
                 <RankMove move={moves.get(entry.member.id)} />
               </div>
               <div className="member-info flex-1 min-w-0">

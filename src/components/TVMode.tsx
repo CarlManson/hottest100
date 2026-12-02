@@ -20,6 +20,7 @@ import { groupSlug } from '../utils/groups';
 import { pickersBySong } from '../utils/pickers';
 import { TvNowArt, TvNowPlaying, TvClimb, TvStandings, TvRecent } from './TvLive';
 import { useFitToBox } from '../hooks/useFitToBox';
+import { MateAvatar } from './MateAvatar';
 
 // TV Mode - Simplified view for large screens
 export const TVMode: React.FC = () => {
@@ -241,6 +242,7 @@ export const TVMode: React.FC = () => {
                     const ready = member.votes.length === 10;
                     return (
                       <li key={member.id} className={`tv-pre__chip ${ready ? 'is-ready' : ''}`}>
+                        <MateAvatar member={member} />
                         <span className="tv-pre__chip-name">{member.name}</span>
                         {profile?.label && <span className="tv-pre__chip-label">{profile.label}</span>}
                         <span className="tv-pre__chip-picks">

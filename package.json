@@ -11,6 +11,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@dicebear/adventurer": "^9.4.3",
+    "@dicebear/big-smile": "^9.4.3",
+    "@dicebear/bottts": "^9.4.3",
+    "@dicebear/core": "^9.4.3",
+    "@dicebear/fun-emoji": "^9.4.3",
+    "@dicebear/lorelei": "^9.4.3",
+    "@dicebear/notionists": "^9.4.3",
+    "@dicebear/thumbs": "^9.4.3",
     "@supabase/supabase-js": "^2.90.0",
     "dotenv": "^17.2.3",
     "react": "^19.2.0",

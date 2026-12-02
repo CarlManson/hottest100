@@ -3,6 +3,7 @@ import type { CountdownResult, FamilyMember } from '../types';
 import { useMyMate } from '../hooks/useMyMate';
 import { ordinal, rankMap } from '../utils/ranks';
 import { getLeaderboard } from '../utils/scoring';
+import { MateAvatar } from './MateAvatar';
 
 interface MyStandingProps {
   /** Mates on the board being shown (a party's, or everyone) */
@@ -58,6 +59,7 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
 
   return (
     <div className="my-standing">
+      <MateAvatar member={me.member} />
       {started ? (
         <button type="button" className="my-standing-summary" onClick={jumpToRow} title={`${me.member.name}: show my row`}>
           {me.score === 0 ? (

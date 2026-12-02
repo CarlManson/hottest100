@@ -3,9 +3,19 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
+- Run `supabase-add-avatars.sql` in the Supabase SQL Editor to switch on mate pictures (until then every mate shows their fallback avatar and the Picture section stays hidden)
 - Run `supabase-add-party-joining.sql` in the Supabase SQL Editor so players can join parties (until then the Join button shows "Could not change the party")
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
+
+### Added — mate avatars
+- On the leaderboards (Home, Leaderboard page, Archive) the avatar and rank share one circle: the face sits faded behind the rank number, washed gold, silver or bronze for the top three and blue for everyone else
+- Every mate now has an avatar on Home, the leaderboards, TV mode (podium, standings and the pre-countdown list), Latest Entries' picker chips, "Who's in", Mates & Picks and the Archive
+- **Fallback avatar** for every mate without a picture: their initials on a circle of water in one of eight 2026 sea colours, with bubbles and a Riso-style offset print. It's worked out from the name, so it looks the same on every device
+- **Upload a photo** (Manage mate → Picture): drag and zoom to frame it in a circle. The app shrinks it to a 256px square (about 10-30 KB) before uploading, which also drops hidden details like the photo's location
+- **Make a cartoon**: seven DiceBear styles (Adventurer, Sketch, Doodle, Big smile, Emoji, Robot, Thumbs), six to choose from and a Shuffle button. Drawn in the browser with nothing sent to an outside site; it's saved as a small picture just like a photo. The artists are credited under the maker
+- Players can change pictures only for the mates their login owns. Admin and Host can change or **remove** any mate's picture (it shows on TV mode). The database enforces this: `supabase-add-avatars.sql` adds `family_members.avatar_path`, a public `avatars` storage bucket (images only, 200 KB a file) and write rules that check who owns the mate
+- Deleting a mate or replacing a picture deletes the old file. Archives keep their mates' pictures
 
 ### Fixed — podium with tied scores
 - A tie no longer leaves a podium step empty. Before, a tie for 1st (ranks 1, 1, 3) left the 2nd step blank. Now the three steps always hold the top three mates, each showing their shared rank: a tie for 1st is two gold steps marked 1 next to a bronze step marked 3, a tie for 2nd is two silver steps, and a three-way tie is three gold steps
