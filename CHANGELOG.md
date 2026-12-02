@@ -13,6 +13,7 @@
 - A player login whose own mate isn't on the list (never added, or taken out) no longer sees "Pick your 10 songs" with step 1 ticked after adding someone else. The intro, step tracker and Who's playing hint say to add yourself first, and the **Add yourself** button stays at the top
 - Picking for another mate shows "These are Jess's picks, not yours. You're not on the list yet." with an **Add yourself** button, and the "all set" box offers **Add yourself** first
 - Typing your own name (or username) in the name box adds you as yourself, linked to your login
+- Your own mate always shows in the list, whatever party is picked in the dropdown. Opening a mate the dropdown is hiding (from **Pick for …**, or a new mate added outside that party) switches it back to **All parties**, so the mate you're picking for is always in the list
 
 ### Changed — the phone menu closes when you tap outside it
 - Below 1024px, tapping or clicking anywhere outside the open menu (or pressing Escape) now closes it, instead of leaving it open until you hit the menu button again

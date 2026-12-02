@@ -108,7 +108,9 @@ export const VotingInterface: React.FC = () => {
   // Players see their own mates up top and everyone else's below (view only); Admin/Host already see everyone
   const otherMates = isStaff ? [] : familyMembers.filter((m) => !myMates.includes(m));
   const partyFilter = groupsAvailable ? groups.find((g) => g.id === mateParty) : undefined;
-  const showsMate = (m: FamilyMember) => !partyFilter || partyFilter.memberIds.includes(m.id);
+  // A player's own mate always shows, whatever party is picked
+  const showsMate = (m: FamilyMember) =>
+    !partyFilter || partyFilter.memberIds.includes(m.id) || (isPlayer && !!userId && m.userId === userId);
   const shownMine = myMates.filter(showsMate);
   const shownOthers = otherMates.filter(showsMate);
   const filtering = !!partyFilter;
@@ -168,6 +170,8 @@ export const VotingInterface: React.FC = () => {
 
   const handleEditVotes = (member: FamilyMember) => {
     setSelectedMember(member);
+    // Opening a mate the party dropdown is hiding (e.g. from "Pick for …") shows everyone again
+    if (!showsMate(member)) setMateParty('');
     // Someone else's mate opens on their picks to look at; a finished top 10 too
     // (a full top 10 still waiting on a winner tip opens on the songs, crowns at the ready)
     setPickView(!canEdit(member) || (member.votes.length >= 10 && !waitingOnWinner(member)) ? 'picks' : 'find');
@@ -221,6 +225,8 @@ export const VotingInterface: React.FC = () => {
     if (added) {
       setPendingId(null);
       setSelectedMember(added);
+      // A new mate who didn't go into the party being shown would vanish from the list
+      if (!showsMate(added) && addParty !== mateParty) setMateParty('');
       setScrollToPanel(true);
     }
   }
