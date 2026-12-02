@@ -63,6 +63,8 @@ export const VotingInterface: React.FC = () => {
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [addingSong, setAddingSong] = useState(false);
+  // Phones show one panel at a time: the song finder or the mate's picks (desktop shows both)
+  const [pickView, setPickView] = useState<'find' | 'picks'>('find');
   const [songSort, setSongSort] = useState<SongSort>(readSongSort);
   const changeSongSort = (sort: SongSort) => {
     setSongSort(sort);
@@ -121,6 +123,7 @@ export const VotingInterface: React.FC = () => {
 
   const handleEditVotes = (member: FamilyMember) => {
     setSelectedMember(member);
+    setPickView(member.votes.length >= 10 ? 'picks' : 'find');
     setExpandedMember(null); // Collapse any expanded accordion on mobile
 
     // Scroll to voting panel on mobile
@@ -268,6 +271,7 @@ export const VotingInterface: React.FC = () => {
         };
         updateFamilyMember(updatedMember);
         setSelectedMember(updatedMember);
+        if (updatedMember.votes.length === 10) setPickView('picks');
       }
     }
   };
@@ -480,8 +484,7 @@ export const VotingInterface: React.FC = () => {
         </div>
       )}
       {selectedMember && (
-        <div ref={votingPanelRef} className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
-          <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 lg:col-span-2">
+        <div ref={votingPanelRef} className="picks-board bg-white rounded-lg shadow-md p-4 sm:p-6 mb-4 sm:mb-6 scroll-mt-4">
             <div className="picks-panel-header">
               <h3 className="picks-section-title mb-0"><span className="picks-section-title-number">2</span> Picks for {selectedMember.name}</h3>
               <div className="picks-progress">
@@ -497,13 +500,39 @@ export const VotingInterface: React.FC = () => {
             )}
             {!votesLocked && canEdit(selectedMember) && (
               <p className="picks-tip mb-0">
-                Tap <Icon name="plus" /> to add a song, tap <Icon name="check" /> to take it out. Order doesn't matter.
-                {winnerPickAvailable && <> Tap the <Icon name="crown" /> on the one you reckon wins #1 for 50 bonus points.</>}
+                <Icon name="plus" /> adds a song, <Icon name="check" /> takes it out
+                {winnerPickAvailable && <>, <Icon name="crown" /> tips the #1 for +50</>}. Order doesn't matter.
               </p>
             )}
-          </div>
-          <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
-            <h3 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Find songs <span className="text-sm font-semibold text-gray-500">({songs.length.toLocaleString()} eligible)</span></h3>
+
+            {/* Phones: one panel at a time */}
+            <div className="picks-tabs lg:hidden" role="tablist" aria-label={`Picks for ${selectedMember.name}`}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={pickView === 'find'}
+                className={`picks-tab${pickView === 'find' ? ' is-active' : ''}`}
+                onClick={() => setPickView('find')}
+              >
+                <Icon name="music" /> Find songs
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={pickView === 'picks'}
+                className={`picks-tab${pickView === 'picks' ? ' is-active' : ''}`}
+                onClick={() => setPickView('picks')}
+              >
+                {selectedMember.name}'s picks
+                <span key={selectedMember.votes.length} className={`picks-tab-count${selectedMember.votes.length === 10 ? ' is-full' : ''}`}>
+                  {selectedMember.votes.length}/10
+                </span>
+              </button>
+            </div>
+
+          <div className="picks-panels">
+          <div className={`picks-find${pickView === 'find' ? '' : ' is-hidden-phone'}`}>
+            <h3 className="picks-panel-title hidden lg:block text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Find songs <span className="text-sm font-semibold text-gray-500">({songs.length.toLocaleString()} eligible)</span></h3>
             <input
               type="search"
               placeholder="Search by song or artist"
@@ -594,18 +623,10 @@ export const VotingInterface: React.FC = () => {
                 <Icon name="add" /> Can't find a song? Add it
               </button>
             )}
-            <button
-              type="button"
-              className="picks-sticky-bar lg:hidden"
-              onClick={() => document.getElementById('picks-top10')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            >
-              <span>{selectedMember.votes.length} of 10 picked{winnerPickAvailable && selectedMember.winnerSongId ? ' · winner tipped' : ''}</span>
-              <span className="underline">See picks</span>
-            </button>
           </div>
 
-          <div id="picks-top10" className="bg-gray-900 rounded-lg shadow-md p-4 sm:p-6 scroll-mt-4">
-            <h3 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4 text-white">
+          <div id="picks-top10" className={`picks-mine bg-gray-900 rounded-lg p-4 sm:p-6${pickView === 'picks' ? '' : ' is-hidden-phone'}`}>
+            <h3 className="hidden lg:block text-lg sm:text-xl font-semibold mb-3 sm:mb-4 text-white">
               {selectedMember.name}'s Top 10
             </h3>
             {(
@@ -649,6 +670,14 @@ export const VotingInterface: React.FC = () => {
                     </div>
                   );
                 })}
+                {!votesLocked && selectedMember.votes.length < 10 && canEdit(selectedMember) && (
+                  <button type="button" className="picks-slots-left lg:hidden" onClick={() => setPickView('find')}>
+                    <span>
+                      {selectedMember.votes.length === 0 ? 'No picks yet' : `${10 - selectedMember.votes.length} to go`}
+                    </span>
+                    <span className="picks-slots-left-action"><Icon name="music" /> Find songs</span>
+                  </button>
+                )}
                 {!votesLocked && Array.from({ length: 10 - selectedMember.votes.length }, (_, i) => (
                   <div key={`empty-${i}`} className="picks-slot-empty">
                     <span className="picks-slot-number">{selectedMember.votes.length + i + 1}</span>
@@ -718,6 +747,7 @@ export const VotingInterface: React.FC = () => {
                 </div>
               );
             })()}
+          </div>
           </div>
         </div>
       )}
