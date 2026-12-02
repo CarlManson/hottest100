@@ -7,6 +7,10 @@ import type { Song } from '../types';
 import { useCountdownSettings, useCountdown, formatDateForInput, parseDateFromInput } from '../hooks/useCountdownSettings';
 import { Icon } from './icons/Icon';
 
+/** Lower case with accents and curly quotes flattened, so "beyonce" finds "Beyoncé" */
+const foldForSearch = (text: string) =>
+  text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").toLowerCase();
+
 const DEFAULT_LABEL_PROMPT = `You're a cheeky Aussie music critic analyzing someone's Hottest 100 picks. Be funny, playful, and engaging.
 
 **{memberName}'s Picks:**
@@ -87,6 +91,17 @@ export const Settings: React.FC = () => {
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [archiveYear, setArchiveYear] = useState(new Date().getFullYear() - 1);
+
+  // Current songs search (title or artist; every word must match, accents and case ignored)
+  const [songSearch, setSongSearch] = useState('');
+  const filteredSongs = useMemo(() => {
+    const words = foldForSearch(songSearch).split(/\s+/).filter(Boolean);
+    if (words.length === 0) return songs;
+    return songs.filter((song) => {
+      const haystack = foldForSearch(`${song.title} ${song.artist}`);
+      return words.every((word) => haystack.includes(word));
+    });
+  }, [songs, songSearch]);
 
   useEffect(() => {
     // Load prompts from localStorage
@@ -835,9 +850,25 @@ export const Settings: React.FC = () => {
             {songs.length === 0 ? (
               <p className="text-gray-500">No songs added yet</p>
             ) : (
+              <>
+              <input
+                type="search"
+                placeholder="Search by song or artist"
+                aria-label="Search current songs"
+                className="current-songs-search w-full p-2 sm:p-3 border border-gray-300 rounded-lg mb-2 text-sm sm:text-base"
+                value={songSearch}
+                onChange={(e) => setSongSearch(e.target.value)}
+              />
+              {songSearch.trim() && (
+                <p className="current-songs-count text-sm text-gray-500 mb-2" aria-live="polite">
+                  {filteredSongs.length === 0
+                    ? `No songs match "${songSearch.trim()}"`
+                    : `Showing ${filteredSongs.length.toLocaleString()} of ${songs.length.toLocaleString()}`}
+                </p>
+              )}
               <div className="max-h-96 overflow-y-auto">
                 <div className="space-y-2">
-                  {songs.map((song) => (
+                  {filteredSongs.map((song) => (
                     <div key={song.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
                       {song.thumbnail && (
                         <img
@@ -867,6 +898,7 @@ export const Settings: React.FC = () => {
                   ))}
                 </div>
               </div>
+              </>
             )}
           </div>
         </div>

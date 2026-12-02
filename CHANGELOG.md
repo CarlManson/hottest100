@@ -8,6 +8,13 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Added — search Current Songs
+- Settings → Songs → Current Songs has a search bar. Type part of a song title or artist (or both, like "lorde royals") to narrow the list, with a "Showing 12 of 1,017" count. Case and accents don't matter, so "beyonce" finds Beyoncé
+
+### Changed — Countdown song list
+- On the Countdown page the songs still to add now sit in their own scrolling box on every screen size, so you can scroll the whole catalogue on a phone without searching first (before, phones showed only the first 8)
+- Songs are added with a **+ button** on the right of each row, like the Mates & Picks song finder. Tapping the row itself does nothing, so scrolling can't drop a song into the countdown by accident. The + shows the spot it will fill when you hover it, and greys out once the countdown is full
+
 ### Added — mate avatars
 - On the leaderboards (Home, Leaderboard page, Archive) the avatar and rank share one circle: the face sits faded behind the rank number, washed gold, silver or bronze for the top three and blue for everyone else
 - Every mate now has an avatar on Home, the leaderboards, TV mode (podium, standings and the pre-countdown list), Latest Entries' picker chips, "Who's in", Mates & Picks and the Archive
