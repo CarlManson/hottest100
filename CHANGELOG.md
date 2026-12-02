@@ -9,6 +9,9 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Changed — your own mate says when they're not in the party you're looking at
+- When the Who's playing dropdown is on a party you're not in, your row still shows (dashed outline) with "You're not in Work" underneath, and a **Join** button when that party is open to you
+
 ### Fixed — players who aren't on the list are asked to add themselves
 - A player login whose own mate isn't on the list (never added, or taken out) no longer sees "Pick your 10 songs" with step 1 ticked after adding someone else. The intro, step tracker and Who's playing hint say to add yourself first, and the **Add yourself** button stays at the top
 - Picking for another mate shows "These are Jess's picks, not yours. You're not on the list yet." with an **Add yourself** button, and the "all set" box offers **Add yourself** first
