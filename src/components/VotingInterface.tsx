@@ -93,6 +93,7 @@ export const VotingInterface: React.FC = () => {
   const { countdownDate } = useCountdownSettings();
   // Mate just added, so it can be opened for picking once it arrives from the database
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [joiningShown, setJoiningShown] = useState(false);
   const [scrollToPanel, setScrollToPanel] = useState(false);
   // A player lands straight on their own picks, once
   const [autoOpened, setAutoOpened] = useState(false);
@@ -529,8 +530,11 @@ export const VotingInterface: React.FC = () => {
             {shownMine.map((member) => {
               const count = member.votes.length;
               const done = count === 10;
+              // Shown although the party picked above doesn't have them (a player's own mate always shows)
+              const outside = !!partyFilter && !partyFilter.memberIds.includes(member.id);
+              const canJoinShown = outside && canEdit(member) && joinableParties.some((g) => g.id === partyFilter?.id);
               return (
-                <li key={member.id} className={`picks-mate ${selectedMember?.id === member.id ? 'is-selected' : ''}`}>
+                <li key={member.id} className={`picks-mate ${selectedMember?.id === member.id ? 'is-selected' : ''}${outside ? ' is-outside' : ''}`}>
                   <button type="button" className="picks-mate-main" onClick={() => handleEditVotes(member)}>
                     <MateAvatar member={member} className="picks-mate-avatar" />
                     <span className="picks-mate-name">
@@ -559,6 +563,31 @@ export const VotingInterface: React.FC = () => {
                   >
                     <Icon name="close" />
                   </button>
+                  {outside && partyFilter && (
+                    <div className="picks-mate-outside">
+                      <span>{member.userId === userId ? 'You\'re' : `${member.name.trim().split(/\s+/)[0]}'s`} not in {partyFilter.name}</span>
+                      {canJoinShown && (
+                        <button
+                          type="button"
+                          className="picks-mate-outside-join"
+                          disabled={joiningShown}
+                          onClick={async () => {
+                            setJoiningShown(true);
+                            setAddError('');
+                            try {
+                              await setMateInGroup(partyFilter.id, member.id, true);
+                            } catch {
+                              setAddError(`Couldn't add ${member.name} to ${partyFilter.name}. Please try again.`);
+                            } finally {
+                              setJoiningShown(false);
+                            }
+                          }}
+                        >
+                          <Icon name="add" /> Join
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </li>
               );
             })}

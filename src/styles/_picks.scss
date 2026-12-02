@@ -523,6 +523,34 @@ $primary: var(--brand-primary, #2552c8);
     @media (min-width: 1024px) { display: none; }
 }
 
+// A player's own mate, shown while the party dropdown is on a party they're not in
+.picks-mate.is-outside {
+    flex-wrap: wrap;
+    border-style: dashed;
+    border-color: var(--color-gray-300, #c9cfdd);
+    &.is-selected { border-color: $primary; }
+}
+.picks-mate-outside {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.625rem 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-gray-600);
+    &-join {
+        flex-shrink: 0;
+        font-weight: 700;
+        color: $primary;
+        padding: 0.125rem 0.5rem;
+        border-radius: 999px;
+        border: 1px solid currentColor;
+        &:disabled { opacity: 0.6; }
+    }
+}
+
 // A player's own mate in their list, and the Join screen
 .picks-mate-you {
     margin-left: 0.375rem;
