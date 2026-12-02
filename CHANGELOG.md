@@ -10,6 +10,7 @@
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
 ### Changed — tidier Mates & Picks on phones
+- **Who's playing** gets an **All parties** dropdown once any party exists, and the list scrolls in its own box (up to about 26rem, or 60% of a phone screen) instead of stretching the page. Picking a party shows only its mates, with "Everyone else (3 of 12)" counts
 - A mate's picks are now one card instead of three. On phones, a switch at the top flips between **Find songs** and **Sam's picks 3/10** (the count pops as you add), so you no longer scroll past the whole song list to see the top 10, or past ten empty slots to get back
 - The switch uses the mate's first name ("Abby's picks") and cuts a long one short with "…". Before, a long name like Abby Butler pushed the page wider than the phone screen
 - The picks side shows one "7 to go · Find songs" row instead of the empty slots, and opens by itself when the 10th song goes in, with the "all set" box. A mate who already has 10 opens on their picks
@@ -19,6 +20,8 @@
 - Someone else's mate opens on just their picks (no song finder, no × or crown buttons, no "Saved"), with the "you can look but not change" note
 
 ### Added — add a missing song from Mates & Picks
+- **Fixed**: typing in the popup no longer jumps back to the first box. Any live update on the page used to pull the cursor back, so you couldn't pick an artist
+- **Artist comes first** now. Pick a known artist and their songs already in the list show underneath, and the Australian artist tick copies theirs
 - Under Find songs, **Can't find a song? Add it** opens a popup: song title, artist (suggests artists already in the list) and an Australian artist tick. If a search found nothing, the popup starts with what you typed
 - **No double entries**: as you type, songs that look the same show up underneath ("Is it one of these?"), ignoring case, accents, punctuation and "feat." bits, with a **Pick this** button. If it's the same song, the Add button is switched off. The database checks again and hands back the song that's there instead of adding a copy
 - Once added, a green **Song added** box confirms it, and the song goes straight into the mate's top 10 if there's room. "Add another" or "Done" from there

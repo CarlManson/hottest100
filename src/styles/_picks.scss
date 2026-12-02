@@ -259,6 +259,37 @@ $primary: var(--brand-primary, #2552c8);
 }
 .picks-section-hint { color: var(--color-gray-600); font-size: 0.9375rem; margin-bottom: 1rem; }
 
+// Who's playing: search + party filter, then the mates in their own scrolling box
+.picks-mate-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+.picks-mate-party {
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid var(--color-gray-300);
+    border-radius: 0.5rem;
+    background: white;
+    font-size: 1rem;
+    &:focus { outline: none; border-color: $primary; }
+}
+.picks-mate-party { flex: 1 1 0; min-width: 0; max-width: 100%; font-weight: 700; color: $ink; text-overflow: ellipsis; }
+.picks-mates-scroll {
+    &.is-capped {
+        max-height: min(26rem, 60vh);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        margin-top: 0.75rem;
+        padding: 0.125rem 0.25rem 1.5rem 0.125rem;
+        border-radius: 0.75rem;
+        // Soft fade at the bottom so it reads as "more below"
+        mask-image: linear-gradient(to bottom, black calc(100% - 1.5rem), transparent);
+        > .picks-mate-list:first-child { margin-top: 0; }
+    }
+}
+.picks-mate-none { padding: 1rem 0.25rem; font-size: 0.875rem; color: var(--color-gray-600); }
 .picks-others {
     margin-top: 1.25rem;
     padding-top: 1rem;
