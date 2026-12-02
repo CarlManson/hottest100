@@ -330,6 +330,7 @@ Dynamic, humorous commentary displayed on the home page during the countdown.
 - `family_members.avatar_path` points at `<mate id>/<file>.webp|jpg|png` in the public `avatars` storage bucket (`supabase-add-avatars.sql`: a CHECK keeps the path inside the mate's folder; storage write rules use `can_change_avatar()`: Admin/Host any mate, players only mates they own). The Picture section hides until the column exists (`avatarsAvailable`)
 - `MateAvatar.tsx` draws the picture, or the fallback (initials on a water circle with bubbles, colours from `fallbackAvatar()` in `src/utils/avatar.ts`, same on every device). Use it wherever a mate's name shows; sizes are set with `--avatar-size` (placements in `_avatars.scss`)
 - `AvatarEditor.tsx` (Manage mate modal): photo upload with drag + zoom crop, or a DiceBear cartoon (`src/utils/avatarStyles.ts`, styles lazy-loaded, credits in `AVATAR_CREDITS`; keep them when changing styles). Both go through `src/utils/avatarImage.ts` (256px square, WebP or JPEG) and `setMateAvatar`; `removeMateAvatar` goes back to the fallback. Each upload gets a new file name and the old file is deleted
+- Leaderboards (Home, Leaderboard page, Archive) use `RankAvatar.tsx`: rank number over the faded avatar in one circle (fallback drawn without initials, `noInitials`)
 - `tv/index.html` (old smart TVs) doesn't show avatars
 
 ### App Icon Upload

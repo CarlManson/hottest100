@@ -4,7 +4,7 @@ import { getLeaderboard } from '../utils/scoring';
 import { membersInGroup } from '../utils/groups';
 import type { Archive as ArchiveType } from '../types';
 import { Icon } from './icons/Icon';
-import { MateAvatar } from './MateAvatar';
+import { RankAvatar } from './RankAvatar';
 
 export const Archive: React.FC = () => {
   const { archives, loadArchiveData } = useApp();
@@ -114,16 +114,7 @@ export const Archive: React.FC = () => {
                   className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border-2 border-gray-200"
                 >
                   <div className="flex items-center gap-4">
-                    <div className={`
-                      text-2xl font-black w-10 h-10 flex items-center justify-center rounded-full
-                      ${index === 0 ? 'bg-yellow-400 text-white' : ''}
-                      ${index === 1 ? 'bg-gray-300 text-white' : ''}
-                      ${index === 2 ? 'bg-amber-600 text-white' : ''}
-                      ${index > 2 ? 'bg-gray-100 text-gray-600' : ''}
-                    `}>
-                      {index + 1}
-                    </div>
-                    <MateAvatar member={entry.member} size="2.5rem" />
+                    <RankAvatar member={entry.member} rank={index + 1} className="w-12 h-12 text-2xl" />
                     <div>
                       <div className="font-bold text-lg">{entry.member.name}</div>
                       <div className="text-sm text-gray-600">

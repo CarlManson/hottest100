@@ -6,10 +6,12 @@ interface MateAvatarProps {
   /** Any CSS length. Defaults to 2.25rem. */
   size?: number | string;
   className?: string;
+  /** Leave the initials off the fallback (when something else, like a rank, sits on top) */
+  noInitials?: boolean;
 }
 
 /** A mate's picture, or their fallback avatar (initials in a bubble of water) when they have none */
-export const MateAvatar: React.FC<MateAvatarProps> = ({ member, size, className = '' }) => {
+export const MateAvatar: React.FC<MateAvatarProps> = ({ member, size, className = '', noInitials = false }) => {
   const url = avatarUrl(member.avatarPath);
   const [failed, setFailed] = useState<string | null>(null);
   const style = size !== undefined ? ({ '--avatar-size': typeof size === 'number' ? `${size}px` : size } as React.CSSProperties) : undefined;
@@ -23,13 +25,13 @@ export const MateAvatar: React.FC<MateAvatarProps> = ({ member, size, className 
   }
   return (
     <span className={`mate-avatar mate-avatar--fallback ${className}`} style={style}>
-      <FallbackAvatarSvg name={member.name} />
+      <FallbackAvatarSvg name={member.name} noInitials={noInitials} />
     </span>
   );
 };
 
 /** The fallback drawing on its own (also used as the "no picture" choice in the avatar maker) */
-export const FallbackAvatarSvg: React.FC<{ name: string }> = ({ name }) => {
+export const FallbackAvatarSvg: React.FC<{ name: string; noInitials?: boolean }> = ({ name, noInitials = false }) => {
   const id = useId().replace(/:/g, '');
   const a = fallbackAvatar(name);
   const [light, deep] = a.water;
@@ -54,7 +56,7 @@ export const FallbackAvatarSvg: React.FC<{ name: string }> = ({ name }) => {
         <circle key={i} cx={cx} cy={cy} r={r} fill="none" stroke="#fff" strokeWidth="1.6" opacity={0.75 - i * 0.15} />
       ))}
       {/* Riso-style off-register print behind the letters */}
-      <text
+      {!noInitials && <text
         x="52.5"
         y="52.5"
         textAnchor="middle"
@@ -66,8 +68,8 @@ export const FallbackAvatarSvg: React.FC<{ name: string }> = ({ name }) => {
         opacity="0.35"
       >
         {a.initials}
-      </text>
-      <text
+      </text>}
+      {!noInitials && <text
         x="50"
         y="50"
         textAnchor="middle"
@@ -78,7 +80,7 @@ export const FallbackAvatarSvg: React.FC<{ name: string }> = ({ name }) => {
         fill="#fff"
       >
         {a.initials}
-      </text>
+      </text>}
     </svg>
   );
 };

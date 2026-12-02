@@ -159,7 +159,6 @@ $primary: var(--brand-primary, #2552c8);
 }
 
 // --- Where avatars sit around the app ---
-.leaderboard-entry .mate-avatar,
 .prediction-entry .mate-avatar { --avatar-size: 2.25rem; @media (min-width: 640px) { --avatar-size: 2.75rem; } }
 
 .tv-podium__avatar.mate-avatar {
@@ -195,3 +194,50 @@ $primary: var(--brand-primary, #2552c8);
 .guide-mate-name-row .mate-avatar { --avatar-size: 1.75rem; }
 .my-standing > .mate-avatar { --avatar-size: 2rem; margin-left: -0.5rem; }
 .my-standing-summary { flex: 1; }
+
+// --- Rank + avatar in one circle (RankAvatar.tsx): the face sits faded behind the number ---
+.rank-avatar {
+    --tint: #18235c;
+    --fade: 0.5;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    font-family: var(--display-font, Archivo, system-ui, sans-serif);
+    font-weight: 900;
+    font-stretch: 75%;
+    line-height: 1;
+    color: white;
+    isolation: isolate;
+    box-shadow: 0 0 0 2px var(--tint), 0 2px 6px rgb(24 35 92 / 0.18);
+
+    .rank-avatar__face.mate-avatar {
+        position: absolute;
+        inset: 0;
+        --avatar-size: 100%;
+        box-shadow: none;
+        z-index: -1;
+    }
+    // The tint wash over the face, strongest at the bottom so the number always reads
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        z-index: -1;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--tint) calc(var(--fade) * 70%), transparent), color-mix(in srgb, var(--tint) calc(var(--fade) * 130%), transparent));
+    }
+    &__number {
+        font-size: 1.15em;
+        text-shadow: 0 1px 2px rgb(0 0 0 / 0.55), 0 0 8px rgb(0 0 0 / 0.35);
+    }
+
+    &--1 { --tint: #eab308; }
+    &--2 { --tint: #94a3b8; }
+    &--3 { --tint: #d97706; }
+    &--field { --tint: #2552c8; --fade: 0.45; }
+    &--none { --tint: #9ca3af; --fade: 0.6; filter: grayscale(0.6); }
+}
+.rank-badge-wrap .rank-avatar { margin-bottom: 0.2rem; }

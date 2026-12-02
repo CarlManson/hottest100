@@ -9,6 +9,7 @@
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
 ### Added — mate avatars
+- On the leaderboards (Home, Leaderboard page, Archive) the avatar and rank share one circle: the face sits faded behind the rank number, washed gold, silver or bronze for the top three and blue for everyone else
 - Every mate now has an avatar on Home, the leaderboards, TV mode (podium, standings and the pre-countdown list), Latest Entries' picker chips, "Who's in", Mates & Picks and the Archive
 - **Fallback avatar** for every mate without a picture: their initials on a circle of water in one of eight 2026 sea colours, with bubbles and a Riso-style offset print. It's worked out from the name, so it looks the same on every device
 - **Upload a photo** (Manage mate → Picture): drag and zoom to frame it in a circle. The app shrinks it to a 256px square (about 10-30 KB) before uploading, which also drops hidden details like the photo's location
