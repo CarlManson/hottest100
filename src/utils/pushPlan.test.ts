@@ -49,10 +49,10 @@ describe('planPush', () => {
     expect(plan.messages.map((m) => m.key)).toEqual(['start']);
   });
 
-  it('says who called the winner when #1 lands', () => {
+  it('says whose tips landed when #1 lands', () => {
     const results: PlanResult[] = Array.from({ length: 10 }, (_, i) => ({ songId: `s${i + 1}`, position: i + 1, type: 'hottest100' }));
     const plan = planPush(results, songs, members, seen(results.slice(1), ['start']));
     const batch = plan.messages.find((m) => m.key.startsWith('batch:'));
-    expect(batch?.body.split('\n').pop()).toBe('Called the winner: Cam (+50)');
+    expect(batch?.body.split('\n').pop()).toBe('Tips that landed: Cam +50 (#1)');
   });
 });

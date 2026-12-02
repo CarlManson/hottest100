@@ -11,8 +11,7 @@ import { useScoreBumps } from '../hooks/useScoreBumps';
 import { getHeatStage, getTvIntensity } from '../utils/heat';
 import { TvAtmosphere, TvBubbles, RehearsalControls } from './TvEffects';
 import { Icon } from './icons/Icon';
-import { WINNER_PICK_BONUS } from '../utils/scoring';
-import { getTippedSongs, getWinnerPickers, joinNames } from '../utils/winnerPick';
+import { getTippedSongs, tipCallout } from '../utils/winnerPick';
 import { TvScreenControls } from './TvScreenControls';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { isCastReceiver } from '../utils/cast';
@@ -119,16 +118,11 @@ export const TVMode: React.FC = () => {
   // Determine which countdown to feature
   const hasHottest200Started = hottest200Results.length > 0;
 
-  // Winner pick bonus: a callout when one goes out before #1, who called it after
+  // Winner pick bonus: a callout when a tip goes out, lands at #3 or #2, or calls the #1
   const tippedSongs = useMemo(
     () => getTippedSongs(visibleMembers, songs, countdownResults, hottest200Results),
     [visibleMembers, songs, countdownResults, hottest200Results]
   );
-  const anyWinnerPicks = tippedSongs.length > 0;
-  const winnerPickers = getWinnerPickers(visibleMembers, countdownResults);
-  const justKnockedOut = !numberOneSong && revealKey
-    ? tippedSongs.find(t => t.song.id === revealKey && t.status === 'out')
-    : undefined;
 
   // Get current highest song from active countdown
   let currentHighestResult;
@@ -312,21 +306,16 @@ export const TVMode: React.FC = () => {
                 isNumberOne={featured.isNumberOne}
                 pickedBy={pickers.get(featured.song.id)}
               >
-                {/* Winner pick result, once #1 is in */}
-                {featured.isNumberOne && anyWinnerPicks && (
-                  <div className="tv-now__callout tv-winner-callout">
-                    <Icon name="crown" />{' '}
-                    {winnerPickers.length > 0
-                      ? `Called it! ${joinNames(winnerPickers)} ${winnerPickers.length === 1 ? 'picks' : 'pick'} up +${WINNER_PICK_BONUS}`
-                      : `Nobody called it. The ${WINNER_PICK_BONUS} bonus points stay in the bank.`}
-                  </div>
-                )}
-                {/* A winner pick going out gets a one-line callout; the full list stays on Home */}
-                {!featured.isNumberOne && !hasHottest200Started && justKnockedOut && (
-                  <div className="tv-now__callout tv-tipped-knockout">
-                    <Icon name="crown" /> That was {joinNames(justKnockedOut.names)}'s winner pick. Out at #{justKnockedOut.position}.
-                  </div>
-                )}
+                {/* Winner pick news for this song (out, +10 at #3, +20 at #2, called the #1); the full list stays on Home */}
+                {(() => {
+                  if (hasHottest200Started && !featured.isNumberOne) return null;
+                  const line = tipCallout(featured.song.id, featured.position, tippedSongs);
+                  return line ? (
+                    <div className={`tv-now__callout ${featured.position <= 3 ? 'tv-winner-callout' : 'tv-tipped-knockout'}`}>
+                      <Icon name="crown" /> {line}
+                    </div>
+                  ) : null;
+                })()}
                 {countdownQuip && <p className="tv-now__quip">“{countdownQuip}”</p>}
               </TvNowPlaying>
             ) : (

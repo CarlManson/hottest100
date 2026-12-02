@@ -46,7 +46,23 @@ export interface Plan {
 export const ALERT_EVERY = 10;
 /** More new songs than this in one go is a bulk load or a fix-up, not a live reveal */
 export const MAX_NEW_PER_CALL = 3;
-export const WINNER_PICK_BONUS = 50;
+/** Tip bonus by finishing position, same as WINNER_PICK_BONUSES in src/utils/scoring.ts */
+export const WINNER_PICK_BONUSES: Readonly<Record<number, number>> = { 1: 50, 2: 20, 3: 10 };
+
+/** "Tips that landed: Sam +50 (#1), Jo and Alex +20 (#2)", same as winnerPickLine in useResultNotifications.ts */
+export function tipLine(h100: PlanResult[], members: PlanMember[]): string {
+  const scorers = members.flatMap((m) => {
+    const position = m.winnerSongId ? h100.find((r) => r.songId === m.winnerSongId)?.position : undefined;
+    const points = position === undefined ? 0 : WINNER_PICK_BONUSES[position] ?? 0;
+    return points > 0 && position !== undefined ? [{ name: m.name, position, points }] : [];
+  }).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+  if (scorers.length === 0) return 'No tips landed in the top three';
+  const parts = [...new Set(scorers.map((s) => s.position))].map((position) => {
+    const at = scorers.filter((s) => s.position === position);
+    return `${joinNames(at.map((s) => s.name))} +${at[0].points} (#${position})`;
+  });
+  return `Tips that landed: ${parts.join(', ')}`;
+}
 
 export const seenKey = (r: PlanResult) => `seen:${r.type}:${r.songId}`;
 
@@ -127,9 +143,7 @@ export function planPush(results: PlanResult[], songs: PlanSong[], members: Plan
     const lines = batch.map(songLine).filter((l): l is string => l !== null);
     if (lines.length === 0) continue;
     if (type === 'hottest100' && batch.some((r) => r.position === 1) && members.some((m) => m.winnerSongId)) {
-      const winner = list.find((r) => r.position === 1)?.songId;
-      const pickers = members.filter((m) => m.winnerSongId && m.winnerSongId === winner).map((m) => m.name);
-      lines.push(pickers.length > 0 ? `Called the winner: ${joinNames(pickers)} (+${WINNER_PICK_BONUS})` : 'Nobody called the winner');
+      lines.push(tipLine(list, members));
     }
     const newest = batch[0].position;
     const oldest = batch[batch.length - 1].position;

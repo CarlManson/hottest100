@@ -1,19 +1,32 @@
 import type { FamilyMember, CountdownResult, Song } from '../types';
 
-/** Flat bonus for picking the song that finishes #1 */
-export const WINNER_PICK_BONUS = 50;
+/** Bonus for the song a member tipped to win, by where it finishes: 50 for #1, 20 for #2, 10 for #3 */
+export const WINNER_PICK_BONUSES: Readonly<Record<number, number>> = { 1: 50, 2: 20, 3: 10 };
+
+/** The top tier: what tipping the #1 is worth */
+export const WINNER_PICK_BONUS = WINNER_PICK_BONUSES[1];
+
+/** "50 for #1, 20 for #2, 10 for #3" */
+export const WINNER_PICK_RULE = Object.entries(WINNER_PICK_BONUSES)
+  .map(([position, points]) => `${points} for #${position}`)
+  .join(', ')
+  .replace(/, ([^,]*)$/, ' and $1');
+
+/** Bonus points a tipped song earns at this position (0 below the top three or unplayed) */
+export const winnerPickPoints = (position: number | undefined): number =>
+  position === undefined ? 0 : WINNER_PICK_BONUSES[position] ?? 0;
 
 /** The song at #1, once it has been entered */
 export const getWinningSongId = (countdownResults: CountdownResult[]): string | undefined =>
   countdownResults.find((r) => r.position === 1)?.songId;
 
-/** WINNER_PICK_BONUS if the member's winner pick is the #1 song, else 0 */
+/** The member's tip bonus so far: 50/20/10 once their tipped song lands at #1/#2/#3, else 0 */
 export const calculateWinnerBonus = (
   member: FamilyMember,
   countdownResults: CountdownResult[]
 ): number => {
-  const winner = getWinningSongId(countdownResults);
-  return winner && member.winnerSongId === winner ? WINNER_PICK_BONUS : 0;
+  if (!member.winnerSongId) return 0;
+  return winnerPickPoints(countdownResults.find((r) => r.songId === member.winnerSongId)?.position);
 };
 
 export const calculateScore = (

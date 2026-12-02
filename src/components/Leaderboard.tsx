@@ -8,7 +8,8 @@ import { GroupMenu } from './GroupMenu';
 import { Icon } from './icons/Icon';
 import { PreCountdownNotice } from './PreCountdownNotice';
 import { WinnerPickBadge } from './WinnerPick';
-import { WINNER_PICK_BONUS, calculateWinnerBonus } from '../utils/scoring';
+import { WINNER_PICK_RULE, calculateWinnerBonus } from '../utils/scoring';
+import { getPickPosition } from '../utils/winnerPick';
 import { RankAvatar } from './RankAvatar';
 
 export const Leaderboard: React.FC = () => {
@@ -185,15 +186,18 @@ export const Leaderboard: React.FC = () => {
             <div className="space-y-2 sm:space-y-3">
               {calculateWinnerBonus(selectedMember, countdownResults) > 0 && (() => {
                 const song = songs.find((s) => s.id === selectedMember.winnerSongId);
+                const position = selectedMember.winnerSongId
+                  ? getPickPosition(selectedMember.winnerSongId, countdownResults, hottest200Results)
+                  : undefined;
                 return (
                   <div className="winner-pick-match p-2 sm:p-3 bg-yellow-50 rounded-lg border-l-4 border-yellow-500">
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-sm sm:text-base truncate"><Icon name="crown" /> Called the winner</div>
+                        <div className="font-semibold text-sm sm:text-base truncate"><Icon name="crown" /> {position === 1 ? 'Called the winner' : `Tip landed at #${position}`}</div>
                         <div className="text-xs sm:text-sm text-gray-600 truncate">{song ? `${song.title} · ${song.artist}` : ''}</div>
                       </div>
                       <div className="text-right ml-2">
-                        <div className="font-bold text-green-600 text-sm sm:text-base">+{WINNER_PICK_BONUS}</div>
+                        <div className="font-bold text-green-600 text-sm sm:text-base">+{calculateWinnerBonus(selectedMember, countdownResults)}</div>
                         <div className="text-[10px] sm:text-xs text-gray-500">Bonus</div>
                       </div>
                     </div>
@@ -251,7 +255,7 @@ export const Leaderboard: React.FC = () => {
           <li>• <strong>Before Hottest 200 is revealed:</strong> Hottest 100 songs score 1-100 points (Position #100 = 1 pt, #1 = 100 pts)</li>
           <li>• <strong>After Hottest 200 is revealed:</strong> Hottest 100 scores 101-200 points (Position #100 = 101 pts, #1 = 200 pts), Hottest 200 scores 1-100 points (Position #200 = 1 pt, #101 = 100 pts)</li>
           <li>• Only songs that appear in the countdown earn points</li>
-          <li>• <strong>Winner pick:</strong> +{WINNER_PICK_BONUS} points if the song you picked to win finishes #1 (it doesn't have to be in your top 10)</li>
+          <li>• <strong>Winner pick:</strong> the song you tipped to win earns bonus points if it makes the top three: {WINNER_PICK_RULE} (it doesn't have to be in your top 10)</li>
           <li>• Efficiency % = Your score vs the max possible score from top 10 songs currently in the countdown</li>
         </ul>
       </div>

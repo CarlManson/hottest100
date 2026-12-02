@@ -3,8 +3,7 @@ import type { CountdownResult, FamilyMember, Song } from '../types';
 import { COUNTDOWN_YEAR } from '../config/brand';
 import { getTvIntensity } from '../utils/heat';
 import { rankMap } from '../utils/ranks';
-import { WINNER_PICK_BONUS } from '../utils/scoring';
-import { getTippedSongs, getWinnerPickers, joinNames } from '../utils/winnerPick';
+import { getTippedSongs, joinNames, tipCallout } from '../utils/winnerPick';
 import { useScoreBumps } from '../hooks/useScoreBumps';
 import { TvNowArt, TvNowPlaying, TvClimb, TvStandings } from './TvLive';
 import { GroupMenu } from './GroupMenu';
@@ -71,10 +70,9 @@ export const HomeStage: React.FC<HomeStageProps> = ({
     () => getTippedSongs(members, songs, countdownResults, hottest200Results),
     [members, songs, countdownResults, hottest200Results],
   );
-  const winnerPickers = getWinnerPickers(members, countdownResults);
-  const knockedOut = !isNumberOne && !hasHottest200Started && featuredResult
-    ? tipped.find((t) => t.song.id === featuredResult.songId && t.status === 'out')
-    : undefined;
+  const tipLine = featuredResult && (isNumberOne || !hasHottest200Started)
+    ? tipCallout(featuredResult.songId, featuredResult.position, tipped)
+    : null;
 
   // The countdown in numbers
   const stats = useMemo<Stat[]>(() => {
@@ -177,17 +175,9 @@ export const HomeStage: React.FC<HomeStageProps> = ({
                 pickedBy={pickers.get(featuredSong.id)}
                 myMateId={myMateId}
               >
-                {isNumberOne && tipped.length > 0 && (
+                {tipLine && (
                   <div className="tv-now__callout">
-                    <Icon name="crown" />{' '}
-                    {winnerPickers.length > 0
-                      ? `Called it! ${joinNames(winnerPickers)} ${winnerPickers.length === 1 ? 'picks' : 'pick'} up +${WINNER_PICK_BONUS}`
-                      : `Nobody called it. The ${WINNER_PICK_BONUS} bonus points stay in the bank.`}
-                  </div>
-                )}
-                {knockedOut && (
-                  <div className="tv-now__callout">
-                    <Icon name="crown" /> That was {joinNames(knockedOut.names)}'s winner pick. Out at #{knockedOut.position}.
+                    <Icon name="crown" /> {tipLine}
                   </div>
                 )}
                 {countdownQuip && !isNumberOne && <p className="tv-now__quip">“{countdownQuip}”</p>}

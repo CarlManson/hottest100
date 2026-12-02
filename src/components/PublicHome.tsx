@@ -376,7 +376,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                         </p>
                         {winnerPickAvailable && <p>
                           <strong>Bonus round:</strong> pick the song you reckon takes out #1. It doesn't have to be in your top 10.
-                          Call it right and you bag an extra <span className="font-bold text-primary-600">50 points</span>.
+                          Call it right and you bag an extra <span className="font-bold text-primary-600">50 points</span>. Close counts too:
+                          it's <span className="font-bold text-primary-600">20</span> if it lands at #2 and <span className="font-bold text-primary-600">10</span> at #3.
                         </p>}
                         <p className="text-gray-600 italic">
                           Good luck to all you legends. Stay hydrated, keep the snacks coming, and may your picks absolutely smash it.

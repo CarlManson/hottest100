@@ -161,7 +161,7 @@ CREATE POLICY "Allow all operations on group_members" ON group_members FOR ALL U
 ALTER PUBLICATION supabase_realtime ADD TABLE groups;
 ALTER PUBLICATION supabase_realtime ADD TABLE group_members;
 
--- Winner pick: the song each member reckons will finish #1 (50 point bonus)
+-- Winner pick: the song each member reckons will finish #1 (bonus 50 for #1, 20 for #2, 10 for #3)
 ALTER TABLE family_members
   ADD COLUMN winner_song_id UUID REFERENCES songs(id) ON DELETE SET NULL;
 

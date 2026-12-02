@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CountdownResult, FamilyMember, Song } from '../types';
-import { WINNER_PICK_BONUS } from './scoring';
-import { getWinnerPickers, joinNames } from './winnerPick';
+import { getTipScorers, joinNames } from './winnerPick';
 import { brand } from '../config/brand';
 import { isMobileDevice } from '../hooks/useIsMobile';
 import { useMyMate } from '../hooks/useMyMate';
@@ -60,13 +59,20 @@ export function picksInResults(member: FamilyMember | undefined, added: Countdow
   });
 }
 
-/** Extra alert line once #1 is in, saying who called the winner (null if nobody had a pick) */
+/**
+ * Extra alert line once #1 is in, saying whose tips landed in the top three:
+ * "Tips that landed: Sam +50 (#1), Jo and Alex +20 (#2)" (null if nobody had a pick).
+ * supabase/functions/_shared/pushPlan.ts repeats this for push alerts.
+ */
 export function winnerPickLine(batch: CountdownResult[], members: FamilyMember[], countdownResults: CountdownResult[]): string | null {
   if (!batch.some(r => r.position === 1) || !members.some(m => m.winnerSongId)) return null;
-  const pickers = getWinnerPickers(members, countdownResults);
-  return pickers.length > 0
-    ? `Called the winner: ${joinNames(pickers)} (+${WINNER_PICK_BONUS})`
-    : 'Nobody called the winner';
+  const scorers = getTipScorers(members, countdownResults);
+  if (scorers.length === 0) return 'No tips landed in the top three';
+  const parts = [...new Set(scorers.map(s => s.position))].map(position => {
+    const at = scorers.filter(s => s.position === position);
+    return `${joinNames(at.map(s => s.name))} +${at[0].points} (#${position})`;
+  });
+  return `Tips that landed: ${parts.join(', ')}`;
 }
 
 /**
