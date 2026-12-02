@@ -9,6 +9,10 @@
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Changed — tip the winner before the "all set" list, and new mates join your party
+- When a mate's 10th song goes in and they haven't tipped a winner, the picks card turns gold and asks for the #1 ("Top 10 done! Now tip the #1", +50 if it wins) with every crown highlighted, instead of jumping straight to the finished list. Tipping one (or **Skip for now**) then shows the finished list with the "all set" box. A full top 10 still waiting on a tip opens on the songs
+- **Add to [party]** under the name box puts a new mate straight into a party. It starts on the party shown in Who's playing (which starts on Home's party), so they show up in the list you're looking at. Players only see parties they can join (theirs, or ones that aren't closed)
+
 ### Changed — tidier Mates & Picks on phones
 - **Who's playing** gets an **All parties** dropdown once any party exists, and the list scrolls in its own box (up to about 26rem, or 60% of a phone screen) instead of stretching the page. Picking a party shows only its mates, with "Everyone else (3 of 12)" counts. It starts on the party you picked on Home, if any (choosing another here doesn't change Home)
 - A mate's picks are now one card instead of three. On phones, a switch at the top flips between **Find songs** and **Sam's picks 3/10** (the count pops as you add), so you no longer scroll past the whole song list to see the top 10, or past ten empty slots to get back

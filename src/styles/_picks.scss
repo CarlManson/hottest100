@@ -276,6 +276,30 @@ $primary: var(--brand-primary, #2552c8);
     &:focus { outline: none; border-color: $primary; }
 }
 .picks-mate-party { flex: 1 1 0; min-width: 0; max-width: 100%; font-weight: 700; color: $ink; text-overflow: ellipsis; }
+// New mate's party, under the name box (starts on the party shown in Who's playing)
+.picks-add-party {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    &-label { font-weight: 700; color: var(--color-gray-600); flex-shrink: 0; }
+    &-select {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+        min-height: 2.5rem;
+        padding: 0.375rem 0.625rem;
+        border: 2px solid var(--color-gray-300);
+        border-radius: 0.5rem;
+        background: white;
+        font-size: 1rem;
+        font-weight: 700;
+        color: $ink;
+        text-overflow: ellipsis;
+        &:focus { outline: none; border-color: $primary; }
+    }
+}
 .picks-mates-scroll {
     &.is-capped {
         max-height: min(26rem, 60vh);
@@ -596,3 +620,59 @@ $primary: var(--brand-primary, #2552c8);
         > :not(.guide-steps) { order: 2; }
     }
 }
+
+// Top 10 full, winner not tipped yet: the board goes gold and asks for the #1 before showing the finished list
+$winner-gold: #f2b705;
+.picks-board.is-tip-winner {
+    background: linear-gradient(180deg, #fff6d8 0%, #fffbea 14rem, #fffdf5 100%);
+    box-shadow: 0 0 0 3px $winner-gold, 0 10px 30px rgb(242 183 5 / 0.25);
+    .picks-progress-fill { background: linear-gradient(90deg, #ffd34d, $winner-gold); }
+    .picks-progress-text { color: #8a6500; }
+    .picks-tabs { background: #fbe9ad; }
+    .picks-find .bg-gray-50 { background: rgb(255 255 255 / 0.85); }
+}
+.picks-winner-prompt {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.875rem 1rem;
+    margin-bottom: 0.75rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #2b1d00, #4a3300);
+    color: #fff4cc;
+    &-icon {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 999px;
+        background: $winner-gold;
+        color: #2b1d00;
+        font-size: 1.25rem;
+    }
+    &-title { font-weight: 900; font-size: 1.125rem; color: white; line-height: 1.2; }
+    &-text { font-size: 0.875rem; margin-top: 0.25rem; strong { color: #ffd34d; } }
+    &-skip {
+        margin-top: 0.375rem;
+        padding: 0.25rem 0;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: rgb(255 244 204 / 0.75);
+        text-decoration: underline;
+        &:hover { color: white; }
+    }
+}
+.winner-pick-button.is-prompt {
+    color: #c98f00;
+    background: #fff1bf;
+    box-shadow: 0 0 0 2px $winner-gold;
+    opacity: 1;
+    animation: winner-crown-pulse 1.8s ease-in-out infinite;
+    &:hover { background: $winner-gold; color: #2b1d00; }
+}
+@keyframes winner-crown-pulse {
+    0%, 100% { box-shadow: 0 0 0 2px $winner-gold; }
+    50% { box-shadow: 0 0 0 5px rgb(242 183 5 / 0.35); }
+}
+@media (prefers-reduced-motion: reduce) { .winner-pick-button.is-prompt { animation: none; } }
