@@ -6,6 +6,7 @@ import { Icon } from './icons/Icon';
 import { WinnerPickBadge } from './WinnerPick';
 import { joinNames } from '../utils/winnerPick';
 import { podiumSteps, PODIUM_DISPLAY_SLOTS } from '../utils/podium';
+import { MateAvatar } from './MateAvatar';
 
 // The pieces of TV mode's live layout (see TVMode.tsx and _tv.scss): the song playing now with its
 // album art bleeding off the left edge, the climb to #1 along the bottom, and the standings.
@@ -151,6 +152,9 @@ export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdow
             return (
               <div key={slot} className={`tv-podium__step tv-podium__step--${tier} ${group.some((e) => bumps.has(e.member.id)) ? 'score-bump' : ''}`}>
                 <div className="tv-podium__names">
+                  <div className={`tv-podium__avatars ${group.length > 1 ? 'is-group' : ''}`}>
+                    {group.slice(0, 3).map((e) => <MateAvatar key={e.member.id} member={e.member} className="tv-podium__avatar" />)}
+                  </div>
                   {isFinal && rank === 1 && <div className="tv-podium__champion"><Icon name="crown" /> {group.length > 1 ? 'Champions' : jointChampions ? 'Joint champion' : 'Champion'}</div>}
                   {group.slice(0, 3).map((e) => (
                     <div key={e.member.id} className="tv-podium__name">{e.member.name}</div>
@@ -188,6 +192,7 @@ export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdow
             <li key={e.member.id} className={`tv-field__row ${bumps.has(e.member.id) ? 'score-bump' : ''}`}>
               <span className="tv-field__rank">{e.score > 0 ? e.rank : '–'}</span>
               <span className="tv-field__who">
+                <MateAvatar member={e.member} className="tv-field__avatar" />
                 <span className="tv-field__name">{e.member.name}</span>
                 <span className="tv-field__meta">
                   {e.hits} of {e.member.votes.length}

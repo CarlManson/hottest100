@@ -326,6 +326,12 @@ Dynamic, humorous commentary displayed on the home page during the countdown.
 - Song alerts use `registration.showNotification` when a service worker exists (required on Android Chrome and iOS home-screen apps)
 - Web push (alerts with the app closed): turning alerts on also subscribes the phone (`src/utils/push.ts`, saved through the `save_push_subscription` RPC from `supabase-add-push.sql`). After each countdown write, AppContext calls `requestPushSend()`, which invokes the `send-push` edge function (Admin/Host only). It plans alerts with `supabase/functions/_shared/pushPlan.ts` (same rules as `useResultNotifications.ts`, change both together), dedupes through `push_log`, and the service worker's `push` handler shows them unless the app is on screen. While push is active the in-app alerts stand down. The function makes its VAPID key pair on first use and keeps it in `push_config` (service role only); phones fetch the public key from it (`{ action: 'public-key' }`). `brand.push` turns push off
 
+### Mate Avatars
+- `family_members.avatar_path` points at `<mate id>/<file>.webp|jpg|png` in the public `avatars` storage bucket (`supabase-add-avatars.sql`: a CHECK keeps the path inside the mate's folder; storage write rules use `can_change_avatar()`: Admin/Host any mate, players only mates they own). The Picture section hides until the column exists (`avatarsAvailable`)
+- `MateAvatar.tsx` draws the picture, or the fallback (initials on a water circle with bubbles, colours from `fallbackAvatar()` in `src/utils/avatar.ts`, same on every device). Use it wherever a mate's name shows; sizes are set with `--avatar-size` (placements in `_avatars.scss`)
+- `AvatarEditor.tsx` (Manage mate modal): photo upload with drag + zoom crop, or a DiceBear cartoon (`src/utils/avatarStyles.ts`, styles lazy-loaded, credits in `AVATAR_CREDITS`; keep them when changing styles). Both go through `src/utils/avatarImage.ts` (256px square, WebP or JPEG) and `setMateAvatar`; `removeMateAvatar` goes back to the fallback. Each upload gets a new file name and the old file is deleted
+- `tv/index.html` (old smart TVs) doesn't show avatars
+
 ### App Icon Upload
 - Settings → Style (`AppIconSetting.tsx`) uploads an icon; `src/hooks/useAppIcon.ts` resizes it to a 256px square PNG on the menu bar colour and stores it as a data URL in `app_settings` (`app_icon`), cached in localStorage
 - `startAppIconSync()` (called in `main.tsx`) swaps the `icon` and `apple-touch-icon` links for everyone. The manifest (Android/desktop install icon) stays on `public/icons/`

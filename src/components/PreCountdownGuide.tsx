@@ -1,6 +1,7 @@
 import React from 'react';
 import type { FamilyMember, MemberProfile } from '../types';
 import { Icon, type IconName } from './icons/Icon';
+import { MateAvatar } from './MateAvatar';
 
 interface PreCountdownGuideProps {
   /** Mates on the board being shown (a party's, or everyone) */
@@ -99,6 +100,7 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
                   onClick={() => profile && onSelectProfile(profile)}
                 >
                   <div className="guide-mate-name-row">
+                    <MateAvatar member={m} />
                     <span className="guide-mate-name">{m.name}</span>
                     {m.id === myMateId && <span className="guide-mate-you">You</span>}
                     {profile?.label && <span className="guide-mate-label">{profile.label}</span>}

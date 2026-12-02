@@ -24,6 +24,7 @@ import { SongsReleaseCountdown } from './SongsReleaseCountdown';
 import { PreCountdownGuide } from './PreCountdownGuide';
 import { useAuth } from '../context/AuthContext';
 import { useCountdownSettings } from '../hooks/useCountdownSettings';
+import { MateAvatar } from './MateAvatar';
 
 interface PublicHomeProps {
   /** Show the hero TV Mode button. Logged-in users get it in the navbar instead. */
@@ -436,6 +437,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                         onClick={() => profile && setSelectedProfile(profile)}
                         className={`prediction-entry flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg bg-gray-50 ${profile ? 'cursor-pointer hover:bg-gray-100 transition' : ''}`}
                       >
+                        <MateAvatar member={entry.member} />
                         <div className="prediction-member-info flex-1 min-w-0">
                           <div className="prediction-member-name-row flex items-center gap-2 flex-wrap">
                             <div className="prediction-member-name font-bold text-sm sm:text-lg text-gray-900">{entry.member.name}</div>

@@ -23,6 +23,8 @@ export interface FamilyMember {
   ownerId?: string;
   /** Set on the one mate that IS a player login (family_members.user_id) */
   userId?: string;
+  /** Their picture in the avatars bucket (family_members.avatar_path); none means the fallback avatar */
+  avatarPath?: string;
 }
 
 export interface CountdownResult {

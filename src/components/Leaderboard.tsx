@@ -9,6 +9,7 @@ import { Icon } from './icons/Icon';
 import { PreCountdownNotice } from './PreCountdownNotice';
 import { WinnerPickBadge } from './WinnerPick';
 import { WINNER_PICK_BONUS, calculateWinnerBonus } from '../utils/scoring';
+import { MateAvatar } from './MateAvatar';
 
 export const Leaderboard: React.FC = () => {
   const {
@@ -114,6 +115,7 @@ export const Leaderboard: React.FC = () => {
                     }`}>
                       {entry.score === 0 ? '-' : rank}
                     </div>
+                    <MateAvatar member={entry.member} className="leaderboard-avatar" size="2.5rem" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <div className="font-semibold text-sm sm:text-lg truncate">{entry.member.name}</div>

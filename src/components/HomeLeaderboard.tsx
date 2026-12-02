@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import { useScoreBumps } from '../hooks/useScoreBumps';
 import { WinnerPickBadge } from './WinnerPick';
 import { Icon } from './icons/Icon';
+import { MateAvatar } from './MateAvatar';
 
 export interface LeaderboardEntry {
   member: FamilyMember;
@@ -104,6 +105,7 @@ export const HomeLeaderboard: React.FC<HomeLeaderboardProps> = ({
                 </div>
                 <RankMove move={moves.get(entry.member.id)} />
               </div>
+              <MateAvatar member={entry.member} />
               <div className="member-info flex-1 min-w-0">
                 <div className="member-name-row flex items-center gap-2 flex-wrap">
                   <div className="member-name font-bold text-sm sm:text-lg text-gray-900">{entry.member.name}</div>

@@ -7,6 +7,8 @@ import { getRandomQuip } from '../data/songQuips';
 import { requestPushSend } from '../utils/push';
 import { HOTTEST_200_LOCKED_MESSAGE, isHottest100Complete, unlockedHottest200 } from '../utils/hottest200Lock';
 import { fetchAllRows } from '../utils/fetchAllRows';
+import { AVATAR_BUCKET, newAvatarPath } from '../utils/avatar';
+import type { AvatarImage } from '../utils/avatarImage';
 
 interface AppContextType extends AppState {
   loading: boolean;
@@ -23,6 +25,12 @@ interface AppContextType extends AppState {
   /** False until supabase-add-winner-pick.sql has been run */
   winnerPickAvailable: boolean;
   setWinnerPick: (memberId: string, songId: string | null) => Promise<void>;
+  /** False until supabase-add-avatars.sql has been run */
+  avatarsAvailable: boolean;
+  /** Upload a mate's picture (already shrunk to a small square) and swap it in */
+  setMateAvatar: (memberId: string, image: AvatarImage) => Promise<void>;
+  /** Take a mate's picture down; they go back to the fallback avatar */
+  removeMateAvatar: (memberId: string) => Promise<void>;
   /** `previousMemberIds`: who was in the party when editing began, so only the mates the editor
    *  added or removed change (someone who joined in the meantime stays in). */
   saveGroup: (group: Omit<Group, 'id'> & { id?: string }, previousMemberIds?: string[]) => Promise<void>;
@@ -75,6 +83,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [groupsAvailable, setGroupsAvailable] = useState(false);
   const [groupsClosedAvailable, setGroupsClosedAvailable] = useState(false);
   const [winnerPickAvailable, setWinnerPickAvailable] = useState(false);
+  const [avatarsAvailable, setAvatarsAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isGeneratingProfiles, setIsGeneratingProfiles] = useState(false);
   const [profileError, setProfileError] = useState<string>('');
@@ -231,6 +240,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       .limit(1);
     setWinnerPickAvailable(!pickColumnError);
 
+    // Column missing until supabase-add-avatars.sql has been run: everyone keeps the fallback avatar
+    const { error: avatarColumnError } = await (supabase
+      .from('family_members') as any)
+      .select('avatar_path')
+      .limit(1);
+    setAvatarsAvailable(!avatarColumnError);
+
     // Get votes for all members
     const { data: votes, error: votesError } = await fetchAllRows((from, to) => supabase
       .from('votes')
@@ -251,6 +267,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       winnerSongId: member.winner_song_id || undefined,
       ownerId: member.owner_id || undefined,
       userId: member.user_id || undefined,
+      avatarPath: member.avatar_path || undefined,
       votes: (votes || [])
         .filter((v: any) => v.family_member_id === member.id)
         .map((v: any) => ({
@@ -580,7 +597,53 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  /** Best effort: a leftover file only costs a few KB, so a failed delete never blocks anything */
+  const deleteAvatarFile = async (path: string | undefined) => {
+    if (!path) return;
+    const { error } = await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+    if (error) console.warn('Could not delete old avatar file:', error);
+  };
+
+  const setMateAvatar = async (memberId: string, image: AvatarImage) => {
+    const previous = state.familyMembers.find((m) => m.id === memberId)?.avatarPath;
+    const path = newAvatarPath(memberId, image.ext);
+    const { error: uploadError } = await supabase.storage.from(AVATAR_BUCKET).upload(path, image.blob, {
+      contentType: image.blob.type,
+      cacheControl: '31536000',
+      upsert: false,
+    });
+    if (uploadError) {
+      console.error('Error uploading avatar:', uploadError);
+      throw uploadError;
+    }
+    const { error } = await (supabase.from('family_members') as any)
+      .update({ avatar_path: path })
+      .eq('id', memberId);
+    if (error) {
+      console.error('Error saving avatar:', error);
+      await deleteAvatarFile(path);
+      throw error;
+    }
+    await deleteAvatarFile(previous);
+    await loadFamilyMembers();
+  };
+
+  const removeMateAvatar = async (memberId: string) => {
+    const previous = state.familyMembers.find((m) => m.id === memberId)?.avatarPath;
+    const { error } = await (supabase.from('family_members') as any)
+      .update({ avatar_path: null })
+      .eq('id', memberId);
+    if (error) {
+      console.error('Error removing avatar:', error);
+      throw error;
+    }
+    await deleteAvatarFile(previous);
+    await loadFamilyMembers();
+  };
+
   const removeFamilyMember = async (memberId: string) => {
+    // The picture would outlive the mate otherwise (storage files don't cascade)
+    await deleteAvatarFile(state.familyMembers.find((m) => m.id === memberId)?.avatarPath);
     const { error } = await supabase
       .from('family_members')
       .delete()
@@ -1109,6 +1172,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         groupsClosedAvailable,
         winnerPickAvailable,
         setWinnerPick,
+        avatarsAvailable,
+        setMateAvatar,
+        removeMateAvatar,
         saveGroup,
         removeGroup,
         setMateInGroup,

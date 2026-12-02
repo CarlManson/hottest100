@@ -4,6 +4,7 @@ import { getLeaderboard } from '../utils/scoring';
 import { membersInGroup } from '../utils/groups';
 import type { Archive as ArchiveType } from '../types';
 import { Icon } from './icons/Icon';
+import { MateAvatar } from './MateAvatar';
 
 export const Archive: React.FC = () => {
   const { archives, loadArchiveData } = useApp();
@@ -122,6 +123,7 @@ export const Archive: React.FC = () => {
                     `}>
                       {index + 1}
                     </div>
+                    <MateAvatar member={entry.member} size="2.5rem" />
                     <div>
                       <div className="font-bold text-lg">{entry.member.name}</div>
                       <div className="text-sm text-gray-600">
