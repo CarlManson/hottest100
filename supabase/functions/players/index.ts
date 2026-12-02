@@ -7,8 +7,8 @@ import { fetchAllRows } from '../_shared/fetchAllRows.ts';
 //
 //   join          anyone with a join code: makes a login + their own mate, put in the code's party
 //   list-links    Admin: every join code with its party (join_codes, supabase-add-join-links.sql)
-//   add-link      Admin: a new join code, with an optional party
-//   update-link   Admin: change a code's party
+//   add-link      Admin: a new join code, with an optional party and label
+//   update-link   Admin: change a code's party and label
 //   remove-link   Admin: delete a code (links with it stop working)
 //   get-code      Admin: the single join code (before supabase-add-join-links.sql; kept for old pages)
 //   set-code      Admin: change the single join code (empty turns joining off)
@@ -78,7 +78,9 @@ async function listPlayerUsers() {
   return users;
 }
 
-interface JoinLink { code: string; groupId: string | null }
+interface JoinLink { code: string; groupId: string | null; label: string | null }
+
+const cleanLabel = (value: unknown) => String(value ?? '').trim().slice(0, 40) || null;
 
 const normaliseCode = (value: unknown) => String(value ?? '').trim().toLowerCase();
 
@@ -87,17 +89,26 @@ const isMissingTable = (error: { code?: string; message?: string } | null) =>
   !!error && (error.code === '42P01' || error.code === 'PGRST205' || /join_codes.*(does not exist|schema cache)/.test(error.message ?? ''));
 
 /** Every join code. Before the SQL is run, the single code in join_config (with no party). */
-async function readLinks(): Promise<{ available: boolean; links: JoinLink[] }> {
-  const { data, error } = await admin.from('join_codes').select('code, group_id').order('created_at').order('code');
+async function readLinks(): Promise<{ available: boolean; labels: boolean; links: JoinLink[] }> {
+  const query = (columns: string) => admin.from('join_codes').select(columns).order('created_at').order('code');
+  let labels = true;
+  let { data, error } = await query('code, group_id, label');
+  // join_codes.label comes with supabase-add-join-link-labels.sql
+  if (error && error.code === '42703') {
+    labels = false;
+    ({ data, error } = await query('code, group_id'));
+  }
   if (isMissingTable(error)) {
     const { data: config } = await admin.from('join_config').select('code').eq('id', 1).maybeSingle();
     const code = (config?.code ?? '').trim();
-    return { available: false, links: code ? [{ code, groupId: null }] : [] };
+    return { available: false, labels: false, links: code ? [{ code, groupId: null, label: null }] : [] };
   }
   if (error) throw error;
   return {
     available: true,
-    links: (data ?? []).map((row: { code: string; group_id: string | null }) => ({ code: row.code, groupId: row.group_id })),
+    labels,
+    links: ((data ?? []) as Array<{ code: string; group_id: string | null; label?: string | null }>)
+      .map((row) => ({ code: row.code, groupId: row.group_id, label: row.label ?? null })),
   };
 }
 
@@ -192,7 +203,7 @@ serve(async (req) => {
         const code = normaliseCode(body.code);
         if (code.length < 4) return json({ error: 'Make the code at least 4 characters' }, 400);
         const groupId = await checkParty(body.groupId);
-        const { available, links } = await readLinks();
+        const { available, labels, links } = await readLinks();
         if (links.some((l) => normaliseCode(l.code) === code)) return json({ error: 'There is already a link with that code' }, 409);
         if (!available) {
           if (groupId || links.length) {
@@ -202,14 +213,18 @@ serve(async (req) => {
           if (error) throw error;
           return json({ ok: true });
         }
-        const { error } = await admin.from('join_codes').insert({ code, group_id: groupId });
+        const row: Record<string, unknown> = { code, group_id: groupId };
+        if (labels) row.label = cleanLabel(body.label);
+        const { error } = await admin.from('join_codes').insert(row);
         if (error) throw error;
         return json({ ok: true });
       }
       case 'update-link': {
         const code = normaliseCode(body.code);
         const groupId = await checkParty(body.groupId);
-        const { error } = await admin.from('join_codes').update({ group_id: groupId }).eq('code', code);
+        const changes: Record<string, unknown> = { group_id: groupId };
+        if ('label' in body && (await readLinks()).labels) changes.label = cleanLabel(body.label);
+        const { error } = await admin.from('join_codes').update(changes).eq('code', code);
         if (isMissingTable(error)) return json({ error: 'Run supabase-add-join-links.sql to give links a party' }, 400);
         if (error) throw error;
         return json({ ok: true });

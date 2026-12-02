@@ -7,8 +7,13 @@
 - Run `supabase-add-avatars.sql` in the Supabase SQL Editor to switch on mate pictures (until then every mate shows their fallback avatar and the Picture section stays hidden)
 - Run `supabase-add-party-joining.sql` in the Supabase SQL Editor so players can join parties (until then the Join button shows "Could not change the party")
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
+- Run `supabase-add-join-link-labels.sql` in the Supabase SQL Editor to give join links names
 - Run `supabase-add-join-links.sql` in the Supabase SQL Editor for several join links with a party each (after the `players` function is redeployed)
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
+
+### Changed — join links get names and a tidier layout
+- Each join link is a card: its name, the party as a tag, the code, the link with a Copy button, and a pencil to edit. **+ New link** opens the same form as editing: Name (just for you), Code (goes in the link) and the party new players start in
+- Names need `supabase-add-join-link-labels.sql` and the `players` function redeployed; until then the Name box stays hidden and cards show the party name
 
 ### Changed — edit a join link
 - Each join link has an edit (pencil) button: change its code (the old link stops working, logins already made keep working), change its party, or remove it
