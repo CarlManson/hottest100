@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import type { CountdownResult, FamilyMember, Song } from '../types';
-import { WINNER_PICK_BONUS } from '../utils/scoring';
-import { getPickPosition, getTippedSongs, getWinnerPickStatus } from '../utils/winnerPick';
+import { WINNER_PICK_RULE, winnerPickPoints } from '../utils/scoring';
+import { getPickPosition, getTippedSongs, getWinnerPickStatus, pickScored } from '../utils/winnerPick';
 import { Icon } from './icons/Icon';
 
 interface BadgeProps {
@@ -22,6 +22,7 @@ export const WinnerPickBadge: React.FC<BadgeProps> = ({ member, songs, countdown
 
   const tone =
     status === 'won' ? 'bg-green-100 text-green-800 border-green-400' :
+    status === 'placed' ? 'bg-green-50 text-green-800 border-green-300' :
     status === 'out' ? 'bg-gray-100 text-gray-400 border-gray-200' :
     'bg-yellow-50 text-gray-700 border-yellow-300';
 
@@ -32,7 +33,9 @@ export const WinnerPickBadge: React.FC<BadgeProps> = ({ member, songs, countdown
     >
       <Icon name="crown" />
       <span className={`truncate ${status === 'out' ? 'line-through' : ''}`}>{song.title}</span>
-      {status === 'won' && <strong className="flex-shrink-0">+{WINNER_PICK_BONUS}</strong>}
+      {pickScored(status) && (
+        <strong className="flex-shrink-0">{status === 'placed' && `#${position} `}+{winnerPickPoints(position)}</strong>
+      )}
       {status === 'out' && position && <span className="flex-shrink-0 no-underline">#{position}</span>}
     </span>
   );
@@ -53,18 +56,21 @@ export const TippedToWin: React.FC<TippedProps> = ({ songs, familyMembers, count
   );
   if (tipped.length === 0) return null;
 
-  const winnerIn = tipped.some((t) => t.status === 'won') || countdownResults.some((r) => r.position === 1);
+  const winnerIn = countdownResults.some((r) => r.position === 1);
   const alive = tipped.filter((t) => t.status === 'alive').length;
+  const scored = tipped.filter((t) => pickScored(t.status)).length;
 
   return (
     <div className="tipped-to-win bg-white rounded-xl shadow-xl p-4 sm:p-6 border-2 border-yellow-300 mt-6">
       <h3 className="text-xl sm:text-2xl font-bold mb-1 text-gray-800"><Icon name="crown" /> Tipped to Win</h3>
       <p className="text-xs sm:text-sm text-gray-600 mb-4">
         {winnerIn
-          ? `The #1 is in. Called it? That's +${WINNER_PICK_BONUS} points.`
+          ? scored > 0
+            ? `The top three are in. Tips that landed: ${WINNER_PICK_RULE}.`
+            : 'The top three are in. No tips landed this year.'
           : countdownResults.length > 0
-          ? `${alive} winner pick${alive === 1 ? '' : 's'} still in the running for +${WINNER_PICK_BONUS} points`
-          : `Everyone's pick for #1. Nail it for +${WINNER_PICK_BONUS} points.`}
+          ? `${alive} winner pick${alive === 1 ? '' : 's'} still in the running. Bonus: ${WINNER_PICK_RULE}.`
+          : `Everyone's pick for #1. Bonus: ${WINNER_PICK_RULE}.`}
       </p>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
         {tipped.map(({ song, names, status, position }) => (
@@ -72,6 +78,7 @@ export const TippedToWin: React.FC<TippedProps> = ({ songs, familyMembers, count
             key={song.id}
             className={`tipped-song tipped-${status} flex items-center gap-3 p-2 sm:p-3 rounded-lg ${
               status === 'won' ? 'bg-green-50 border-2 border-green-500' :
+              status === 'placed' ? 'bg-green-50 border border-green-300' :
               status === 'out' ? 'bg-gray-50 opacity-50' :
               'bg-yellow-50'
             }`}
@@ -86,7 +93,9 @@ export const TippedToWin: React.FC<TippedProps> = ({ songs, familyMembers, count
               </div>
             </div>
             <div className="text-right flex-shrink-0 text-xs sm:text-sm font-bold">
-              {status === 'won' && <span className="text-green-700">#1 +{WINNER_PICK_BONUS}</span>}
+              {pickScored(status) && (
+                <span className="text-green-700">#{position} +{winnerPickPoints(position)}</span>
+              )}
               {status === 'out' && <span className="text-gray-500">{position ? `#${position}` : 'Out'}</span>}
               {status === 'alive' && <span className="text-gray-800">{names.length}</span>}
             </div>

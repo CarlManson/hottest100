@@ -102,7 +102,8 @@
       var REFRESH_MS = 15000;
       // Reload the whole page now and then: old TV browsers leak memory over a long countdown
       var RELOAD_MS = 2 * 60 * 60 * 1000;
-      var WINNER_PICK_BONUS = 50;
+      // Tip bonus by finishing position (same as WINNER_PICK_BONUSES in src/utils/scoring.ts)
+      var WINNER_PICK_BONUSES = { 1: 50, 2: 20, 3: 10 };
 
       var groupKey = (function () {
         var m = /[?&]group=([^&]*)/.exec(window.location.search || '');
@@ -199,8 +200,10 @@
         var points = {};
         for (i = 0; i < h100.length; i++) points[h100[i].song_id] = has200 ? 101 + (100 - h100[i].position) : 1 + (100 - h100[i].position);
         for (i = 0; i < h200.length; i++) points[h200[i].song_id] = 201 - h200[i].position;
-        var winner = null;
-        for (i = 0; i < h100.length; i++) if (h100[i].position === 1) winner = h100[i].song_id;
+        var tipPoints = {};
+        for (i = 0; i < h100.length; i++) {
+          if (WINNER_PICK_BONUSES[h100[i].position]) tipPoints[h100[i].song_id] = WINNER_PICK_BONUSES[h100[i].position];
+        }
 
         var members = d.members, group = null;
         if (groupKey && d.groups) {
@@ -231,7 +234,7 @@
           if (points[v.song_id] !== undefined) { board[idx].score += points[v.song_id]; board[idx].hits++; }
         }
         for (i = 0; i < members.length; i++) {
-          if (winner && members[i].winner_song_id === winner) board[i].score += WINNER_PICK_BONUS;
+          if (members[i].winner_song_id && tipPoints[members[i].winner_song_id]) board[i].score += tipPoints[members[i].winner_song_id];
         }
         board.sort(function (a, b) { return b.score - a.score || (a.name < b.name ? -1 : 1); });
 

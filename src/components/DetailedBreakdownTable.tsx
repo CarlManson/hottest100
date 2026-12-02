@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { getLeaderboard, WINNER_PICK_BONUS } from '../utils/scoring';
-import { getWinnerPickStatus } from '../utils/winnerPick';
+import { getLeaderboard } from '../utils/scoring';
+import { getWinnerPickStatus, pickScored } from '../utils/winnerPick';
 import { useGroupView } from '../hooks/useGroupView';
 
 type BreakdownTab = 'hottest200' | 'hottest100' | 'positions101to200';
@@ -213,7 +213,7 @@ export const DetailedBreakdownTable: React.FC = () => {
                       const song = songs.find(s => s.id === entry.member.winnerSongId);
                       const status = getWinnerPickStatus(entry.member.winnerSongId, countdownResults, hottest200Results);
                       return (
-                        <td className={`winner-pick-cell px-2 sm:px-3 py-2 sm:py-3 text-center ${status === 'won' ? 'bg-green-100' : ''}`}>
+                        <td className={`winner-pick-cell px-2 sm:px-3 py-2 sm:py-3 text-center ${pickScored(status) ? 'bg-green-100' : ''}`}>
                           {song ? (
                             <>
                               <div className={`font-semibold text-[10px] sm:text-xs truncate max-w-[120px] sm:max-w-[150px] mx-auto ${status === 'out' ? 'line-through text-gray-400' : ''}`}>
@@ -222,8 +222,8 @@ export const DetailedBreakdownTable: React.FC = () => {
                               <div className="text-[9px] sm:text-[10px] text-gray-600 truncate max-w-[120px] sm:max-w-[150px] mx-auto">
                                 {song.artist}
                               </div>
-                              {status === 'won' && activeTab !== 'positions101to200' && (
-                                <div className="mt-1 text-xs sm:text-sm font-bold text-green-700">+{WINNER_PICK_BONUS} pts</div>
+                              {pickScored(status) && activeTab !== 'positions101to200' && (
+                                <div className="mt-1 text-xs sm:text-sm font-bold text-green-700">+{entry.bonus} pts</div>
                               )}
                             </>
                           ) : (

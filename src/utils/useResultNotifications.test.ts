@@ -64,14 +64,15 @@ describe('winnerPickLine', () => {
   const r = (songId: string, position: number) => ({ songId, position });
   const m = (name: string, winnerSongId?: string): FamilyMember => ({ id: name, name, votes: [], winnerSongId });
 
-  it('names who called the #1 in the final alert', () => {
+  it('names whose tips landed in the top three in the final alert', () => {
     const results = [r('a', 1), r('b', 2)];
-    expect(winnerPickLine(results, [m('Sam', 'a'), m('Jo', 'b'), m('Alex', 'a')], results)).toBe('Called the winner: Sam and Alex (+50)');
+    expect(winnerPickLine(results, [m('Sam', 'a'), m('Jo', 'b'), m('Alex', 'a')], results))
+      .toBe('Tips that landed: Alex and Sam +50 (#1), Jo +20 (#2)');
   });
 
-  it('says nobody called it, and stays quiet with no picks or before #1', () => {
+  it('says no tips landed, and stays quiet with no picks or before #1', () => {
     const results = [r('a', 1)];
-    expect(winnerPickLine(results, [m('Jo', 'b')], results)).toBe('Nobody called the winner');
+    expect(winnerPickLine(results, [m('Jo', 'b')], results)).toBe('No tips landed in the top three');
     expect(winnerPickLine(results, [m('Jo')], results)).toBeNull();
     expect(winnerPickLine([r('a', 2)], [m('Sam', 'a')], [r('a', 2)])).toBeNull();
   });

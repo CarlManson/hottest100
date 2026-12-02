@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { getLeaderboard } from '../utils/scoring';
+import { getLeaderboard, WINNER_PICK_BONUS } from '../utils/scoring';
 import { membersInGroup } from '../utils/groups';
 import type { Archive as ArchiveType } from '../types';
 import { Icon } from './icons/Icon';
@@ -120,7 +120,7 @@ export const Archive: React.FC = () => {
                       <div className="text-sm text-gray-600">
                         {entry.member.votes.length} pick{entry.member.votes.length !== 1 ? 's' : ''}
                         {entry.bonus > 0 && (
-                          <span className="ml-2 text-green-700 font-semibold"><Icon name="crown" /> Called the winner +{entry.bonus}</span>
+                          <span className="ml-2 text-green-700 font-semibold"><Icon name="crown" /> {entry.bonus === WINNER_PICK_BONUS ? 'Called the winner' : 'Tip bonus'} +{entry.bonus}</span>
                         )}
                       </div>
                     </div>

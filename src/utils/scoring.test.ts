@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateScore, getLeaderboard, calculateWinnerBonus, calculateMaxPossibleScore, WINNER_PICK_BONUS } from './scoring';
+import { calculateScore, getLeaderboard, calculateWinnerBonus, calculateMaxPossibleScore, WINNER_PICK_BONUS, WINNER_PICK_RULE } from './scoring';
 import type { CountdownResult, FamilyMember } from '../types';
 
 const member = (id: string, songIds: string[]): FamilyMember => ({
@@ -57,9 +57,19 @@ describe('winner pick bonus', () => {
     winnerSongId,
   });
 
-  it('adds nothing until #1 is entered', () => {
-    const results = h100([['a', 2], ['b', 3]]);
-    expect(calculateScore(withPick('m', [], 'a'), results, [])).toBe(0);
+  it('adds nothing while the pick is unplayed or lands below #3', () => {
+    expect(calculateScore(withPick('m', [], 'a'), h100([['b', 3]]), [])).toBe(0);
+    expect(calculateScore(withPick('m', [], 'a'), h100([['a', 4]]), [])).toBe(0);
+  });
+
+  it('adds 20 at #2 and 10 at #3 as soon as the song lands', () => {
+    expect(calculateWinnerBonus(withPick('m', [], 'a'), h100([['a', 2]]))).toBe(20);
+    expect(calculateWinnerBonus(withPick('m', [], 'a'), h100([['a', 3]]))).toBe(10);
+    expect(calculateScore(withPick('m', ['a'], 'a'), h100([['a', 3]]), [])).toBe(98 + 10);
+  });
+
+  it('spells out the tiers', () => {
+    expect(WINNER_PICK_RULE).toBe('50 for #1, 20 for #2 and 10 for #3');
   });
 
   it('adds 50 when the pick is #1, even outside the top ten', () => {
@@ -79,8 +89,8 @@ describe('winner pick bonus', () => {
     expect(calculateScore(withPick('m', ['a'], 'a'), results100, results200)).toBe(200 + 50);
   });
 
-  it('gives nothing for a wrong pick or no pick (e.g. old archives)', () => {
-    const results = h100([['a', 1], ['b', 2]]);
+  it('gives nothing for a pick outside the top three or no pick (e.g. old archives)', () => {
+    const results = h100([['a', 1], ['b', 4]]);
     expect(calculateScore(withPick('m', [], 'b'), results, [])).toBe(0);
     expect(calculateScore(member('m', ['a']), results, [])).toBe(100);
   });

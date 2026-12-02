@@ -11,6 +11,12 @@
 - Run `supabase-add-join-links.sql` in the Supabase SQL Editor for several join links with a party each (after the `players` function is redeployed)
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
 
+### Changed — the winner pick pays out for the top three
+- The song a mate tips to win now earns **50 points at #1, 20 at #2 and 10 at #3** (it was a flat 50 for #1 only). The bonus lands as each of the last three songs is revealed
+- Leaderboards, Home, TV mode, the old-TV page (`/tv`), the breakdown table and Archive all use the new tiers. Crown badges show "#2 +20" / "#3 +10", Tipped to Win lists tips that placed, and the callout under the current song says whose tip landed at #3 and #2 as well as who called the #1
+- Mates & Picks, the Home "how it works" text and the Leaderboard rules spell out the tiers. The last song alert says "Tips that landed: …"
+- No SQL. The `send-push` function needs redeploying for the new alert line
+
 ### Changed — join links get names and a tidier layout
 - Each join link is a card: its name, the party as a tag, the code, the link with a Copy button, and a pencil to edit. **+ New link** opens the same form as editing: Name (just for you), Code (goes in the link) and the party new players start in
 - Names need `supabase-add-join-link-labels.sql` and the `players` function redeployed; until then the Name box stays hidden and cards show the party name

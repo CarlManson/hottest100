@@ -64,7 +64,7 @@ Perfect for first-time forkers:
 - **Admin and Host logins**: Real Supabase Auth logins with two roles, enforced in the database (see Logins & Roles below). Visitors can watch everything without logging in
 - **Home**: Live leaderboard with countdown progress widget (also where you land after logging in). Before the countdown it shows a big countdown timer
 - **Hero Display**: Featured #1 song as large square tile with podium
-- **Pick the Winner**: Each mate picks one song to finish #1 for a +50 point bonus
+- **Pick the Winner**: Each mate tips one song to finish #1: +50 if it wins, +20 at #2, +10 at #3
 - **Parties**: Split your mates into parties (family, work, friends) and switch the home page, leaderboard and TV mode between them. Each party gets its own shareable link
 - **TV Mode**: A full-screen leaderboard for the telly that builds in intensity through the broadcast, with Cast, full screen and a "Show on your TV" guide. Old smart TVs can open `/tv` for a lightweight version
 - **Installable App**: Add it to your phone's home screen and it opens like an app, even on bad signal
@@ -125,7 +125,7 @@ Votes and winner picks lock automatically when the countdown starts or the first
 - Position #101 = **100 points**
 
 ### Winner pick bonus
-- Pick the song that finishes **#1** and get a flat **+50 points**, whether or not it's in your top 10
+- Tip the song you reckon finishes **#1**: **+50** if it does, **+20** if it lands at #2, **+10** at #3, whether or not it's in your top 10
 
 **Note:** You only score points if your song appears in the countdown. Your ranking (1-10) is just for your reference.
 
