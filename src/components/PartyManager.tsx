@@ -6,6 +6,9 @@ import type { Group } from '../types';
 
 type Draft = { id?: string; name: string; emoji: string; memberIds: string[]; startIds: string[] };
 
+/** Players' parties need this many mates; Admin/Host can make empty ones */
+const MIN_PARTY_MATES = 3;
+
 const emptyDraft: Draft = { name: '', emoji: '', memberIds: [], startIds: [] };
 
 /** Party management on the Mates & Picks page (stored in the `groups` tables) */
@@ -70,6 +73,8 @@ export const PartyManager: React.FC = () => {
     if (!name) return setError('Give the party a name');
     const clash = groups.find(g => g.id !== draft.id && groupSlug(g.name) === groupSlug(name));
     if (clash) return setError(`There's already a party called "${clash.name}"`);
+    // A player's party needs at least 3 mates in it; Admin/Host can make empty ones and fill them later
+    if (!isStaff && draft.memberIds.length < MIN_PARTY_MATES) return setError(`Pick at least ${MIN_PARTY_MATES} mates for the party`);
 
     setSaving(true);
     setError('');
@@ -150,7 +155,7 @@ export const PartyManager: React.FC = () => {
 
             <fieldset>
               <legend className="text-xs font-semibold text-gray-700 mb-2">
-                Mates ({draft.memberIds.length} selected)
+                Mates ({draft.memberIds.length} selected{!isStaff && `, at least ${MIN_PARTY_MATES}`})
               </legend>
               {members.length === 0 ? (
                 <p className="text-sm text-gray-500">Add mates above first.</p>
