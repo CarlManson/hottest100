@@ -3,8 +3,14 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
+- Run `supabase-add-party-joining.sql` in the Supabase SQL Editor so players can join parties (until then the Join button shows "Could not change the party")
 - Run `supabase-lock-hottest-200.sql` in the Supabase SQL Editor so the database also locks the Hottest 200 until the Hottest 100 is complete
 - Player logins (#103): `supabase-add-players.sql` has been run and the `players` and `generate-profile` functions are deployed (1 Dec 2026). **Set a join code** in Settings → Players and share the join link. `supabase-remove-players.sql` is the undo
+
+### Added — players join existing parties
+- On Mates & Picks, a signed-in player sees a **Join** button on every party they didn't make. It opens a row of their own mates (themselves first): tap one to put them in the party, tap again to take them out. Once any of theirs are in, the button reads "Joined ✓"
+- Players still can't move anyone else's mates, or rename or delete someone else's party. The database enforces it: `supabase-add-party-joining.sql` lets a player add or remove only the mates their login owns, in any party
+- Saving an edited party now changes only the mates you ticked or unticked, so someone who joined while you were editing isn't knocked out
 
 ### Changed — see-through header on Home
 - On Home the header no longer has its own water background: the logo (and the menu bar when signed in on a computer) sits straight over the album-art wall or the live stage, so the art runs to the top of the screen and the page has more room

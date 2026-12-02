@@ -13,6 +13,8 @@ DROP POLICY IF EXISTS "Players make parties" ON groups;
 DROP POLICY IF EXISTS "Players change their own parties" ON groups;
 DROP POLICY IF EXISTS "Players delete their own parties" ON groups;
 DROP POLICY IF EXISTS "Players fill their own parties" ON group_members;
+DROP POLICY IF EXISTS "Players add their own mates to parties" ON group_members;
+DROP POLICY IF EXISTS "Players take their own mates out of parties" ON group_members;
 
 -- Stop the Join screen making new logins
 UPDATE join_config SET code = NULL, updated_at = NOW() WHERE id = 1;
