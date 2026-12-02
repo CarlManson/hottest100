@@ -43,6 +43,8 @@ function AppContent() {
   const shellRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
   // Song alerts are offered on phones and tablets only
   const isMobile = useIsMobile();
@@ -152,6 +154,26 @@ function AppContent() {
     setLoginError('');
   };
 
+  // Close the dropdown menu when someone taps or clicks outside it, or presses Escape.
+  // The menu button is left out so its own toggle still works.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (menuRef.current?.contains(target) || menuButtonRef.current?.contains(target)) return;
+      setMobileMenuOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const handleTabClick = (tab: Tab) => {
     // Allow access to home and tv without authentication
     if (tab === 'home' || tab === 'tv') {
@@ -243,9 +265,12 @@ function AppContent() {
             <div className="header-buttons absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
               {showAlerts && <AlertsBellButton notifications={notifications} onClick={() => { setMobileMenuOpen(false); setAlertsOpen(true); }} />}
               <button
+                ref={menuButtonRef}
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="lg:hidden p-2 rounded-lg bg-white/20 hover:bg-white/30 transition"
                 aria-label="Toggle menu"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="main-menu"
               >
                 <svg
                   className="w-6 h-6 text-white"
@@ -274,7 +299,7 @@ function AppContent() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               {/* One menu for every screen size: a dropdown column on mobile, a bar on desktop.
                   Desktop visitors have no menu (the footer and hero keep a Log in link). */}
-              <div className={`site-menu ${mobileMenuOpen ? 'is-open' : ''} ${isAuthenticated ? '' : 'is-visitor'}`}>
+              <div ref={menuRef} className={`site-menu ${mobileMenuOpen ? 'is-open' : ''} ${isAuthenticated ? '' : 'is-visitor'}`}>
                 {menuItems.filter(item => !item.right).map(renderMenuItem)}
                 {/* Pinned to the far right on desktop; part of the column on mobile */}
                 <div className="nav-right">
