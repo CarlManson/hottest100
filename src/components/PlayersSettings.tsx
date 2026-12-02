@@ -28,7 +28,7 @@ const formatWhen = (iso: string | null) =>
  * Settings → Players (Admin only): the join links (each with an optional party), every player login with its mates,
  * password resets (no email, so this is the only way back in), removing a login and moving a mate.
  */
-export const PlayersSettings: React.FC = () => {
+export const PlayersSettings: React.FC<{ onManageParties?: () => void }> = ({ onManageParties }) => {
   const { familyMembers, setMateOwner, groups, groupsAvailable } = useApp();
   const { userId: myId } = useAuth();
   const [links, setLinks] = useState<JoinLink[] | null>(null);
@@ -209,6 +209,14 @@ export const PlayersSettings: React.FC = () => {
           Anyone with a link can make their own login and pick for themselves and the mates they add.
           They can't change anyone else's. Give a link a party and everyone who joins with it starts in that party
           (they can still join or leave parties after). Remove a link to stop new people joining with it.
+          {onManageParties && (
+            <>
+              {' '}
+              <button type="button" onClick={onManageParties} className="players-manage-parties underline font-semibold text-primary-600">
+                {partyOptions.length ? 'Manage parties' : 'Make a party first'}
+              </button>
+            </>
+          )}
         </p>
 
         {links === null ? (
