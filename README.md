@@ -58,7 +58,7 @@ Logins are Supabase Auth users. Sign-ups are off: Admin and Host are made by han
 | Role | Can do |
 |------|--------|
 | **Visitor** (not logged in) | Home and TV mode (live once the countdown starts), song alerts, install the app |
-| **Player** (one per person, from a join link) | Add up to 10 mates, change their picks and winner tip until the countdown starts, make parties and join open ones, add a missing song, AI write-ups for their own mates, change their password |
+| **Player** (one per person, from a join link) | Add up to 10 mates besides themselves, change their picks and winner tip until the countdown starts, make parties and join open ones, add a missing song, AI write-ups for their own mates, change their password |
 | **Host** (one shared login) | Every mate, pick and party, countdown results, leaderboard, archive, and the countdown date in Settings → Event |
 | **Admin** | Everything, including songs, join links, players, archives and all settings |
 

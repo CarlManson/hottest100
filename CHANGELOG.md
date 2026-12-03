@@ -3,7 +3,11 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-harden-player-writes.sql` in the Supabase SQL Editor (closes the late winner-tip gap below and caps name lengths). Everything else above has been run and every function is up to date
+- Run the updated `supabase-harden-player-writes.sql` in the Supabase SQL Editor again (10 mates plus yourself). The first version was run 3 Dec 2026. Everything else above has been run and every function is up to date
+
+### Changed — players can add 10 mates plus themselves
+- A player login can now add **up to 10 mates besides themselves** (it was 10 in total, counting their own mate). Mates & Picks, the Player guide and the README say so, and **Add yourself** always works, even with 10 mates already added
+- Needs the updated `supabase-harden-player-writes.sql` run again
 
 ### Fixed — pre-launch stress test
 - **New players see themselves straight away.** After joining from a link, Mates & Picks fetches the new login's own mate instead of waiting for a live update. If the live connection was slow or down, the player was told "You're not on the list yet" and offered **Add yourself**, which then failed

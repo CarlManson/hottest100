@@ -24,7 +24,7 @@ Can't find a song? Tap **Can't find a song? Add it**. It warns you if the song i
 
 ## 3. Add your mates (optional)
 
-Not everyone needs their own login. You can add up to 10 mates (kids, grandparents, the dog) and make their picks for them. Only you, the Host and the Admin can change the mates you add.
+Not everyone needs their own login. You can add up to 10 mates besides yourself (kids, grandparents, the dog) and make their picks for them. Only you, the Host and the Admin can change the mates you add.
 
 Everyone can see everyone's picks. Tap a name under **Everyone else** to have a look.
 
