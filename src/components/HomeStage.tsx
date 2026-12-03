@@ -154,7 +154,7 @@ export const HomeStage: React.FC<HomeStageProps> = ({
 
       <div className="home-stage__inner">
         <div className="home-stage__top">
-          <GroupMenu variant="hero" className="hero-group-name" />
+          <GroupMenu variant="hero" align="left" className="hero-group-name" />
           <div className="home-stage__actions">
             {showTvButton && (
               <a href="#tv" className="home-stage__tv hidden lg:inline-flex">

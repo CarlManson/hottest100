@@ -5,6 +5,13 @@
 ### Action needed
 - Run the updated `supabase-harden-player-writes.sql` in the Supabase SQL Editor again (10 mates plus yourself). The first version was run 3 Dec 2026. Everything else above has been run and every function is up to date
 
+### Added — show several parties at once on Home and TV
+- The party menu on Home, the Leaderboard and TV mode now has **checkboxes**: tick one or more parties to see everyone in any of them together (leaderboard, podium, quips, picker names, stats). A mate in two ticked parties counts once. **All members** clears the ticks
+- The button reads "Family + Work", or "3 parties" for three or more. TV mode's corner shows the party names
+- Links, Cast and the old-TV page (`/tv`) take several parties as `?group=family,work`
+- With several parties ticked, Mates & Picks' Who's playing starts on All parties and a new mate goes into no party
+- On the live Home, the party menu now opens under the button instead of running off the left edge
+
 ### Added — reminder to vote on triple j too
 - Mates & Picks has a short "Don't forget" note under the intro with a link to triple j's Hottest 100 voting site (hottest100.abc.net.au), saying when voting closes. It disappears once triple j's voting closes (Fri 15 Jan 2027, 2:00 PM AWST; `TRIPLEJ_VOTING_CLOSES_AT` in `src/utils/songsRelease.ts`, update each season)
 

@@ -15,7 +15,6 @@ import { getTippedSongs, tipCallout } from '../utils/winnerPick';
 import { TvScreenControls } from './TvScreenControls';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { isCastReceiver } from '../utils/cast';
-import { groupSlug } from '../utils/groups';
 import { pickersBySong } from '../utils/pickers';
 import { TvNowArt, TvNowPlaying, TvClimb, TvStandings, TvRecent } from './TvLive';
 import { useFitToBox } from '../hooks/useFitToBox';
@@ -45,7 +44,7 @@ export const TVMode: React.FC = () => {
     };
   }, []);
 
-  const { visibleMembers, selectedGroup } = useGroupView();
+  const { visibleMembers, selectedGroups, groupKey } = useGroupView();
   const membersWithPicks = visibleMembers.filter((m) => m.votes.length > 0 || !!m.winnerSongId);
   const pickers = useMemo(() => pickersBySong(visibleMembers), [visibleMembers]);
 
@@ -53,7 +52,7 @@ export const TVMode: React.FC = () => {
   const onCastReceiver = useMemo(() => isCastReceiver(), []);
   useWakeLock(!onCastReceiver);
   const screenControls = onCastReceiver ? null : (
-    <TvScreenControls groupKey={selectedGroup ? groupSlug(selectedGroup.name) : null} raised={rehearsal.active} />
+    <TvScreenControls groupKey={groupKey} raised={rehearsal.active} />
   );
   const leaderboard = getLeaderboard(visibleMembers, countdownResults, hottest200Results);
   const totalResults = countdownResults.length + hottest200Results.length;
@@ -288,9 +287,10 @@ export const TVMode: React.FC = () => {
 
         {/* Like a TV channel's logo: small, top corner, always there */}
         <div className="tv-bug">
-          {selectedGroup && (
+          {selectedGroups.length > 0 && (
             <span className="tv-bug__group">
-              {selectedGroup.emoji && <span className="mr-2">{selectedGroup.emoji}</span>}{selectedGroup.name}
+              {selectedGroups.length === 1 && selectedGroups[0].emoji && <span className="mr-2">{selectedGroups[0].emoji}</span>}
+              {selectedGroups.map(g => g.name).join(' + ')}
             </span>
           )}
           {onCastReceiver

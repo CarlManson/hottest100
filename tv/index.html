@@ -109,6 +109,15 @@
         var m = /[?&]group=([^&]*)/.exec(window.location.search || '');
         return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null;
       })();
+      // One or more party slugs or ids, comma-separated
+      var groupKeys = (function () {
+        var out = [], parts = (groupKey || '').split(',');
+        for (var k = 0; k < parts.length; k++) {
+          var p = parts[k].replace(/^\s+|\s+$/g, '');
+          if (p) out.push(p);
+        }
+        return out;
+      })();
 
       function $(id) { return document.getElementById(id); }
 
@@ -165,7 +174,7 @@
           votes: 'votes?select=family_member_id,song_id&order=id.asc',
           results: 'countdown_results?select=song_id,position,type&order=position.asc,id.asc'
         };
-        if (groupKey) {
+        if (groupKeys.length) {
           paths.groups = 'groups?select=id,name&order=id.asc';
           paths.groupMembers = 'group_members?select=group_id,family_member_id&order=group_id.asc,family_member_id.asc';
         }
@@ -205,15 +214,24 @@
           if (WINNER_PICK_BONUSES[h100[i].position]) tipPoints[h100[i].song_id] = WINNER_PICK_BONUSES[h100[i].position];
         }
 
+        // ?group= can name several parties ("work,family"): show anyone in any of them, once
         var members = d.members, group = null;
-        if (groupKey && d.groups) {
+        if (groupKeys.length && d.groups) {
+          var picked = {}, names = [];
           for (i = 0; i < d.groups.length; i++) {
-            if (slug(d.groups[i].name) === groupKey || d.groups[i].id === groupKey) group = d.groups[i];
+            for (j = 0; j < groupKeys.length; j++) {
+              if (slug(d.groups[i].name) === groupKeys[j] || d.groups[i].id === groupKeys[j]) {
+                picked[d.groups[i].id] = true;
+                names.push(d.groups[i].name);
+                break;
+              }
+            }
           }
-          if (group) {
+          if (names.length) {
+            group = { name: names.join(' + ') };
             var inGroup = {};
             for (i = 0; i < d.groupMembers.length; i++) {
-              if (d.groupMembers[i].group_id === group.id) inGroup[d.groupMembers[i].family_member_id] = true;
+              if (picked[d.groupMembers[i].group_id]) inGroup[d.groupMembers[i].family_member_id] = true;
             }
             members = [];
             for (i = 0; i < d.members.length; i++) if (inGroup[d.members[i].id]) members.push(d.members[i]);

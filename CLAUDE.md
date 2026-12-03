@@ -346,7 +346,8 @@ Dynamic, humorous commentary displayed on the home page during the countdown.
 ### Member Groups ("Parties" in the UI)
 - Shown to users as **Parties** (code, tables and the `?group=` param keep the name "group"). Admin-only management on the Mates & Picks page (`voting` tab) below the mates card (`PartyManager.tsx`, rendered by `VotingInterface.tsx` always for Admin/Host, who can make empty parties, and for players only when there are more than two mates or a party already exists; a player's party needs at least 3 mates, `MIN_PARTY_MATES`); data loaded/saved in `AppContext` (`groups`, `saveGroup`, `removeGroup`, `groupsAvailable`)
 - `useGroupView()` (`src/hooks/useGroupView.ts`) is the single source for the selected group and `visibleMembers`; public views build their leaderboard from `visibleMembers`
-- Selection is shared across components, stored in localStorage and the `?group=<slug>` URL param (TV mode reads it on load)
+- Several parties can be ticked at once (`GroupMenu.tsx` checkboxes): `selectedGroups`, with `visibleMembers` = anyone in any of them, once (`membersInGroups`). `selectedGroup` is only set when exactly one is ticked, so Mates & Picks treats several as no party (Who's playing on All parties, new mates in no party)
+- Selection is shared across components, stored in localStorage and the `?group=<slug>[,<slug>…]` URL param (TV mode, Cast and `tv/index.html` read it on load; `groupKey` from `useGroupView` is the comma list)
 - Group features hide themselves when the tables don't exist (`groupsAvailable === false`)
 
 ### Showing TV Mode on a TV
