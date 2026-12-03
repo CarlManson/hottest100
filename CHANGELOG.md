@@ -3,7 +3,14 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run the updated `supabase-harden-player-writes.sql` in the Supabase SQL Editor again (10 mates plus yourself). The first version was run 3 Dec 2026. Everything else above has been run and every function is up to date
+- Run `supabase-add-restricted-links.sql` in the Supabase SQL Editor and deploy the `players` function, for restricted join links. Everything else above has been run and every function is up to date
+
+### Added — restricted join links (e.g. one to share on Facebook)
+- Each join link in Settings → Players now has **Mates they can add** (none to 10, besides themselves), **Most people who can join** (empty = no limit) and **Keep them in this party**
+- A link set to none + keep in party is safe to post publicly: people who join pick only for themselves, land in the link's party and can't join, leave or make other parties. Once the join limit is reached the link says it's full
+- Mates & Picks hides what they can't use: no add-a-mate box for a just-for-you login, no "Add to" party choice and no Parties panel for someone kept in their party
+- Each link card shows its limits and how many have joined ("12 of 50 joined"); each player login shows the link they used and its limits
+- The database enforces it (`player_access` table, `guard_player_mates` uses each player's own limit, restrictive party rules). Changing a link's mates or party rule applies to everyone who already joined with it; removing the link doesn't free them. The Admin and Host can still move their mates into other parties. Players who joined before keep the usual rules. Undo with `supabase-remove-restricted-links.sql`
 
 ### Added — show several parties at once on Home and TV
 - The party menu on Home, the Leaderboard and TV mode now has **checkboxes**: tick one or more parties to see everyone in any of them together (leaderboard, podium, quips, picker names, stats). A mate in two ticked parties counts once. **All members** clears the ticks

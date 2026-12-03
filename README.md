@@ -82,10 +82,10 @@ Create a Supabase project, then in the SQL Editor run these files from this repo
 2. `supabase-add-quip-column.sql`, `supabase-add-song-unique-index.sql`, `supabase-add-song-previews.sql`, `supabase-add-winner-pick.sql`, `supabase-add-push.sql`
 3. Logins: in Authentication, turn off sign-ups and create an Admin (and optionally a Host) user, then run `supabase-add-roles.sql` (it has the steps at the top)
 4. `supabase-lock-writes.sql` once both logins work
-5. Players: `supabase-add-players.sql`, then `supabase-add-party-joining.sql`, `supabase-add-avatars.sql`, `supabase-add-cooldown-guard.sql`, `supabase-add-song-requests.sql`, `supabase-add-join-links.sql`, `supabase-add-join-link-labels.sql`
+5. Players: `supabase-add-players.sql`, then `supabase-add-party-joining.sql`, `supabase-add-avatars.sql`, `supabase-add-cooldown-guard.sql`, `supabase-add-song-requests.sql`, `supabase-add-join-links.sql`, `supabase-add-join-link-labels.sql`, `supabase-harden-player-writes.sql`, `supabase-add-restricted-links.sql`
 6. `supabase-lock-hottest-200.sql`
 
-Every file is safe to run twice. Undo files: `supabase-unlock-writes.sql`, `supabase-remove-players.sql`, `supabase-remove-join-links.sql`.
+Every file is safe to run twice. Undo files: `supabase-unlock-writes.sql`, `supabase-remove-players.sql`, `supabase-remove-join-links.sql`, `supabase-remove-restricted-links.sql`.
 
 ### 2. Edge functions
 

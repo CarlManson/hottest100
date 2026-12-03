@@ -9,7 +9,17 @@ interface JoinLink {
   groupId: string | null;
   /** A name for the link (join_codes.label, supabase-add-join-link-labels.sql) */
   label: string | null;
+  /** Mates people who join with it can add besides themselves (0-10, supabase-add-restricted-links.sql) */
+  maxMates: number;
+  /** Most people who can join with it, or null for no limit */
+  maxJoins: number | null;
+  /** People who join with it stay in its party */
+  partyLocked: boolean;
+  /** How many have joined with it so far */
+  joins: number;
 }
+
+const MAX_MATES = 10;
 
 /** The link form: a new link, or changes to the link with code `original` */
 interface LinkForm {
@@ -17,6 +27,10 @@ interface LinkForm {
   label: string;
   code: string;
   groupId: string;
+  maxMates: number;
+  /** Text box: empty = no limit */
+  maxJoins: string;
+  partyLocked: boolean;
 }
 
 const joinLinkFor = (code: string) =>
@@ -36,6 +50,8 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
   const [available, setAvailable] = useState(true);
   // False until supabase-add-join-link-labels.sql is run
   const [labels, setLabels] = useState(true);
+  // False until supabase-add-restricted-links.sql is run (and the players function is updated)
+  const [limits, setLimits] = useState(false);
   const [form, setForm] = useState<LinkForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -44,8 +60,17 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
 
   const load = useCallback(async () => {
     try {
-      const res = await callPlayersFunction<{ available: boolean; labels?: boolean; links: JoinLink[] }>({ action: 'list-links' });
-      setLinks(res.links.map((l) => ({ ...l, label: l.label ?? null })));
+      const res = await callPlayersFunction<{ available: boolean; labels?: boolean; limits?: boolean; links: Partial<JoinLink>[] }>({ action: 'list-links' });
+      setLinks(res.links.map((l) => ({
+        code: l.code ?? '',
+        groupId: l.groupId ?? null,
+        label: l.label ?? null,
+        maxMates: l.maxMates ?? MAX_MATES,
+        maxJoins: l.maxJoins ?? null,
+        partyLocked: !!l.partyLocked,
+        joins: l.joins ?? 0,
+      })));
+      setLimits(res.available && res.limits === true);
       setAvailable(res.available);
       // Older function versions don't send labels: treat that as no labels yet
       setLabels(res.available && res.labels === true);
@@ -67,12 +92,20 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
   const titleOf = (link: JoinLink) => link.label || partyName(link.groupId) || 'Join link';
 
   const openAdd = () => {
-    setForm({ original: null, label: '', code: '', groupId: '' });
+    setForm({ original: null, label: '', code: '', groupId: '', maxMates: MAX_MATES, maxJoins: '', partyLocked: false });
     setError('');
     setNotice('');
   };
   const openEdit = (link: JoinLink) => {
-    setForm({ original: link.code, label: link.label ?? '', code: link.code, groupId: link.groupId ?? '' });
+    setForm({
+      original: link.code,
+      label: link.label ?? '',
+      code: link.code,
+      groupId: link.groupId ?? '',
+      maxMates: link.maxMates,
+      maxJoins: link.maxJoins ? String(link.maxJoins) : '',
+      partyLocked: link.partyLocked,
+    });
     setError('');
     setNotice('');
   };
@@ -84,17 +117,26 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
     const groupId = form.groupId || null;
     const label = form.label.trim();
     const link = links?.find((l) => l.code === form.original);
+    const maxJoinsNumber = Math.floor(Number(form.maxJoins));
+    const maxJoins = form.maxJoins.trim() && maxJoinsNumber > 0 ? maxJoinsNumber : null;
+    // Sent only once the function and SQL know about them
+    const limitFields = limits
+      ? { maxMates: form.maxMates, maxJoins, partyLocked: form.partyLocked && !!groupId }
+      : {};
+    const limitsChanged = limits && !!link && (
+      form.maxMates !== link.maxMates || maxJoins !== link.maxJoins || (form.partyLocked && !!groupId) !== link.partyLocked
+    );
     setBusy(true);
     setError('');
     setNotice('');
     try {
       if (!link) {
-        await callPlayersFunction({ action: 'add-link', code, groupId, label });
+        await callPlayersFunction({ action: 'add-link', code, groupId, label, ...limitFields });
         setNotice('Link added. Copy it and share it in your group chat.');
       } else if (code !== link.code) {
         // A new code: add it with the same details, then drop the old one (the old link stops working)
         if (available) {
-          await callPlayersFunction({ action: 'add-link', code, groupId, label });
+          await callPlayersFunction({ action: 'add-link', code, groupId, label, fromCode: link.code, ...limitFields });
           await callPlayersFunction({ action: 'remove-link', code: link.code });
         } else {
           // One link only until supabase-add-join-links.sql: clear the old code first
@@ -102,8 +144,11 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
           await callPlayersFunction({ action: 'add-link', code, groupId: null });
         }
         setNotice(`Code changed to "${code}". Share the new link: the old one no longer works.`);
-      } else if (groupId !== link.groupId || label !== (link.label ?? '')) {
-        await callPlayersFunction({ action: 'update-link', code: link.code, groupId, label });
+      } else if (groupId !== link.groupId || label !== (link.label ?? '') || limitsChanged) {
+        await callPlayersFunction({ action: 'update-link', code: link.code, groupId, label, ...limitFields });
+        if (limitsChanged && link.joins > 0) {
+          setNotice(`Saved. The new rules apply to the ${link.joins} ${link.joins === 1 ? 'person' : 'people'} who already joined with it too.`);
+        }
       }
       setForm(null);
     } catch (err) {
@@ -185,7 +230,62 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
               </select>
             </label>
           )}
+          {limits && (
+            <>
+              <label className="block">
+                <span className="block text-xs font-semibold text-gray-700 mb-1">Mates they can add <span className="font-normal text-gray-500">(besides themselves)</span></span>
+                <select
+                  value={form.maxMates}
+                  onChange={(e) => setForm({ ...form, maxMates: Number(e.target.value) })}
+                  className={`join-link-max-mates ${inputClass}`}
+                >
+                  <option value={0}>None, just themselves</option>
+                  {Array.from({ length: MAX_MATES }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>{n === MAX_MATES ? `${n} (the usual)` : n}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="block text-xs font-semibold text-gray-700 mb-1">Most people who can join <span className="font-normal text-gray-500">(empty = no limit)</span></span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={form.maxJoins}
+                  onChange={(e) => setForm({ ...form, maxJoins: e.target.value })}
+                  placeholder="No limit"
+                  className={`join-link-max-joins ${inputClass}`}
+                />
+              </label>
+              {form.groupId && (
+                <label className="join-link-lock sm:col-span-2 flex items-start gap-2 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.partyLocked}
+                    onChange={(e) => setForm({ ...form, partyLocked: e.target.checked })}
+                    className="accent-primary-500 mt-0.5"
+                  />
+                  <span>
+                    <span className="font-semibold text-gray-800">Keep them in this party</span>
+                    <span className="block text-xs text-gray-600">
+                      They can't join, leave or make other parties, and don't see the Parties panel. You can still move their mates.
+                    </span>
+                  </span>
+                </label>
+              )}
+              {!link && (
+                <p className="sm:col-span-2 text-xs text-gray-500">
+                  Sharing it publicly (say on Facebook)? Pick a party, set mates to none, keep them in the party and set a join limit.
+                </p>
+              )}
+            </>
+          )}
         </div>
+        {limits && link && link.joins > 0 && (form.maxMates !== link.maxMates || (form.partyLocked && !!form.groupId) !== link.partyLocked) && (
+          <p className="text-xs text-amber-700">
+            The new mates and party rules also apply to the {link.joins} {link.joins === 1 ? 'person' : 'people'} who already joined with this link.
+          </p>
+        )}
         {codeChanged && (
           <p className="text-xs text-amber-700">The old link stops working once you save. Logins already made keep working.</p>
         )}
@@ -226,7 +326,7 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
         )}
       </div>
       <p className="text-sm text-gray-600 mb-4">
-        People make their own login with a link. Give it a party and they start in it (they can still join or leave parties).
+        People make their own login with a link. Give it a party and they start in it{limits ? '. Each link can also limit how many mates they add, how many people join, and keep them in its party.' : ' (they can still join or leave parties).'}
         {onManageParties && (
           <>
             {' '}
@@ -259,6 +359,25 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
                         <span className={`join-link-party rounded-full px-2 py-0.5 font-semibold ${link.groupId ? 'bg-primary-100 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>
                           {partyName(link.groupId) ?? 'No party'}
                         </span>
+                        {limits && link.maxMates < MAX_MATES && (
+                          <span className="join-link-limit rounded-full px-2 py-0.5 font-semibold bg-amber-50 text-amber-800">
+                            {link.maxMates === 0 ? 'Just themselves' : `Up to ${link.maxMates} ${link.maxMates === 1 ? 'mate' : 'mates'}`}
+                          </span>
+                        )}
+                        {limits && link.partyLocked && link.groupId && (
+                          <span className="join-link-locked rounded-full px-2 py-0.5 font-semibold bg-amber-50 text-amber-800">
+                            <Icon name="lock" size="1em" /> Stays in party
+                          </span>
+                        )}
+                        {limits && (link.joins > 0 || link.maxJoins !== null) && (
+                          <span className={`join-link-joins rounded-full px-2 py-0.5 font-semibold ${
+                            link.maxJoins !== null && link.joins >= link.maxJoins ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-600'
+                          }`}>
+                            {link.maxJoins !== null
+                              ? `${link.joins} of ${link.maxJoins} joined${link.joins >= link.maxJoins ? ' (full)' : ''}`
+                              : `${link.joins} joined`}
+                          </span>
+                        )}
                         <span className="join-link-code text-gray-500">code <span className="font-mono">{link.code}</span></span>
                       </div>
                     </div>
@@ -267,7 +386,7 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
                       onClick={() => openEdit(link)}
                       className="join-link-edit shrink-0 p-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                       aria-label={`Edit ${titleOf(link)}`}
-                      title="Edit name, code or party"
+                      title="Edit name, code, party or limits"
                     >
                       <Icon name="edit" size="1.15em" />
                     </button>
@@ -288,6 +407,11 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
       {!available && (
         <p className="mt-3 text-xs text-gray-500">
           Run <code>supabase-add-join-links.sql</code> to have more than one link and give each link a party.
+        </p>
+      )}
+      {available && labels && !limits && (
+        <p className="mt-3 text-xs text-gray-500">
+          Run <code>supabase-add-restricted-links.sql</code> to limit mates, joins and parties per link.
         </p>
       )}
       {available && !labels && (

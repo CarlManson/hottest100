@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { callPlayersFunction } from '../utils/auth';
 import type { FamilyMember } from '../types';
 import { JoinLinksSettings } from './JoinLinksSettings';
+import { Icon } from './icons/Icon';
 
 interface PlayerLogin {
   id: string;
@@ -11,7 +12,20 @@ interface PlayerLogin {
   name: string;
   createdAt: string;
   lastSignInAt: string | null;
+  /** The join link they used, and its rules (supabase-add-restricted-links.sql; older functions leave these out) */
+  joinCode?: string | null;
+  maxMates?: number;
+  partyLocked?: boolean;
 }
+
+/** "Just themselves · Stays in their party", or '' for a player with the usual rules */
+const restrictionText = (player: PlayerLogin) => {
+  const parts: string[] = [];
+  const maxMates = player.maxMates ?? 10;
+  if (maxMates < 10) parts.push(maxMates === 0 ? 'Just themselves' : `Up to ${maxMates} ${maxMates === 1 ? 'mate' : 'mates'}`);
+  if (player.partyLocked) parts.push('Stays in their party');
+  return parts.join(' · ');
+};
 
 const formatWhen = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'never';
@@ -135,7 +149,14 @@ export const PlayersSettings: React.FC<{ onManageParties?: () => void }> = ({ on
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-bold text-gray-900">{player.name} <span className="font-normal text-gray-500">· {player.username}</span></div>
-                      <div className="text-xs text-gray-500">Joined {formatWhen(player.createdAt)} · last in {formatWhen(player.lastSignInAt)}</div>
+                      <div className="text-xs text-gray-500">
+                        Joined {formatWhen(player.createdAt)}{player.joinCode && <> with <span className="font-mono">{player.joinCode}</span></>} · last in {formatWhen(player.lastSignInAt)}
+                      </div>
+                      {restrictionText(player) && (
+                        <div className="players-login-restricted mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                          <Icon name="lock" size="1em" /> {restrictionText(player)}
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs sm:text-sm">
                       <button onClick={() => resetPassword(player)} disabled={busy === player.id}
