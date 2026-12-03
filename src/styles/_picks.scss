@@ -192,6 +192,21 @@ $primary: var(--brand-primary, #2552c8);
     margin-bottom: 1.25rem;
     &-text { color: var(--color-gray-700); font-size: 1rem; @media (min-width: 641px) { font-size: 1.125rem; } }
     &-note { margin-top: 0.5rem; font-size: 0.875rem; color: var(--color-gray-600); }
+    // Optional nudge to vote on triple j's own site too
+    &-triplej {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        padding: 0.625rem 0.875rem;
+        border-radius: 0.625rem;
+        background: rgb(255 255 255 / 0.6);
+        font-size: 0.875rem;
+        color: var(--color-gray-700);
+        line-height: 1.4;
+        a { color: $primary; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+    }
+    &-triplej-icon { flex-shrink: 0; margin-top: 0.05em; }
 }
 
 .picks-steps {

@@ -16,3 +16,10 @@ export function formatTimeUntil(ms: number): string {
   if (hours > 0) return `${hours}h ${minutes}m`;
   return `${minutes}m`;
 }
+
+/**
+ * triple j's own Hottest 100 voting. Mates & Picks shows an optional "vote there too" reminder
+ * until voting closes (Fri 15 Jan 2027, 2:00 PM AWST). Update both each season.
+ */
+export const TRIPLEJ_VOTING_URL = 'https://hottest100.abc.net.au/';
+export const TRIPLEJ_VOTING_CLOSES_AT = new Date('2027-01-15T14:00:00+08:00');
