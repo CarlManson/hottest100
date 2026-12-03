@@ -70,7 +70,8 @@ export const VotingInterface: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [addingSong, setAddingSong] = useState(false);
   // Who's playing party filter
-  // null = follow the party picked on Home (until they choose here)
+  // null = follow the party picked on Home (until they choose here). Several parties ticked on
+  // Home count as none, so the list shows All parties and a new mate goes into no party.
   const [chosenParty, setMateParty] = useState<string | null>(null);
   const { selectedGroup: homeParty } = useGroupView();
   const mateParty = chosenParty ?? homeParty?.id ?? '';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findGroup, groupSlug, membersInGroup } from './groups';
+import { findGroup, findGroups, groupSlug, groupsLabel, membersInGroup, membersInGroups, parseGroupKeys } from './groups';
 import { getLeaderboard } from './scoring';
 import type { FamilyMember, Group } from '../types';
 
@@ -37,5 +37,34 @@ describe('groups', () => {
     expect(overall[0].member.id).toBe('alex');
     expect(inGroup.map(e => e.member.id)).toEqual(['sam', 'jo']);
     expect(inGroup[0].score).toBe(overall.find(e => e.member.id === 'sam')!.score);
+  });
+
+  describe('several parties', () => {
+    const work: Group = { id: 'g2', name: 'Work', memberIds: ['alex', 'jo'] };
+    const crew: Group = { id: 'g3', name: 'Crew', memberIds: ['jo'] };
+
+    it('reads comma-separated keys from a link', () => {
+      expect(parseGroupKeys('work, the-fair-family,,work')).toEqual(['work', 'the-fair-family']);
+      expect(parseGroupKeys('')).toEqual([]);
+      expect(parseGroupKeys(null)).toEqual([]);
+    });
+
+    it('finds each named party and skips unknown ones', () => {
+      expect(findGroups([family, work, crew], ['work', 'gone', 'g1'])).toEqual([family, work]);
+      expect(findGroups([family, work], [])).toEqual([]);
+    });
+
+    it('shows anyone in any party, each once', () => {
+      expect(membersInGroups(members, [family, work]).map(m => m.id)).toEqual(['alex', 'sam', 'jo']);
+      expect(membersInGroups(members, [work, crew]).map(m => m.id)).toEqual(['alex', 'jo']);
+      expect(membersInGroups(members, [])).toHaveLength(3);
+    });
+
+    it('names the selection', () => {
+      expect(groupsLabel([])).toBe('All members');
+      expect(groupsLabel([work])).toBe('Work');
+      expect(groupsLabel([work, crew])).toBe('Work + Crew');
+      expect(groupsLabel([family, work, crew])).toBe('3 parties');
+    });
   });
 });

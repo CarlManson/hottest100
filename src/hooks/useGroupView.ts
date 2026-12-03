@@ -1,29 +1,32 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useApp } from '../context/AppContext';
-import { findGroup, groupSlug, membersInGroup } from '../utils/groups';
+import { findGroups, groupSlug, membersInGroups, parseGroupKeys } from '../utils/groups';
 import type { Group } from '../types';
 
 const STORAGE_KEY = 'hottest100_group';
 const CHANGE_EVENT = 'hottest100_group_change';
 
-const readInitial = (): string | null => {
+// The selection is kept as one comma-separated string of party slugs ("" = All members), the same
+// shape as the ?group= link, so the snapshot stays a stable primitive for useSyncExternalStore
+const readInitial = (): string => {
   try {
     const fromUrl = new URLSearchParams(window.location.search).get('group');
-    if (fromUrl !== null) return fromUrl || null;
-    return localStorage.getItem(STORAGE_KEY);
+    if (fromUrl !== null) return parseGroupKeys(fromUrl).join(',');
+    return parseGroupKeys(localStorage.getItem(STORAGE_KEY)).join(',');
   } catch {
-    return null;
+    return '';
   }
 };
 
-let selectedKey: string | null = readInitial();
+let selectedKey: string = readInitial();
 
 const subscribe = (callback: () => void) => {
   window.addEventListener(CHANGE_EVENT, callback);
   return () => window.removeEventListener(CHANGE_EVENT, callback);
 };
 
-const setSelectedKey = (key: string | null) => {
+const setSelectedKeys = (keys: string[]) => {
+  const key = parseGroupKeys(keys.join(',')).join(',');
   selectedKey = key;
   try {
     if (key) localStorage.setItem(STORAGE_KEY, key);
@@ -40,7 +43,7 @@ const setSelectedKey = (key: string | null) => {
 };
 
 /**
- * The group currently being viewed ("All members" when null) and the members to show.
+ * The parties being viewed (none = "All members") and the members to show: anyone in any of them.
  * Shared across components so the home page, breakdown modal and TV stay in sync.
  */
 export function useGroupView() {
@@ -51,13 +54,25 @@ export function useGroupView() {
   const memberIds = new Set(familyMembers.map(m => m.id));
   const activeGroups = groupsAvailable ? groups.filter(g => g.memberIds.some(id => memberIds.has(id))) : [];
 
-  // A stale or unknown key falls back to everyone
-  const selectedGroup = findGroup(activeGroups, key);
-  const visibleMembers = membersInGroup(familyMembers, selectedGroup);
+  // Stale or unknown keys are ignored; if none are left, everyone shows
+  const selectedGroups = findGroups(activeGroups, parseGroupKeys(key));
+  // The one party picked, or null for everyone or several parties
+  const selectedGroup = selectedGroups.length === 1 ? selectedGroups[0] : null;
+  const visibleMembers = membersInGroups(familyMembers, selectedGroups);
+  // For links and Cast: "work,family", or null for everyone
+  const groupKey = selectedGroups.length ? selectedGroups.map(g => groupSlug(g.name)).join(',') : null;
 
+  /** Shows just this party (null = All members) */
   const selectGroup = useCallback((group: Group | null) => {
-    setSelectedKey(group ? groupSlug(group.name) : null);
+    setSelectedKeys(group ? [groupSlug(group.name)] : []);
   }, []);
 
-  return { groups: activeGroups, selectedGroup, selectGroup, visibleMembers };
+  /** Adds or removes a party from the ones shown */
+  const toggleGroup = (group: Group) => {
+    const slug = groupSlug(group.name);
+    const current = selectedGroups.map(g => groupSlug(g.name));
+    setSelectedKeys(current.includes(slug) ? current.filter(k => k !== slug) : [...current, slug]);
+  };
+
+  return { groups: activeGroups, selectedGroups, selectedGroup, selectGroup, toggleGroup, visibleMembers, groupKey };
 }

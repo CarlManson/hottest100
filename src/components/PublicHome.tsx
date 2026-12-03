@@ -48,7 +48,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
   const { countdownDate } = useCountdownSettings();
   const [showDetailedBreakdown, setShowDetailedBreakdown] = useState(false);
 
-  const { visibleMembers, selectedGroup } = useGroupView();
+  const { visibleMembers, selectedGroups } = useGroupView();
   const leaderboard = getLeaderboard(visibleMembers, countdownResults, hottest200Results);
   const [myMateId] = useMyMate();
   const pickers = useMemo(() => pickersBySong(visibleMembers), [visibleMembers]);
@@ -522,9 +522,9 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
         )}
 
         {/* Empty State */}
-        {leaderboard.length === 0 && selectedGroup && (
+        {leaderboard.length === 0 && selectedGroups.length > 0 && (
           <div className="empty-state text-center py-16 text-gray-600">
-            No one is in {selectedGroup.name} yet.
+            No one is in {selectedGroups.length === 1 ? selectedGroups[0].name : 'these parties'} yet.
           </div>
         )}
       </div>

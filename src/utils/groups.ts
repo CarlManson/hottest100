@@ -18,3 +18,30 @@ export function membersInGroup(members: FamilyMember[], group: Group | null): Fa
   const ids = new Set(group.memberIds);
   return members.filter(m => ids.has(m.id));
 }
+
+/** Splits a `?group=` value ("a,b") into keys; empty means "All members" */
+export function parseGroupKeys(raw: string | null): string[] {
+  if (!raw) return [];
+  return [...new Set(raw.split(',').map(k => k.trim()).filter(Boolean))];
+}
+
+/** Finds every group named by the keys (slugs or ids), in the groups' own order */
+export function findGroups(groups: Group[], keys: string[]): Group[] {
+  if (keys.length === 0) return [];
+  return groups.filter(g => keys.includes(groupSlug(g.name)) || keys.includes(g.id));
+}
+
+/** Members in any of the groups, each once; no groups means all members */
+export function membersInGroups(members: FamilyMember[], groups: Group[]): FamilyMember[] {
+  if (groups.length === 0) return members;
+  const ids = new Set(groups.flatMap(g => g.memberIds));
+  return members.filter(m => ids.has(m.id));
+}
+
+/** "Work", "Work + Family", or "3 parties" */
+export function groupsLabel(groups: Group[], withEmoji = true): string {
+  if (groups.length === 0) return 'All members';
+  const name = (g: Group) => (withEmoji && g.emoji ? `${g.emoji} ${g.name}` : g.name);
+  if (groups.length <= 2) return groups.map(name).join(' + ');
+  return `${groups.length} parties`;
+}
