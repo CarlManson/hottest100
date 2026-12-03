@@ -414,9 +414,9 @@ export const VotingInterface: React.FC = () => {
           <p className="picks-intro-triplej">
             <Icon name="megaphone" className="picks-intro-triplej-icon" />
             <span>
-              Optional: you can also cast your real votes on{' '}
+              Don't forget to cast your real votes on{' '}
               <a href={TRIPLEJ_VOTING_URL} target="_blank" rel="noopener noreferrer">triple j's Hottest 100 site</a>{' '}
-              before voting closes {TRIPLEJ_VOTING_CLOSES_AT.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}. It doesn't change anything here.
+              too, before voting closes {TRIPLEJ_VOTING_CLOSES_AT.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}. It doesn't change anything here.
             </span>
           </p>
         )}
