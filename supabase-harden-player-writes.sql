@@ -7,6 +7,7 @@
 --   * a mate added once the countdown has started can't carry a winner tip (before, a new mate
 --     could be added with the #1 already tipped, for the +50)
 --   * mate and party names are capped at 60 characters
+--   * a player can add themselves plus up to 10 other mates (was 10 in total)
 -- And for everyone: two helper functions get a fixed search_path (Supabase security advisor).
 
 CREATE OR REPLACE FUNCTION public.guard_player_mates()
@@ -25,8 +26,12 @@ BEGIN
     IF NEW.user_id IS DISTINCT FROM auth.uid() THEN
       NEW.user_id := NULL;
     END IF;
-    IF (SELECT COUNT(*) FROM family_members WHERE owner_id = auth.uid()) >= 10 THEN
-      RAISE EXCEPTION 'You can add up to 10 mates';
+    -- Themselves plus up to 10 others: their own mate (user_id = them) doesn't count
+    IF NEW.user_id IS DISTINCT FROM auth.uid() AND (
+      SELECT COUNT(*) FROM family_members
+      WHERE owner_id = auth.uid() AND user_id IS DISTINCT FROM auth.uid()
+    ) >= 10 THEN
+      RAISE EXCEPTION 'You can add up to 10 mates, plus yourself';
     END IF;
     -- A mate added once the countdown is under way can't bring a winner tip with them
     IF public.countdown_started() THEN

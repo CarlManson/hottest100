@@ -91,8 +91,12 @@ BEGIN
     IF NEW.user_id IS DISTINCT FROM auth.uid() THEN
       NEW.user_id := NULL;
     END IF;
-    IF (SELECT COUNT(*) FROM family_members WHERE owner_id = auth.uid()) >= 10 THEN
-      RAISE EXCEPTION 'You can add up to 10 mates';
+    -- Themselves plus up to 10 others: their own mate (user_id = them) doesn't count
+    IF NEW.user_id IS DISTINCT FROM auth.uid() AND (
+      SELECT COUNT(*) FROM family_members
+      WHERE owner_id = auth.uid() AND user_id IS DISTINCT FROM auth.uid()
+    ) >= 10 THEN
+      RAISE EXCEPTION 'You can add up to 10 mates, plus yourself';
     END IF;
     -- A mate added once the countdown is under way can't bring a winner tip with them
     IF public.countdown_started() THEN

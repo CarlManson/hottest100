@@ -34,6 +34,7 @@ const readSongSort = (): SongSort => {
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
 /** Most mates one player login can add (the database enforces the same, supabase-add-players.sql) */
+/** Mates a player can add besides themselves (the database checks the same, guard_player_mates) */
 const MAX_MATES_PER_PLAYER = 10;
 
 export const VotingInterface: React.FC = () => {
@@ -124,7 +125,8 @@ export const VotingInterface: React.FC = () => {
   const addParty = chosenAddParty ?? (joinableParties.some((g) => g.id === mateParty) ? mateParty : '');
   const addPartyGroup = joinableParties.find((g) => g.id === addParty);
   const me = isPlayer ? familyMembers.find((m) => !!userId && m.userId === userId) : undefined;
-  const atMateLimit = isPlayer && myMates.length >= MAX_MATES_PER_PLAYER;
+  // Their own mate doesn't count: themselves plus up to 10 others
+  const atMateLimit = isPlayer && myMates.filter((m) => m.userId !== userId).length >= MAX_MATES_PER_PLAYER;
   const myName = displayName || username || 'Me';
   const matesWithPicks = myMates.filter((m) => m.votes.length > 0);
   const matesReadyForProfile = matesWithPicks.filter((m) => canRegenerateMateProfile(m.id));
@@ -205,7 +207,7 @@ export const VotingInterface: React.FC = () => {
     } catch (err) {
       const message = (err as { message?: string })?.message ?? '';
       setAddError(/10 mates/.test(message)
-        ? `You can add up to ${MAX_MATES_PER_PLAYER} mates.`
+        ? `You can add up to ${MAX_MATES_PER_PLAYER} mates, plus yourself.`
         : 'Could not add that mate. Please try again.');
     } finally {
       setAdding(false);
@@ -456,11 +458,11 @@ export const VotingInterface: React.FC = () => {
         <p className="picks-section-hint">
           {needsMe
             ? atMateLimit
-              ? `You're not on the list, and this login already has ${MAX_MATES_PER_PLAYER} mates. Delete one to add yourself.`
+              ? `You're not on the list yet. You've added ${MAX_MATES_PER_PLAYER} mates, the most one login can, but you can still add yourself.`
               : 'You\'re not on the list yet. Add yourself first, then any mates who don\'t have their own login.'
             : isPlayer
             ? atMateLimit
-              ? `That's the most one login can add (${MAX_MATES_PER_PLAYER}). Tap a name to pick their songs.`
+              ? `That's the most one login can add (${MAX_MATES_PER_PLAYER} mates, plus you). Tap a name to pick their songs.`
               : 'Add mates who don\'t have their own login. Tap a name to pick their songs. You can only change the mates you added.'
             : myMates.length === 0
               ? 'Start with your own name, then add your mates one at a time.'
@@ -470,7 +472,7 @@ export const VotingInterface: React.FC = () => {
           <button
             type="button"
             className="picks-add-me mb-3 w-full bg-primary-500 text-white px-4 py-3 rounded-lg hover:bg-primary-600 transition font-bold text-sm sm:text-base disabled:opacity-60"
-            disabled={adding || atMateLimit}
+            disabled={adding}
             onClick={addMe}
           >
             <Icon name="add" /> Add yourself ({myName})
@@ -680,11 +682,9 @@ export const VotingInterface: React.FC = () => {
                 <p className="picks-not-me-text">
                   These are {selectedMember.name}'s picks, not yours. You're not on the list yet.
                 </p>
-                {!atMateLimit && (
-                  <button type="button" className="picks-not-me-button" onClick={addMe} disabled={adding}>
-                    <Icon name="add" /> Add yourself
-                  </button>
-                )}
+                <button type="button" className="picks-not-me-button" onClick={addMe} disabled={adding}>
+                  <Icon name="add" /> Add yourself
+                </button>
               </div>
             )}
             {tipWinner && (
@@ -947,18 +947,18 @@ export const VotingInterface: React.FC = () => {
                   <p className="picks-complete-title"><Icon name="success" /> {selectedMember.name}'s all set</p>
                   <p className="picks-complete-text">
                     {winnerPickAvailable && !selectedMember.winnerSongId ? `No winner tipped. Tap a crown any time before the countdown for +${WINNER_PICK_BONUS}. ` : ''}
-                    {needsMe && !atMateLimit
+                    {needsMe
                       ? 'Now add yourself and pick your own 10.'
                       : next ? `${next.name} still needs picks.` : atMateLimit ? 'That\'s everyone. You\'re done!' : 'Add another mate, or you\'re done.'}
                   </p>
                   <div className="picks-complete-actions">
-                    {needsMe && !atMateLimit && (
+                    {needsMe && (
                       <button type="button" className="picks-complete-button" onClick={addMe} disabled={adding}>
                         Add yourself <Icon name="arrow-right" />
                       </button>
                     )}
                     {next && (
-                      <button type="button" className={needsMe && !atMateLimit ? 'picks-complete-secondary' : 'picks-complete-button'} onClick={() => handleEditVotes(next)}>
+                      <button type="button" className={needsMe ? 'picks-complete-secondary' : 'picks-complete-button'} onClick={() => handleEditVotes(next)}>
                         Pick for {next.name} <Icon name="arrow-right" />
                       </button>
                     )}
