@@ -34,9 +34,6 @@ const readSongSort = (): SongSort => {
 };
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
-/** Most mates one player login can add (the database enforces the same, supabase-add-players.sql) */
-/** Mates a player can add besides themselves (the database checks the same, guard_player_mates) */
-const MAX_MATES_PER_PLAYER = 10;
 
 export const VotingInterface: React.FC = () => {
   const {
@@ -62,7 +59,10 @@ export const VotingInterface: React.FC = () => {
     setWinnerPick,
     avatarsAvailable,
   } = useApp();
-  const { isStaff, isAdmin, isPlayer, userId, displayName, username } = useAuth();
+  // maxMates: mates a player can add besides themselves (10, or fewer from their join link; the
+  // database checks the same in guard_player_mates). partyLocked: their join link keeps them in its party.
+  const { isStaff, isAdmin, isPlayer, userId, displayName, username, maxMates, partyLocked, homePartyId } = useAuth();
+  const soloLogin = isPlayer && maxMates === 0;
   const [newMemberName, setNewMemberName] = useState('');
   const [addError, setAddError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -120,15 +120,20 @@ export const VotingInterface: React.FC = () => {
   const shownOthers = otherMates.filter(showsMate);
   const filtering = !!partyFilter;
   const showPartyFilter = groupsAvailable && groups.length > 0;
-  // Parties a new mate can go straight into: Admin/Host any, players their own or any that isn't closed
-  const joinableParties = groupsAvailable
-    ? groups.filter((g) => isStaff || (!!userId && g.ownerId === userId) || !g.closed)
-    : [];
-  const addParty = chosenAddParty ?? (joinableParties.some((g) => g.id === mateParty) ? mateParty : '');
+  // Parties a new mate can go straight into: Admin/Host any, players their own or any that isn't closed.
+  // A player kept in their join link's party: only that one, and new mates always go into it.
+  const joinableParties = !groupsAvailable
+    ? []
+    : isPlayer && partyLocked
+      ? groups.filter((g) => g.id === homePartyId)
+      : groups.filter((g) => isStaff || (!!userId && g.ownerId === userId) || !g.closed);
+  const addParty = isPlayer && partyLocked
+    ? (joinableParties[0]?.id ?? '')
+    : chosenAddParty ?? (joinableParties.some((g) => g.id === mateParty) ? mateParty : '');
   const addPartyGroup = joinableParties.find((g) => g.id === addParty);
   const me = isPlayer ? familyMembers.find((m) => !!userId && m.userId === userId) : undefined;
   // Their own mate doesn't count: themselves plus up to 10 others
-  const atMateLimit = isPlayer && myMates.filter((m) => m.userId !== userId).length >= MAX_MATES_PER_PLAYER;
+  const atMateLimit = isPlayer && myMates.filter((m) => m.userId !== userId).length >= maxMates;
   const myName = displayName || username || 'Me';
   const matesWithPicks = myMates.filter((m) => m.votes.length > 0);
   const matesReadyForProfile = matesWithPicks.filter((m) => canRegenerateMateProfile(m.id));
@@ -208,8 +213,8 @@ export const VotingInterface: React.FC = () => {
       }
     } catch (err) {
       const message = (err as { message?: string })?.message ?? '';
-      setAddError(/10 mates/.test(message)
-        ? `You can add up to ${MAX_MATES_PER_PLAYER} mates, plus yourself.`
+      setAddError(/up to \d+ mates|just for you/.test(message)
+        ? maxMates === 0 ? 'This login is just for you, so it can\'t add other mates.' : `You can add up to ${maxMates} ${maxMates === 1 ? 'mate' : 'mates'}, plus yourself.`
         : 'Could not add that mate. Please try again.');
     } finally {
       setAdding(false);
@@ -399,7 +404,9 @@ export const VotingInterface: React.FC = () => {
       <div className="picks-intro">
         <h2 className="text-2xl sm:text-3xl font-black mb-1">Mates &amp; Picks</h2>
         <p className="picks-intro-text">
-          {needsMe
+          {soloLogin
+            ? needsMe ? 'Add yourself, then pick your 10 songs.' : 'Pick your 10 songs.'
+            : needsMe
             ? 'Add yourself first, then pick your 10 songs. You can add mates who don\'t have their own login and pick for them too.'
             : isPlayer
             ? 'Pick your 10 songs. You can add mates who don\'t have their own login and pick for them too.'
@@ -430,7 +437,7 @@ export const VotingInterface: React.FC = () => {
             const current = [!hasMates, hasMates && !allDone, allDone][i];
             return done ? 'is-done' : current ? 'is-current' : '';
           };
-          const labels = [isPlayer ? 'Add you and your mates' : 'Add mates', 'Pick 10 songs each', winnerPickAvailable ? 'Tip the #1 (optional)' : "You're done"];
+          const labels = [soloLogin ? 'Add yourself' : isPlayer ? 'Add you and your mates' : 'Add mates', soloLogin ? 'Pick 10 songs' : 'Pick 10 songs each', winnerPickAvailable ? 'Tip the #1 (optional)' : "You're done"];
           return (
             <ol className="picks-steps" aria-label="Steps">
               {labels.map((label, i) => (
@@ -466,15 +473,19 @@ export const VotingInterface: React.FC = () => {
       )}
 
       <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 sm:mb-6 border-2 border-primary-200">
-        <h3 className="picks-section-title"><span className="picks-section-title-number">1</span> {isPlayer ? 'You and your mates' : 'Who\'s playing?'}</h3>
+        <h3 className="picks-section-title"><span className="picks-section-title-number">1</span> {soloLogin ? 'You' : isPlayer ? 'You and your mates' : 'Who\'s playing?'}</h3>
         <p className="picks-section-hint">
-          {needsMe
+          {soloLogin
+            ? needsMe
+              ? 'You\'re not on the list yet. Add yourself to pick your songs.'
+              : 'This login is just for you. Tap your name to pick your songs.'
+            : needsMe
             ? atMateLimit
-              ? `You're not on the list yet. You've added ${MAX_MATES_PER_PLAYER} mates, the most one login can, but you can still add yourself.`
+              ? `You're not on the list yet. You've added ${maxMates} ${maxMates === 1 ? 'mate' : 'mates'}, the most this login can, but you can still add yourself.`
               : 'You\'re not on the list yet. Add yourself first, then any mates who don\'t have their own login.'
             : isPlayer
             ? atMateLimit
-              ? `That's the most one login can add (${MAX_MATES_PER_PLAYER} mates, plus you). Tap a name to pick their songs.`
+              ? `That's the most this login can add (${maxMates} ${maxMates === 1 ? 'mate' : 'mates'}, plus you). Tap a name to pick their songs.`
               : 'Add mates who don\'t have their own login. Tap a name to pick their songs. You can only change the mates you added.'
             : myMates.length === 0
               ? 'Start with your own name, then add your mates one at a time.'
@@ -509,7 +520,7 @@ export const VotingInterface: React.FC = () => {
             <Icon name="add" /> Add
           </button>
         </form>}
-        {!atMateLimit && joinableParties.length > 0 && (
+        {!atMateLimit && !(isPlayer && partyLocked) && joinableParties.length > 0 && (
           <label className="picks-add-party">
             <span className="picks-add-party-label">Add to</span>
             <select
@@ -991,7 +1002,8 @@ export const VotingInterface: React.FC = () => {
 
       {/* Parties: only worth it with more than two mates (kept if some already exist, so they can be edited or deleted) */}
       {/* Admin/Host can set parties up empty, before anyone's in; players see them once there are 3+ mates */}
-      {(isStaff || familyMembers.length > 2 || groups.length > 0) && <PartyManager />}
+      {/* A player kept in their join link's party can't join, leave or make parties, so no panel */}
+      {!(isPlayer && partyLocked) && (isStaff || familyMembers.length > 2 || groups.length > 0) && <PartyManager />}
 
       {isPlayer && <MyLoginCard />}
 

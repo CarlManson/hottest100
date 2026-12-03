@@ -30,11 +30,40 @@ interface AuthContextType {
   username: string | null;
   /** The name they joined with (players only) */
   displayName: string | null;
+  /**
+   * A player's limits from the join link they used (supabase-add-restricted-links.sql): mates they can
+   * add besides themselves, whether they're kept in their link's party (no joining, leaving or making
+   * parties) and which party that is. Admin, Host and players from ordinary links get 10 / false / null.
+   */
+  maxMates: number;
+  partyLocked: boolean;
+  homePartyId: string | null;
   /** Resolves to an error message, or null on success */
   changePassword: (password: string) => Promise<string | null>;
   /** Resolves to an error message, or null on success */
   signIn: (username: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+}
+
+interface PlayerAccess { maxMates: number; partyLocked: boolean; homePartyId: string | null }
+
+/** The usual rules, and what everyone gets before the SQL is run */
+const DEFAULT_MAX_MATES = 10;
+const OPEN_ACCESS: PlayerAccess = { maxMates: DEFAULT_MAX_MATES, partyLocked: false, homePartyId: null };
+
+async function fetchPlayerAccess(): Promise<PlayerAccess> {
+  try {
+    const { data, error } = await (supabase.rpc as unknown as (fn: string) => Promise<{ data: unknown; error: unknown }>)('my_player_access');
+    if (error || !data || typeof data !== 'object') return OPEN_ACCESS;
+    const row = data as { maxMates?: unknown; partyLocked?: unknown; homeGroupId?: unknown };
+    return {
+      maxMates: typeof row.maxMates === 'number' ? row.maxMates : DEFAULT_MAX_MATES,
+      partyLocked: row.partyLocked === true,
+      homePartyId: typeof row.homeGroupId === 'string' ? row.homeGroupId : null,
+    };
+  } catch {
+    return OPEN_ACCESS;
+  }
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -62,6 +91,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [ready, setReady] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [user, setUser] = useState<{ id: string; email?: string; displayName?: string } | null>(null);
+  const [access, setAccess] = useState<PlayerAccess>(OPEN_ACCESS);
 
   useEffect(() => {
     clearLegacyLogin();
@@ -70,8 +100,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     type SessionUser = { id: string; email?: string; user_metadata?: Record<string, unknown> } | null | undefined;
     const applySession = async (sessionUser: SessionUser) => {
       const nextRole = sessionUser ? await fetchRole().catch(() => null) : null;
+      const nextAccess = nextRole === 'player' ? await fetchPlayerAccess() : OPEN_ACCESS;
       if (cancelled) return;
       setRole(nextRole);
+      setAccess(nextAccess);
       setUser(sessionUser && nextRole ? {
         id: sessionUser.id,
         email: sessionUser.email,
@@ -108,6 +140,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await supabase.auth.signOut();
       return 'That login has no role yet. Add it to user_roles in Supabase.';
     }
+    setAccess(nextRole === 'player' ? await fetchPlayerAccess() : OPEN_ACCESS);
     setRole(nextRole);
     const signedInUser = signedIn.user;
     setUser(signedInUser ? {
@@ -127,6 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await supabase.auth.signOut();
     setRole(null);
     setUser(null);
+    setAccess(OPEN_ACCESS);
   }, []);
 
   return (
@@ -141,6 +175,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userId: user?.id ?? null,
         username: user ? usernameFromEmail(user.email) : null,
         displayName: user?.displayName ?? null,
+        maxMates: access.maxMates,
+        partyLocked: access.partyLocked,
+        homePartyId: access.homePartyId,
         signIn,
         signOut,
         changePassword,
