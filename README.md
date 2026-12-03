@@ -79,7 +79,7 @@ You'll need free accounts on GitHub and Supabase, and somewhere to host a static
 Create a Supabase project, then in the SQL Editor run these files from this repo, in this order:
 
 1. `supabase-schema.sql` (tables)
-2. `supabase-add-song-unique-index.sql`, `supabase-add-song-previews.sql`, `supabase-add-winner-pick.sql`, `supabase-add-push.sql`
+2. `supabase-add-quip-column.sql`, `supabase-add-song-unique-index.sql`, `supabase-add-song-previews.sql`, `supabase-add-winner-pick.sql`, `supabase-add-push.sql`
 3. Logins: in Authentication, turn off sign-ups and create an Admin (and optionally a Host) user, then run `supabase-add-roles.sql` (it has the steps at the top)
 4. `supabase-lock-writes.sql` once both logins work
 5. Players: `supabase-add-players.sql`, then `supabase-add-party-joining.sql`, `supabase-add-avatars.sql`, `supabase-add-cooldown-guard.sql`, `supabase-add-song-requests.sql`, `supabase-add-join-links.sql`, `supabase-add-join-link-labels.sql`

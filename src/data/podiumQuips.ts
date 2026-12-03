@@ -639,63 +639,63 @@ export const podiumQuips: Record<number, PodiumQuipSet> = {
     soloPodium: "{leader} is playing 4D chess. Everyone else is playing checkers and losing."
   },
   10: {
-    update: "Result declared! {leader} takes the chocolates by {margin}. {loser} gets the empty wrapper.",
+    update: "Top 10 time! {leader} has a hand on the chocolates, up by {margin}. {loser} is licking the empty wrapper.",
     twoWayTie: "You couldn't slide a cigarette paper between them. {name1} and {name2} are tied!",
     threeWayTie: "Destiny's Child! {name1}, {name2}, and {name3} are survivors.",
     noScore: "Straight through to the keeper. No one got a bat on it.",
     soloPodium: "{leader} has scored. The rest of you are still trying to find the stadium."
   },
   9: {
-    update: "Crown them! {leader} is the monarch, winning by {margin}. {loser} is the court jester.",
+    update: "Someone fetch a crown! {leader} is the monarch for now, up by {margin}. {loser} is the court jester.",
     twoWayTie: "Closer than a coat of paint! {name1} and {name2} are completely deadlocked.",
     threeWayTie: "Bermuda Triangle! {name1}, {name2}, and {name3} are lost in the lead together.",
     noScore: "Empty Esky! You've opened the lid and there is nothing inside. Zero points.",
     soloPodium: "Hello? Is there anybody out there? Just {leader}? Okay then."
   },
   8: {
-    update: "The dust has settled. {leader} stands tall, winning by {margin}. {loser} is buried in the rubble.",
+    update: "The dust is settling. {leader} stands tall, up by {margin}. {loser} is buried in the rubble.",
     twoWayTie: "Shoulder to shoulder! {name1} and {name2} are fighting over the steering wheel.",
     threeWayTie: "The Good, The Bad, and The Ugly. I won't say which is which, but {name1}, {name2}, and {name3} are tied.",
     noScore: "Stitched up! The entire group missed the boat on this one.",
     soloPodium: "One is the loneliest number, but {leader} is loving it right now."
   },
   7: {
-    update: "Victory! {leader} brings it home by {margin}. {loser} is walking home in the rain.",
+    update: "Victory is in sight! {leader} is bringing it home, up by {margin}. {loser} is walking home in the rain.",
     twoWayTie: "Golden Point time! {name1} and {name2} are level. Next vote wins!",
     threeWayTie: "Hat-trick! {name1}, {name2}, and {name3} have scored perfectly equal points.",
     noScore: "Tell 'em they're dreamin'! No one saw this coming.",
     soloPodium: "{leader} is drinking alone. It's sad, but they're winning, so who cares?"
   },
   6: {
-    update: "It's all over bar the shouting! {leader} wins by {margin}. {loser} is asking for a recount.",
+    update: "Nearly all over bar the shouting! {leader} leads by {margin}. {loser} is already asking for a recount.",
     twoWayTie: "It's the 2010 Grand Final all over again! It's a draw between {name1} and {name2}!",
     threeWayTie: "Three's a crowd? Not for {name1}, {name2}, and {name3}. They're loving it.",
     noScore: "Buckley's Chance! That's what you all had of picking this one.",
     soloPodium: "Crickets... except for {leader}! They are the only noise on the scoreboard."
   },
   5: {
-    update: "We have a result! {leader} is the alpha, winning by {margin}. {loser} is the beta.",
+    update: "Five to go! {leader} is the alpha, up by {margin}. {loser} is the beta.",
     twoWayTie: "TIE GAME! {name1} and {name2} are neck and neck coming down the straight!",
     threeWayTie: "The Bee Gees of the scorecard! {name1}, {name2}, and {name3} are stayin' alive together.",
     noScore: "Dryer than a dead dingo's donger. Not a single point scored.",
     soloPodium: "{leader} is currently the only person with taste. The rest of you should be ashamed."
   },
   4: {
-    update: "The fat lady has sung! {leader} reigns supreme by {margin}. {loser} should delete the app immediately.",
+    update: "The fat lady is warming up! {leader} reigns supreme by {margin}. {loser} should delete the app immediately.",
     twoWayTie: "We can't split them! {name1} and {name2} are stuck together like two dogs in a park.",
     threeWayTie: "TRIPLE THREAT! {name1}, {name2}, and {name3} are dancing in perfect sync.",
     noScore: "A Golden Duck for the squad! You're all walking back to the pavilion with your heads down.",
     soloPodium: "Start the car! {leader} is driving off and leaving everyone else in the dust."
   },
   3: {
-    update: "Stop the count, it's done! {leader} takes the gold by {margin}. {loser} is crying into their beer.",
+    update: "Bronze is in! {leader} has a grip on the gold, up by {margin}. {loser} is crying into their beer.",
     twoWayTie: "It's a hung parliament! {name1} and {name2} need to form a coalition immediately.",
     threeWayTie: "Crowded house! {name1}, {name2}, and {name3} are all squashed into first place.",
     noScore: "Crickets... absolute silence. No one picked this banger.",
     soloPodium: "Lonely at the top! {leader} is sitting there all by themselves. Do the rest of you even like music?"
   },
   2: {
-    update: "And that's a wrap! {leader} finishes on top, winning by {margin}. {loser} is officially the biggest loser.",
+    update: "One song left! {leader} is on top by {margin}, but the #1 can still flip it. {loser} is officially the biggest loser.",
     twoWayTie: "PHOTO FINISH! Call the judges! {name1} and {name2} are locked together on the same score!",
     threeWayTie: "It's a Ménage à trois! {name1}, {name2}, and {name3} are getting cozy at the top.",
     noScore: "Donut! A big fat zero for everyone. You lot are hopeless.",

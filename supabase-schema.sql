@@ -97,7 +97,7 @@ BEGIN
   NEW.updated_at = NOW();
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql SET search_path = public;
 
 -- Trigger to update updated_at on every update
 CREATE TRIGGER member_profiles_updated_at

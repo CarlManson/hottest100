@@ -484,6 +484,7 @@ export const VotingInterface: React.FC = () => {
             aria-label="Name"
             className="flex-1 min-w-0 p-2 sm:p-3 border-2 border-gray-300 rounded-lg focus:border-primary-500 focus:outline-none text-sm sm:text-base"
             value={newMemberName}
+            maxLength={40}
             onChange={(e) => setNewMemberName(e.target.value)}
           />
           <button
@@ -1034,6 +1035,7 @@ export const VotingInterface: React.FC = () => {
                 <input
                   type="text"
                   value={editingName}
+                  maxLength={40}
                   onChange={(e) => setEditingName(e.target.value)}
                   onKeyPress={(e) => {
                     if (e.key === 'Enter') handleSaveEdit();

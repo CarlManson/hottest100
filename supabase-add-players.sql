@@ -82,6 +82,10 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  IF length(NEW.name) > 60 THEN
+    RAISE EXCEPTION 'Names can be up to 60 characters';
+  END IF;
+
   IF TG_OP = 'INSERT' THEN
     NEW.owner_id := auth.uid();
     IF NEW.user_id IS DISTINCT FROM auth.uid() THEN
@@ -89,6 +93,10 @@ BEGIN
     END IF;
     IF (SELECT COUNT(*) FROM family_members WHERE owner_id = auth.uid()) >= 10 THEN
       RAISE EXCEPTION 'You can add up to 10 mates';
+    END IF;
+    -- A mate added once the countdown is under way can't bring a winner tip with them
+    IF public.countdown_started() THEN
+      NEW.winner_song_id := NULL;
     END IF;
   ELSE
     NEW.owner_id := OLD.owner_id;
@@ -110,6 +118,9 @@ RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF public.app_role() IS DISTINCT FROM 'player' THEN
     RETURN NEW;
+  END IF;
+  IF length(NEW.name) > 60 THEN
+    RAISE EXCEPTION 'Party names can be up to 60 characters';
   END IF;
   IF TG_OP = 'INSERT' THEN
     NEW.owner_id := auth.uid();
