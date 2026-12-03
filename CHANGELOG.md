@@ -6,7 +6,7 @@
 - Run the updated `supabase-harden-player-writes.sql` in the Supabase SQL Editor again (10 mates plus yourself). The first version was run 3 Dec 2026. Everything else above has been run and every function is up to date
 
 ### Added — reminder to vote on triple j too
-- Mates & Picks has a short, optional note under the intro with a link to triple j's Hottest 100 voting site (hottest100.abc.net.au), saying when voting closes. It disappears once triple j's voting closes (Fri 15 Jan 2027, 2:00 PM AWST; `TRIPLEJ_VOTING_CLOSES_AT` in `src/utils/songsRelease.ts`, update each season)
+- Mates & Picks has a short "Don't forget" note under the intro with a link to triple j's Hottest 100 voting site (hottest100.abc.net.au), saying when voting closes. It disappears once triple j's voting closes (Fri 15 Jan 2027, 2:00 PM AWST; `TRIPLEJ_VOTING_CLOSES_AT` in `src/utils/songsRelease.ts`, update each season)
 
 ### Changed — players can add 10 mates plus themselves
 - A player login can now add **up to 10 mates besides themselves** (it was 10 in total, counting their own mate). Mates & Picks, the Player guide and the README say so, and **Add yourself** always works, even with 10 mates already added
