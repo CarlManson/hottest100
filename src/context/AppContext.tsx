@@ -17,6 +17,8 @@ interface AppContextType extends AppState {
   /** Archived years, newest first. Their data is fetched with loadArchiveData when needed. */
   archives: ArchiveSummary[];
   loadArchiveData: (archiveId: string) => Promise<Archive['data'] | null>;
+  /** Re-read mates, picks, profiles and parties (e.g. after joining, when the new mate was made server-side) */
+  refreshMates: () => Promise<void>;
   groups: Group[];
   /** False until supabase-add-groups.sql has been run */
   groupsAvailable: boolean;
@@ -194,6 +196,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       loadGroups(),
     ]);
     setLoading(false);
+  };
+
+  // Realtime usually brings changes made elsewhere, but a mate the players function just made
+  // must show straight away even if this tab's realtime connection is slow or down
+  const refreshMates = async () => {
+    await Promise.all([loadFamilyMembers(), loadProfiles(), loadGroups()]);
   };
 
   const loadSongs = async () => {
@@ -1190,6 +1198,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         profileError,
         archives,
         loadArchiveData,
+        refreshMates,
         groups,
         groupsAvailable,
         groupsClosedAvailable,

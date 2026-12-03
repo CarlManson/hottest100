@@ -190,7 +190,9 @@ export const TVMode: React.FC = () => {
     }
 
     const leader = leaderboard[0].member.name;
-    const loser = leaderboard[leaderboard.length - 1].member.name;
+    // The loser is the last mate who actually picked something, not someone who never played
+    const playing = leaderboard.filter(entry => entry.member.votes.length > 0 || entry.score > 0);
+    const loser = (playing.length > 0 ? playing : leaderboard)[(playing.length > 0 ? playing : leaderboard).length - 1].member.name;
     const margin = leaderboard.length > 1 ? leaderboard[0].score - leaderboard[1].score : leaderboard[0].score;
     return getPodiumQuip(currentPosition, leader, loser, margin);
   }, [countdownResults, hottest200Results, leaderboard]);

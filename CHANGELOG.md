@@ -3,7 +3,22 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Nothing outstanding as of 3 Dec 2026: every SQL file above has been run on the live database and the `players`, `generate-profile`, `send-push` and `triplej-countdown` functions are up to date
+- Run `supabase-harden-player-writes.sql` in the Supabase SQL Editor (closes the late winner-tip gap below and caps name lengths). Everything else above has been run and every function is up to date
+
+### Fixed — pre-launch stress test
+- **New players see themselves straight away.** After joining from a link, Mates & Picks fetches the new login's own mate instead of waiting for a live update. If the live connection was slow or down, the player was told "You're not on the list yet" and offered **Add yourself**, which then failed
+- **A mate added after the countdown starts can't bring a winner tip.** The database stopped tip changes once the countdown started, but a brand-new mate could be added with the #1 already tipped, for the +50. Needs `supabase-harden-player-writes.sql`
+- **Quips no longer call the winner early.** From #10 down to #2 the podium quip said things like "Stop the count, it's done!" and "And that's a wrap!" with songs (and the tip bonus) still to come. They now say it's close, and #1 still crowns the champion
+- **The quip's "loser" is someone who actually played**, not a mate with no picks
+- **Logged-in players are "you" on Home by default**: Your standing and highlights use their own mate until they pick another in "Which mate are you?"
+- Mate and party names are capped at 40 characters in the app (60 in the database), so a long paste can't stretch the leaderboard
+- Settings → Data says Mates, not Members
+- Setup: `supabase-add-quip-column.sql` is now part of the README's run order (Countdown entry needs it) and is safe to run twice; two helper functions get a fixed search_path (Supabase security advisor)
+
+### Checked — pre-launch stress test (3 Dec 2026)
+- A local copy of the database was built from the repo's SQL files in the README order (all ran cleanly) and 46 permission checks were run against it as a visitor, two players, the Host and the Admin: who can change mates, picks, tips, parties, songs, results, settings, roles, join codes and alert subscriptions, the 10-pick and 10-mate limits, the pick lock and the Hottest 200 lock. All pass after the fix above
+- Every screen loads without errors or sideways scrolling for each role on a phone and on desktop; the join link, a wrong code, wrong password, picks + tip, view-only mates, making a party and entering/removing results were run end to end
+- The countdown was simulated at 1, 10, 50, 97, 98, 99 and 100 songs and through the Hottest 200: Home, Leaderboard, TV mode (1920×1080 and 1280×720, no scrolling) and the old-TV page all render
 
 ### Changed — docs brought up to date for launch
 - README rewritten for the current app: player logins and join links, parties, roles table with players, the order to run the SQL files, all four edge functions, and what to do each season

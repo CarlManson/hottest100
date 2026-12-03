@@ -148,6 +148,7 @@ export const PartyManager: React.FC = () => {
                 <span className="block text-xs font-semibold text-gray-700 mb-1">Name</span>
                 <input
                   value={draft.name}
+                  maxLength={40}
                   onChange={e => { setDraft({ ...draft, name: e.target.value }); setError(''); }}
                   placeholder="e.g. The Fair Family"
                   autoFocus

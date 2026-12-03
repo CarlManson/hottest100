@@ -936,7 +936,7 @@ export const Settings: React.FC = () => {
               </div>
               <div className="bg-gradient-to-br from-primary-50 to-secondary-50 p-4 rounded-lg">
                 <div className="text-2xl font-bold text-primary-600">{familyMembers.length}</div>
-                <div className="text-sm text-gray-600">Members</div>
+                <div className="text-sm text-gray-600">Mates</div>
               </div>
               <div className="bg-gradient-to-br from-primary-50 to-secondary-50 p-4 rounded-lg">
                 <div className="text-2xl font-bold text-primary-600">{countdownResults.length}/100</div>

@@ -14,7 +14,7 @@ BEGIN;
 ALTER TABLE songs ADD COLUMN IF NOT EXISTS added_by UUID REFERENCES auth.users(id) ON DELETE SET NULL;
 
 CREATE OR REPLACE FUNCTION public.song_key(t TEXT)
-RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
+RETURNS TEXT LANGUAGE sql IMMUTABLE SET search_path = public AS $$
   SELECT lower(regexp_replace(coalesce(t, ''), '[^[:alnum:]]+', '', 'g'))
 $$;
 
