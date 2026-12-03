@@ -184,6 +184,7 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 ### Song List Countdown
 - `SongsReleaseCountdown.tsx` shows signed-in Admin/Host a text line, "Songs added in 1d 4h 12m", under the Home countdown timer and at the top of Mates & Picks. It hides once songs exist or the time passes.
 - The time is `SONGS_RELEASE_AT` in `src/utils/songsRelease.ts` (1 Dec 2026, 8:00 AM AWST). Update it each season.
+- Mates & Picks also shows an optional "vote on triple j's site too" note with a link (`TRIPLEJ_VOTING_URL`) until `TRIPLEJ_VOTING_CLOSES_AT` (15 Jan 2027, 2:00 PM AWST), both in the same file. Update them each season.
 
 ### Adding a missing song
 - Mates & Picks has "Can't find a song? Add it" (`AddSongModal.tsx`) for anyone signed in (players until the countdown starts). It calls the `add_song` database function (`supabase-add-song-requests.sql`, `requestSong` in AppContext), which adds one song or hands back the existing one; bulk import stays Admin only (songs RLS unchanged).
