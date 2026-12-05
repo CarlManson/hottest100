@@ -67,11 +67,17 @@ export function useGroupView() {
     setSelectedKeys(group ? [groupSlug(group.name)] : []);
   }, []);
 
-  /** Adds or removes a party from the ones shown */
+  /**
+   * Adds or removes a party from the ones shown. "All members" counts as every party ticked:
+   * unticking one from it shows the rest, and ticking the last one goes back to All members (with two or more parties).
+   */
   const toggleGroup = (group: Group) => {
     const slug = groupSlug(group.name);
-    const current = selectedGroups.map(g => groupSlug(g.name));
-    setSelectedKeys(current.includes(slug) ? current.filter(k => k !== slug) : [...current, slug]);
+    const all = activeGroups.map(g => groupSlug(g.name));
+    const many = all.length > 1;
+    const current = selectedGroups.length || !many ? selectedGroups.map(g => groupSlug(g.name)) : all;
+    const next = current.includes(slug) ? current.filter(k => k !== slug) : [...current, slug];
+    setSelectedKeys(many && all.every(k => next.includes(k)) ? [] : next);
   };
 
   return { groups: activeGroups, selectedGroups, selectedGroup, selectGroup, toggleGroup, visibleMembers, groupKey };

@@ -83,9 +83,9 @@ export const GroupMenu: React.FC<GroupMenuProps> = ({ variant = 'hero', classNam
             <span>All members</span>
             {allShown && <Icon name="check" />}
           </button>
-          <p className="group-menu-hint px-4 pt-3 pb-1 text-xs text-gray-500">Tick one or more parties</p>
+          <p className="group-menu-hint px-4 pt-3 pb-1 text-xs text-gray-500">Tick or untick parties</p>
           {groups.map(group => {
-            const active = selectedGroups.some(g => g.id === group.id);
+            const active = (allShown && groups.length > 1) || selectedGroups.some(g => g.id === group.id);
             return (
               <button
                 key={group.id}
@@ -110,13 +110,11 @@ export const GroupMenu: React.FC<GroupMenuProps> = ({ variant = 'hero', classNam
               </button>
             );
           })}
-          {selectedGroups.length > 0 && (
-            <div className="group-menu-done px-4 py-2 border-t border-gray-100 text-right">
-              <button type="button" onClick={() => setOpen(false)} className="text-sm font-semibold text-primary-600 hover:text-primary-700">
-                Done
-              </button>
-            </div>
-          )}
+          <div className="group-menu-done px-4 py-2 border-t border-gray-100 text-right">
+            <button type="button" onClick={() => setOpen(false)} className="text-sm font-semibold text-primary-600 hover:text-primary-700">
+              Done
+            </button>
+          </div>
         </div>
       )}
     </div>

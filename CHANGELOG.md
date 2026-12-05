@@ -5,6 +5,10 @@
 ### Action needed
 - Run `supabase-add-restricted-links.sql` in the Supabase SQL Editor and deploy the `players` function, for restricted join links. Everything else above has been run and every function is up to date
 
+### Changed — party menu: All members ticks every party
+- In the party menu (Home, Leaderboard, TV mode), **All members** now shows every party ticked. Untick one to show just the rest, and ticking every party again switches back to All members (with two or more parties)
+- The Done button now always shows at the bottom of the menu
+
 ### Added — restricted join links (e.g. one to share on Facebook)
 - Each join link in Settings → Players now has **Mates they can add** (none to 10, besides themselves), **Most people who can join** (empty = no limit) and **Keep them in this party**
 - A link set to none + keep in party is safe to post publicly: people who join pick only for themselves, land in the link's party and can't join, leave or make other parties. Once the join limit is reached the link says it's full
