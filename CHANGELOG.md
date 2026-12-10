@@ -5,6 +5,11 @@
 ### Action needed
 - Run `supabase-add-restricted-links.sql` in the Supabase SQL Editor and deploy the `players` function, for restricted join links. Everything else above has been run and every function is up to date
 
+### Changed — first AI profile makes the nickname and write-up together
+- In Manage mate (Mates & Picks), a mate with no AI nickname and no profile now gets one **Generate nickname + profile** button that makes both at once
+- Only once they have both do the separate **Regenerate Nickname** and **Regenerate Profile** buttons show. A mate with just one of the two (older data) gets a button for the missing one
+- The list button under Who's playing says **Generate AI profiles** when nobody on the list has one yet, and Regenerate after that
+
 ### Added — tap a mate on Home to see their picks
 - On Home, tapping any mate opens their top 10 (in order, with where each landed), their winner tip, their AI nickname and their AI music taste write-up. It works on the live leaderboard, the podium names on the live stage, the pre-countdown Who's in list and Predictions Submitted
 - The winner tip sits at the bottom under **Tipped to win**, laid out like the top 10 (crown, album art, title, artist, AUS, where it landed and any bonus)

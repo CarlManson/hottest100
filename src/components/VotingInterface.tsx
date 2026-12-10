@@ -138,6 +138,12 @@ export const VotingInterface: React.FC = () => {
   const matesWithPicks = myMates.filter((m) => m.votes.length > 0);
   const matesReadyForProfile = matesWithPicks.filter((m) => canRegenerateMateProfile(m.id));
   const matesOnCooldown = matesWithPicks.length - matesReadyForProfile.length;
+  // Nobody here has a nickname or profile yet: it's a first generate, not a redo
+  const noProfilesYet = matesWithPicks.every((m) => {
+    const p = getProfileForMember(m.id);
+    return !p?.label && !p?.musicTasteDescription;
+  });
+  const regenVerb = noProfilesYet ? 'Generate' : 'Regenerate';
 
   const handleRegenerateProfiles = async () => {
     setRegenNotice('');
@@ -289,6 +295,12 @@ export const VotingInterface: React.FC = () => {
       console.error('Failed to generate nickname:', error);
       // Error is already shown via profileError in context
     }
+  };
+
+  /** First time: nickname + profile from one call, saved together */
+  const handleGenerateBoth = async () => {
+    if (!editingMember) return;
+    await regenerateMateProfiles([editingMember.id]);
   };
 
   const handleGenerateProfile = async () => {
@@ -663,8 +675,8 @@ export const VotingInterface: React.FC = () => {
               {regenProgress
                 ? regenProgress
                 : matesReadyForProfile.length === matesWithPicks.length
-                  ? `Regenerate AI profiles${matesWithPicks.length > 1 ? ` (${matesWithPicks.length})` : ''}`
-                  : `Regenerate AI profiles (${matesReadyForProfile.length} of ${matesWithPicks.length})`}
+                  ? `${regenVerb} AI profiles${matesWithPicks.length > 1 ? ` (${matesWithPicks.length})` : ''}`
+                  : `${regenVerb} AI profiles (${matesReadyForProfile.length} of ${matesWithPicks.length})`}
             </button>
             <p className="picks-regen-hint">
               {matesReadyForProfile.length === 0
@@ -1029,6 +1041,10 @@ export const VotingInterface: React.FC = () => {
         const profile = getProfileForMember(editingMember.id);
         const canGenerateLabel = canRegenerateLabel(editingMember.id);
         const canGenerateProfile = canRegenerateMusicTaste(editingMember.id);
+        const canGenerateBoth = canGenerateLabel && canGenerateProfile;
+        const hasLabel = !!profile?.label;
+        const hasTaste = !!profile?.musicTasteDescription;
+        const hasBoth = hasLabel && hasTaste;
 
         return (
           <div
@@ -1108,29 +1124,61 @@ export const VotingInterface: React.FC = () => {
                 <div className="border-t pt-4">
                   <label className="block text-sm font-semibold mb-3 text-gray-700">AI Profile Generation</label>
                   <div className="space-y-2">
-                    {!isGeneratingProfiles && canGenerateLabel && (
+                    {/* No nickname and no profile yet: one button makes both. Only once both exist can they be redone separately */}
+                    {!isGeneratingProfiles && !hasLabel && !hasTaste && (
+                      canGenerateBoth ? (
+                        <button
+                          onClick={handleGenerateBoth}
+                          className="ai-generate-both w-full px-4 py-2 rounded-lg font-semibold text-sm transition bg-gradient-to-r from-blue-500 to-secondary-500 text-white hover:from-blue-600 hover:to-secondary-600"
+                        >
+                          <Icon name="sparkle" /> Generate nickname + profile
+                        </button>
+                      ) : (
+                        <p className="text-xs text-gray-500 bg-gray-100 p-2 rounded">
+                          <Icon name="sparkle" /> Cooldown active (24h since last generation)
+                        </p>
+                      )
+                    )}
+
+                    {/* Only one of the two exists (e.g. an older profile): offer the missing one */}
+                    {!isGeneratingProfiles && hasLabel !== hasTaste && (
+                      (hasLabel ? canGenerateProfile : canGenerateLabel) ? (
+                        <button
+                          onClick={hasLabel ? handleGenerateProfile : handleGenerateNickname}
+                          className="w-full px-4 py-2 rounded-lg font-semibold text-sm transition bg-gradient-to-r from-purple-500 to-secondary-500 text-white hover:from-purple-600 hover:to-secondary-600"
+                        >
+                          <Icon name={hasLabel ? 'sparkle' : 'tag'} /> Generate {hasLabel ? 'Profile' : 'Nickname'}
+                        </button>
+                      ) : (
+                        <p className="text-xs text-gray-500 bg-gray-100 p-2 rounded">
+                          <Icon name={hasLabel ? 'sparkle' : 'tag'} /> {hasLabel ? 'Profile' : 'Nickname'} cooldown active (24h since last generation)
+                        </p>
+                      )
+                    )}
+
+                    {hasBoth && !isGeneratingProfiles && canGenerateLabel && (
                       <button
                         onClick={handleGenerateNickname}
                         className="w-full px-4 py-2 rounded-lg font-semibold text-sm transition bg-gradient-to-r from-blue-500 to-purple-500 text-white hover:from-blue-600 hover:to-purple-600"
                       >
-                        <Icon name="tag" /> Re/generate Nickname
+                        <Icon name="tag" /> Regenerate Nickname
                       </button>
                     )}
-                    {!canGenerateLabel && !isGeneratingProfiles && (
+                    {hasBoth && !canGenerateLabel && !isGeneratingProfiles && (
                       <p className="text-xs text-gray-500 bg-gray-100 p-2 rounded">
                         <Icon name="tag" /> Nickname cooldown active (24h since last generation)
                       </p>
                     )}
 
-                    {!isGeneratingProfiles && canGenerateProfile && (
+                    {hasBoth && !isGeneratingProfiles && canGenerateProfile && (
                       <button
                         onClick={handleGenerateProfile}
                         className="w-full px-4 py-2 rounded-lg font-semibold text-sm transition bg-gradient-to-r from-purple-500 to-secondary-500 text-white hover:from-purple-600 hover:to-secondary-600"
                       >
-                        <Icon name="sparkle" /> Re/generate Profile
+                        <Icon name="sparkle" /> Regenerate Profile
                       </button>
                     )}
-                    {!canGenerateProfile && !isGeneratingProfiles && (
+                    {hasBoth && !canGenerateProfile && !isGeneratingProfiles && (
                       <p className="text-xs text-gray-500 bg-gray-100 p-2 rounded">
                         <Icon name="sparkle" /> Profile cooldown active (24h since last generation)
                       </p>
@@ -1143,10 +1191,16 @@ export const VotingInterface: React.FC = () => {
                       </div>
                     )}
 
-                    <p className="text-xs text-gray-500 mt-3">
-                      <strong>Nickname:</strong> Generates label only<br />
-                      <strong>Profile:</strong> Generates music taste description only
-                    </p>
+                    {hasBoth ? (
+                      <p className="text-xs text-gray-500 mt-3">
+                        <strong>Nickname:</strong> Makes a new label only<br />
+                        <strong>Profile:</strong> Makes a new music taste write-up only
+                      </p>
+                    ) : (
+                      <p className="text-xs text-gray-500 mt-3">
+                        Makes a nickname and a music taste write-up from their picks. Once they have both, you can redo either one on its own.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}

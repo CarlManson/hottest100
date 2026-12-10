@@ -246,8 +246,9 @@ The app includes an optional AI feature powered by Claude (Anthropic API) that g
 - Click **✎ (edit)** button next to member name on Voting page
 - Opens member management modal with:
   - Rename functionality
-  - **🏷️ Re/generate Nickname** button (label only)
-  - **✨ Re/generate Profile** button (music taste description only)
+  - With no nickname and no profile yet: one **Generate nickname + profile** button (both from one call, via `regenerateMateProfiles([id])`)
+  - With only one of the two (older data): a button for the missing one
+  - Once both exist: **🏷️ Regenerate Nickname** (label only) and **✨ Regenerate Profile** (music taste description only)
 - Separate 24-hour cooldowns for each generation type
 - Requires member to have at least one vote
 - **Regenerate AI profiles** under Who's playing (`regenerateMateProfiles` in AppContext) redoes nickname + profile for every mate on the list with picks, one at a time with unique labels, skipping mates on either cooldown (`canRegenerateMateProfile`)
