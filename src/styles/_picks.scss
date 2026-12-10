@@ -167,6 +167,12 @@ $primary: var(--brand-primary, #2552c8);
 
     &.is-me { outline: 2px solid $highlight; }
 
+    // Tap a mate to see their picks (ProfileModal)
+    cursor: pointer;
+    transition: background-color 0.15s;
+    &:hover { background: var(--color-gray-100, #e9edf6); }
+    &:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+
     &-name-row { grid-area: name; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; min-width: 0; }
     &-name { font-weight: 800; }
     &-you { font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; background: $highlight; color: $ink; border-radius: 999px; padding: 0.125rem 0.5rem; }

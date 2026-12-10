@@ -2,6 +2,7 @@ import React from 'react';
 import type { FamilyMember, MemberProfile } from '../types';
 import { Icon, type IconName } from './icons/Icon';
 import { MateAvatar } from './MateAvatar';
+import { openMateProps } from '../utils/openMate';
 
 interface PreCountdownGuideProps {
   /** Mates on the board being shown (a party's, or everyone) */
@@ -11,7 +12,8 @@ interface PreCountdownGuideProps {
   countdownDate: Date | null;
   myMateId: string | null;
   getProfileForMember: (id: string) => MemberProfile | undefined;
-  onSelectProfile: (profile: MemberProfile) => void;
+  /** Opens the mate's picks and AI write-up */
+  onSelectMate: (member: FamilyMember) => void;
   /** Opens Mates & Picks (or the login box for visitors) */
   onAddClick?: () => void;
   /** More to show under How it works (Home passes the crowd favourites and winner tips) */
@@ -33,7 +35,7 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
   countdownDate,
   myMateId,
   getProfileForMember,
-  onSelectProfile,
+  onSelectMate,
   onAddClick,
   children,
 }) => {
@@ -97,7 +99,8 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
                 <li
                   key={m.id}
                   className={`guide-mate guide-mate--${status} ${m.id === myMateId ? 'is-me' : ''}`}
-                  onClick={() => profile && onSelectProfile(profile)}
+                  {...openMateProps(() => onSelectMate(m))}
+                  aria-label={`See ${m.name}'s picks`}
                 >
                   <div className="guide-mate-name-row">
                     <MateAvatar member={m} />
