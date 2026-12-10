@@ -119,6 +119,8 @@ interface StandingsProps {
   isFinal: boolean;
   /** false: just the podium (Home lists everyone in its own leaderboard) */
   showField?: boolean;
+  /** Home: tapping a name opens that mate's picks (TV mode leaves names plain) */
+  onSelectMate?: (member: FamilyMember) => void;
 }
 
 /**
@@ -126,7 +128,7 @@ interface StandingsProps {
  * Ties never leave a step empty: the steps take the top three people, each showing their shared
  * rank (see podiumSteps).
  */
-export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdownResults, hottest200Results, bumps, bumpId, isFinal, showField = true }) => {
+export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdownResults, hottest200Results, bumps, bumpId, isFinal, showField = true, onSelectMate }) => {
   const anyScore = entries.some((e) => e.score > 0);
   const steps = anyScore ? podiumSteps(entries) : [];
   const onPodium = new Set(steps.flatMap((s) => s.entries).map((e) => e.member.id));
@@ -157,7 +159,19 @@ export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdow
                   </div>
                   {isFinal && rank === 1 && <div className="tv-podium__champion"><Icon name="crown" /> {group.length > 1 ? 'Champions' : jointChampions ? 'Joint champion' : 'Champion'}</div>}
                   {group.slice(0, 3).map((e) => (
-                    <div key={e.member.id} className="tv-podium__name">{e.member.name}</div>
+                    onSelectMate ? (
+                      <button
+                        key={e.member.id}
+                        type="button"
+                        className="tv-podium__name tv-podium__name--button"
+                        onClick={() => onSelectMate(e.member)}
+                        aria-label={`See ${e.member.name}'s picks`}
+                      >
+                        {e.member.name}
+                      </button>
+                    ) : (
+                      <div key={e.member.id} className="tv-podium__name">{e.member.name}</div>
+                    )
                   ))}
                   {group.length > 3 && <div className="tv-podium__more">+{group.length - 3} more</div>}
                   <div className="tv-podium__meta">

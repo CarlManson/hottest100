@@ -5,6 +5,11 @@
 ### Action needed
 - Run `supabase-add-restricted-links.sql` in the Supabase SQL Editor and deploy the `players` function, for restricted join links. Everything else above has been run and every function is up to date
 
+### Added — tap a mate on Home to see their picks
+- On Home, tapping any mate opens their top 10 (in order, with where each landed), their winner tip, their AI nickname and their AI music taste write-up. It works on the live leaderboard, the podium names on the live stage, the pre-countdown Who's in list and Predictions Submitted
+- It used to open only for mates who already had an AI profile; now it opens for everyone, saying when there's no write-up yet. Works with the keyboard too (Enter, Escape to close)
+- TV mode is unchanged
+
 ### Changed — party menu: All members ticks every party
 - In the party menu (Home, Leaderboard, TV mode), **All members** now shows every party ticked. Untick one to show just the rest, and ticking every party again switches back to All members (with two or more parties)
 - The Done button now always shows at the bottom of the menu

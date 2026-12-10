@@ -25,6 +25,8 @@ interface HomeStageProps {
   countdownQuip: string;
   podiumQuip: string;
   showTvButton: boolean;
+  /** Tapping a podium name opens that mate's picks */
+  onSelectMate?: (member: FamilyMember) => void;
 }
 
 interface Stat {
@@ -45,6 +47,7 @@ export const HomeStage: React.FC<HomeStageProps> = ({
   countdownQuip,
   podiumQuip,
   showTvButton,
+  onSelectMate,
 }) => {
   const songById = useMemo(() => new Map(songs.map((s) => [s.id, s])), [songs]);
   const hasHottest200Started = hottest200Results.length > 0;
@@ -206,6 +209,7 @@ export const HomeStage: React.FC<HomeStageProps> = ({
                 bumpId={bumpId}
                 isFinal={isFinal}
                 showField={false}
+                onSelectMate={onSelectMate}
               />
               {podiumQuip && <p className="tv-board-quip">“{podiumQuip}”</p>}
             </div>

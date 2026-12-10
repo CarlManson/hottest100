@@ -1,8 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { getLeaderboard } from '../utils/scoring';
 import { calculateAwards } from '../utils/awards';
-import type { MemberProfile } from '../types';
+import type { FamilyMember } from '../types';
 import { getPodiumQuip } from '../data/podiumQuips';
 import { DetailedBreakdownTable } from './DetailedBreakdownTable';
 import { HomeStage } from './HomeStage';
@@ -25,6 +25,7 @@ import { PreCountdownGuide } from './PreCountdownGuide';
 import { useAuth } from '../context/AuthContext';
 import { useCountdownSettings } from '../hooks/useCountdownSettings';
 import { MateAvatar } from './MateAvatar';
+import { openMateProps } from '../utils/openMate';
 
 interface PublicHomeProps {
   /** Show the hero TV Mode button. Logged-in users get it in the navbar instead. */
@@ -42,7 +43,8 @@ interface PublicHomeProps {
 export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onLoginClick, onJoinClick, onVoteClick, belowHero }) => {
   const { isPlayer } = useAuth();
   const { familyMembers, countdownResults, hottest200Results, songs, getProfileForMember, winnerPickAvailable } = useApp();
-  const [selectedProfile, setSelectedProfile] = useState<MemberProfile | null>(null);
+  const [selectedMate, setSelectedMate] = useState<FamilyMember | null>(null);
+  const closeMate = useCallback(() => setSelectedMate(null), []);
   const countdown = useCountdown();
   const countdownStarted = countdown.isStarted;
   const { countdownDate } = useCountdownSettings();
@@ -174,6 +176,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
           countdownQuip={countdownQuip}
           podiumQuip={podiumQuip}
           showTvButton={showTvButton}
+          onSelectMate={setSelectedMate}
         />
       ) : (
       <>
@@ -303,7 +306,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                     countdownResults={countdownResults}
                     hottest200Results={hottest200Results}
                     myMateId={myMateId}
-                    onSelectProfile={setSelectedProfile}
+                    onSelectMate={setSelectedMate}
                     onShowBreakdown={() => setShowDetailedBreakdown(true)}
                   />
                 </div>
@@ -342,7 +345,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
             countdownDate={countdownDate}
             myMateId={myMateId}
             getProfileForMember={getProfileForMember}
-            onSelectProfile={setSelectedProfile}
+            onSelectMate={setSelectedMate}
             onAddClick={onVoteClick}
           >
             <MostPickedSongs songs={songs} familyMembers={visibleMembers} />
@@ -436,8 +439,9 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                     return (
                       <div
                         key={entry.member.id}
-                        onClick={() => profile && setSelectedProfile(profile)}
-                        className={`prediction-entry flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg bg-gray-50 ${profile ? 'cursor-pointer hover:bg-gray-100 transition' : ''}`}
+                        {...openMateProps(() => setSelectedMate(entry.member))}
+                        aria-label={`See ${entry.member.name}'s picks`}
+                        className="prediction-entry flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg bg-gray-50 cursor-pointer hover:bg-gray-100 transition"
                       >
                         <MateAvatar member={entry.member} />
                         <div className="prediction-member-info flex-1 min-w-0">
@@ -529,8 +533,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
         )}
       </div>
 
-      {selectedProfile && (
-        <ProfileModal profile={selectedProfile} onClose={() => setSelectedProfile(null)} />
+      {selectedMate && (
+        <ProfileModal member={selectedMate} onClose={closeMate} />
       )}
 
       {/* Detailed Breakdown Modal */}

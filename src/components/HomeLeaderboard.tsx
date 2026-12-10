@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import type { CountdownResult, FamilyMember, MemberProfile, Song } from '../types';
+import type { CountdownResult, FamilyMember, Song } from '../types';
+import { openMateProps } from '../utils/openMate';
 import { calculateEfficiency, calculateMaxPossibleScore } from '../utils/scoring';
 import { rankMap, rankMovesSinceLastSong } from '../utils/ranks';
 import { useApp } from '../context/AppContext';
@@ -20,7 +21,8 @@ interface HomeLeaderboardProps {
   hottest200Results: CountdownResult[];
   /** The mate using this device: their row is highlighted */
   myMateId?: string | null;
-  onSelectProfile: (profile: MemberProfile) => void;
+  /** Opens the mate's picks and AI write-up */
+  onSelectMate: (member: FamilyMember) => void;
   onShowBreakdown: () => void;
 }
 
@@ -45,7 +47,7 @@ export const HomeLeaderboard: React.FC<HomeLeaderboardProps> = ({
   countdownResults,
   hottest200Results,
   myMateId,
-  onSelectProfile,
+  onSelectMate,
   onShowBreakdown,
 }) => {
   const { getProfileForMember } = useApp();
@@ -86,12 +88,13 @@ export const HomeLeaderboard: React.FC<HomeLeaderboardProps> = ({
             <div
               key={entry.member.id}
               id={`leaderboard-${entry.member.id}`}
-              onClick={() => profile && onSelectProfile(profile)}
+              {...openMateProps(() => onSelectMate(entry.member))}
+              aria-label={`See ${entry.member.name}'s picks`}
               className={`leaderboard-entry relative flex items-center ${bumps.has(entry.member.id) ? 'score-bump' : ''} ${isYou ? 'is-you' : ''} gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg transition ${
                 rank <= 3 && entry.score > 0
                   ? 'bg-gradient-to-r from-yellow-50 to-primary-50 border border-yellow-300'
                   : 'bg-gray-50'
-              } ${profile ? 'cursor-pointer hover:shadow-md' : ''}`}
+              } cursor-pointer hover:shadow-md`}
             >
               <div className="rank-badge-wrap flex flex-col items-center gap-0.5">
                 <RankAvatar member={entry.member} rank={entry.score === 0 ? null : rank} className="rank-badge w-12 h-12 sm:w-14 sm:h-14 text-lg sm:text-xl" />

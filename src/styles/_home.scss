@@ -500,3 +500,26 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             radial-gradient(ellipse 70% 60% at 50% 55%, rgb(8 14 52 / 0.9) 0%, rgb(8 14 52 / 0.78) 50%, rgb(10 18 66 / 0.55) 100%);
     }
 }
+
+// Home's podium names open that mate's picks (TvStandings onSelectMate); TV mode keeps plain names
+.tv-podium__name--button {
+    display: block;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    text-align: inherit;
+    text-decoration: underline transparent;
+    text-underline-offset: 0.15em;
+    transition: text-decoration-color 0.15s;
+
+    &:hover, &:focus-visible { text-decoration-color: currentColor; }
+}
+
+// Mate picks box (ProfileModal)
+.profile-modal-avatar { --avatar-size: 3rem; flex-shrink: 0; }
+.profile-modal-label { display: inline-block; margin-top: 0.25rem; }
+.leaderboard-entry[role='button']:focus-visible,
+.prediction-entry[role='button']:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
