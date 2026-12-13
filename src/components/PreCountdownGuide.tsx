@@ -103,16 +103,20 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
                   aria-label={`See ${m.name}'s picks`}
                 >
                   <div className="guide-mate-name-row">
-                    <MateAvatar member={m} />
-                    <span className="guide-mate-name">{m.name}</span>
-                    {m.id === myMateId && <span className="guide-mate-you">You</span>}
+                    <span className="guide-mate-who">
+                      <MateAvatar member={m} />
+                      <span className="guide-mate-name">{m.name}</span>
+                      {m.id === myMateId && <span className="guide-mate-you">You</span>}
+                    </span>
                     {profile?.label && <span className="guide-mate-label">{profile.label}</span>}
-                    {winnerPickAvailable && m.winnerSongId && (
-                      <span className="guide-mate-crown" title="Has tipped a winner"><Icon name="crown" /></span>
-                    )}
                   </div>
-                  <div className="guide-mate-progress" aria-label={`${count} of 10 picks`}>
-                    <div className="guide-mate-progress-fill" style={{ width: `${count * 10}%` }} />
+                  <div className="guide-mate-bar">
+                    <div className="guide-mate-progress" aria-label={`${count} of 10 picks`}>
+                      <div className="guide-mate-progress-fill" style={{ width: `${count * 10}%` }} />
+                    </div>
+                    {winnerPickAvailable && m.winnerSongId && (
+                      <span className="guide-mate-crown" title="Has tipped a winner" aria-label="Has tipped a winner"><Icon name="crown" /></span>
+                    )}
                   </div>
                   <span className="guide-mate-status">
                     {status === 'done' ? <><Icon name="check" /> All set</> : status === 'empty' ? 'No picks yet' : `${count} of 10`}

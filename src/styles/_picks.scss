@@ -174,13 +174,31 @@ $primary: var(--brand-primary, #2552c8);
     &:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 
     &-name-row { grid-area: name; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; min-width: 0; }
-    &-name { font-weight: 800; }
+    &-who { display: flex; align-items: center; gap: 0.5rem; min-width: 0; > * { flex-shrink: 0; } } // avatar + name stay on one line
+    &-who &-name { flex-shrink: 1; }
+    &-name { font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } // a long name stays beside the avatar and trims
     &-you { font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; background: $highlight; color: $ink; border-radius: 999px; padding: 0.125rem 0.5rem; }
     &-label { font-size: 0.6875rem; font-weight: 700; color: white; background: linear-gradient(90deg, var(--brand-primary), var(--brand-secondary)); border-radius: 999px; padding: 0.125rem 0.5rem; }
     &-status { grid-area: status; font-size: 0.8125rem; font-weight: 700; color: var(--color-gray-600); white-space: nowrap; }
     &--done &-status { color: #1f8a4c; }
 
-    &-progress { grid-area: bar; height: 0.375rem; border-radius: 999px; background: var(--color-gray-200); overflow: hidden; }
+    // Progress bar with the winner-tip crown in a gold circle on its end, overlapping it a little, so the crown never wraps under the name
+    &-bar { grid-area: bar; display: flex; align-items: center; min-width: 0; }
+    &-crown {
+        position: relative;
+        flex-shrink: 0;
+        display: inline-grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        margin: -0.5rem 0 -0.5rem -0.375rem; // overlap the bar's end, keeping clear of the card edge
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #fffdf2, #ffe9a3);
+        box-shadow: 0 0 0 2px #f2b705, 0 0 0 4px var(--color-gray-50, #f4f6fb), 0 3px 8px rgb(242 183 5 / 0.35);
+        font-size: 0.9375rem;
+        line-height: 1;
+    }
+    &-progress { flex: 1; min-width: 0; height: 0.375rem; border-radius: 999px; background: var(--color-gray-200); overflow: hidden; }
     &-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--hotness-cold, #3fc8e4), var(--hotness-hot, #ff5fcf)); }
     &--done &-progress-fill { background: #2fb36a; }
 }
