@@ -5,6 +5,10 @@
 ### Action needed
 - Run `supabase-add-restricted-links.sql` in the Supabase SQL Editor and deploy the `players` function, for restricted join links. Everything else above has been run and every function is up to date
 
+### Changed — Crowd Favourites needs two or more picks
+- Home's **Crowd Favourites** now lists only songs picked by at least two mates (`MIN_CROWD_PICKS` in `MostPickedSongs.tsx`). A song only one person picked no longer shows
+- The section stays hidden until at least one song is shared, before and during the countdown. TV mode doesn't use this list
+
 ### Changed — Who's in: crown sits on the end of the progress bar
 - On Home's pre-countdown **Who's in** list, the winner-tip crown now sits in a small gold circle on the end of each mate's progress bar, overlapping it a little, instead of after the name and nickname, where it could wrap onto its own line on phones
 - A long name now stays beside its avatar and trims with "…" rather than dropping under it

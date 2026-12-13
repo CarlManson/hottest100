@@ -3,6 +3,9 @@ import type { FamilyMember, Song } from '../types';
 import { SongArtwork } from './SongArtwork';
 import { Icon } from './icons/Icon';
 
+/** A song needs this many mates' picks to count as a crowd favourite */
+export const MIN_CROWD_PICKS = 2;
+
 interface MostPickedSongsProps {
   songs: Song[];
   familyMembers: FamilyMember[];
@@ -25,11 +28,12 @@ export const MostPickedSongs: React.FC<MostPickedSongsProps> = ({ songs, familyM
     }
     return [...pickers.entries()]
       .map(([songId, names]) => ({ song: songs.find(s => s.id === songId), names }))
-      .filter((entry): entry is { song: Song; names: string[] } => !!entry.song)
+      .filter((entry): entry is { song: Song; names: string[] } => !!entry.song && entry.names.length >= MIN_CROWD_PICKS)
       .sort((a, b) => b.names.length - a.names.length || a.song.title.localeCompare(b.song.title))
       .slice(0, limit);
   }, [songs, familyMembers, limit]);
 
+  // Hidden until at least one song is shared by two or more mates
   if (ranked.length === 0) return null;
 
   const memberCount = familyMembers.length;
@@ -38,7 +42,7 @@ export const MostPickedSongs: React.FC<MostPickedSongsProps> = ({ songs, familyM
     <div className="bg-white rounded-xl shadow-xl p-4 sm:p-6 border-2 border-primary-200 mt-6">
       <h3 className="text-xl sm:text-2xl font-bold mb-1 text-gray-800"><Icon name="fire" /> Crowd Favourites</h3>
       <p className="text-xs sm:text-sm text-gray-600 mb-4">
-        {positions ? 'The group\'s most picked songs, and where they landed' : 'The songs picked by the most people in the group'}
+        {positions ? 'The group\'s most picked songs, and where they landed' : 'Songs picked by two or more people in the group'}
       </p>
       <div className={`grid grid-cols-1 ${positions ? '' : 'lg:grid-cols-2'} gap-2`}>
         {ranked.map(({ song, names }, index) => (
