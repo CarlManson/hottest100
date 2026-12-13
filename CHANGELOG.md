@@ -5,6 +5,10 @@
 ### Action needed
 - Run `supabase-add-restricted-links.sql` in the Supabase SQL Editor and deploy the `players` function, for restricted join links. Everything else above has been run and every function is up to date
 
+### Changed — Who's in: crown sits on the end of the progress bar
+- On Home's pre-countdown **Who's in** list, the winner-tip crown now sits in a small gold circle on the end of each mate's progress bar, overlapping it a little, instead of after the name and nickname, where it could wrap onto its own line on phones
+- A long name now stays beside its avatar and trims with "…" rather than dropping under it
+
 ### Changed — first AI profile makes the nickname and write-up together
 - In Manage mate (Mates & Picks), a mate with no AI nickname and no profile now gets one **Generate nickname + profile** button that makes both at once
 - Only once they have both do the separate **Regenerate Nickname** and **Regenerate Profile** buttons show. A mate with just one of the two (older data) gets a button for the missing one
