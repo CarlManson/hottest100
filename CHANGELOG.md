@@ -3,7 +3,13 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-limit-mate-names.sql` in the Supabase SQL Editor and deploy the `players` function, for the 20-character name limit. Everything else above has been run and every function is up to date
+- Run `supabase-add-idle-player-cleanup.sql` in the Supabase SQL Editor, to turn on the 12-hour clean-up below. Every other SQL file has been run. Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
+
+### Added — no picks after 12 hours frees the spot (limited join links)
+- People who joined with a link that limits how many mates they can add are removed (login and mates) if they've picked nothing for 12 hours. Their spot on the link opens up again and they can rejoin
+- Anyone with even one pick or a winner tip stays. Ordinary links, Admin and Host are never touched, and it stops once the countdown starts
+- Mates & Picks tells them the deadline until they pick something, and the join link form says so when mates are limited
+- Runs in the database every 15 minutes. Undo with `supabase-remove-idle-player-cleanup.sql`
 
 ### Changed — mate names are 20 characters at most
 - Every name box (adding a mate, renaming one, the Join screen) stops at 20 characters (`MAX_MATE_NAME_LENGTH` in `src/utils/mateName.ts`), down from 40, so names fit leaderboards and TV mode
