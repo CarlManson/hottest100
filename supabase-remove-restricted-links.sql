@@ -46,6 +46,10 @@ BEGIN
 END;
 $$;
 
+-- supabase-limit-song-requests.sql uses the functions below
+DROP TRIGGER IF EXISTS guard_song_requests ON songs;
+DROP FUNCTION IF EXISTS public.guard_song_requests();
+
 DROP FUNCTION IF EXISTS public.my_player_access();
 DROP FUNCTION IF EXISTS public.player_home_group();
 DROP FUNCTION IF EXISTS public.party_locked();

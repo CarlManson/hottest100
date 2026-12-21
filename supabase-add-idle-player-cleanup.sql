@@ -1,11 +1,11 @@
--- Free up spots on limited join links: remove people who never pick a song
+-- Free up spots on limited join links: remove people who don't finish a top 10
 --
 -- Run in the Supabase SQL Editor AFTER supabase-add-restricted-links.sql. Safe to run more than once.
 -- Undo with supabase-remove-idle-player-cleanup.sql (it can't bring back anyone already removed).
 --
 -- Every 15 minutes, a player is removed (their login and their mates) when ALL of these are true:
 --   * they joined with a link that limits how many mates they can add (max_mates under 10)
---   * none of their mates has a pick or a winner tip
+--   * none of their mates has a full 10 picks (a few picks, or just a winner tip, isn't enough)
 --   * it's been 6 hours since they joined, last picked a song or last added a mate
 -- Their spot on the link opens up again, and they can rejoin with it (even with the same username).
 --
@@ -36,6 +36,12 @@ DROP TRIGGER IF EXISTS note_player_pick ON votes;
 CREATE TRIGGER note_player_pick AFTER INSERT ON votes
   REFERENCING NEW TABLE AS new_votes
   FOR EACH STATEMENT EXECUTE FUNCTION public.note_player_pick();
+
+-- People part way through before this was set up have no last pick time: they get 6 hours from now
+UPDATE player_access a SET last_pick_at = now()
+WHERE a.last_pick_at IS NULL AND EXISTS (
+  SELECT 1 FROM votes v JOIN family_members m ON m.id = v.family_member_id WHERE m.owner_id = a.user_id
+);
 
 -- When a player on a limited link runs out of time to pick (NULL = never)
 CREATE OR REPLACE FUNCTION public.player_picks_due(player UUID)
@@ -71,8 +77,7 @@ BEGIN
     AND NOT EXISTS (
       SELECT 1 FROM family_members m
       WHERE m.owner_id = a.user_id
-        AND (m.winner_song_id IS NOT NULL
-          OR EXISTS (SELECT 1 FROM votes v WHERE v.family_member_id = m.id))
+        AND (SELECT COUNT(*) FROM votes v WHERE v.family_member_id = m.id) >= 10
     );
 
   IF idle IS NULL THEN

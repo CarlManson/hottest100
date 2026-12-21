@@ -409,8 +409,10 @@ export const VotingInterface: React.FC = () => {
   }, [songs, searchTerm, songSort, pickCounts]);
 
   const selectedSongIds = selectedMember?.votes.map((v) => v.songId) || [];
-  // Anyone signed in can add a missing song; players only until the countdown starts (the database says the same)
-  const canAddSongs = isStaff || (isPlayer && !countdownUnderway);
+  // Anyone signed in can add a missing song; players only until the countdown starts, and
+  // not from a restricted join link (the database says the same: supabase-limit-song-requests.sql)
+  const restrictedLogin = isPlayer && (maxMates < 10 || partyLocked);
+  const canAddSongs = isStaff || (isPlayer && !countdownUnderway && !restrictedLogin);
 
   return (
     <div className="max-w-7xl mx-auto p-3 sm:p-6">
@@ -431,14 +433,10 @@ export const VotingInterface: React.FC = () => {
             {countdownDate ? `, ${countdownDate.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}.
           </p>
         )}
-        {/* Limited join links: logins with nothing picked are removed (supabase-add-idle-player-cleanup.sql) */}
-        {!countdownUnderway && picksDueAt && matesWithPicks.length === 0 && !myMates.some((m) => m.winnerSongId) && (
+        {/* Limited join links: logins without a full top 10 are removed (supabase-add-idle-player-cleanup.sql) */}
+        {!countdownUnderway && picksDueAt && !myMates.some((m) => m.votes.length >= 10) && (
           <p className="picks-intro-due">
-            Spots are limited, so pick at least one song
-            {picksDueAt.getTime() > Date.now()
-              ? ` by ${picksDueAt.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
-              : ' soon'}{' '}
-            to keep yours.
+            Spots are limited, so finish your 10 picks to keep yours. If you go 6 hours without adding any, it's freed up for someone else.
           </p>
         )}
         {Date.now() < TRIPLEJ_VOTING_CLOSES_AT.getTime() && (
