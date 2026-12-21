@@ -82,22 +82,27 @@ Deno.serve(async (req) => {
   if (!vapid?.publicKey || !vapid.privateKey) return json({ error: 'VAPID keys not set' }, 500);
   webpush.setVapidDetails(vapid.subject!, vapid.publicKey, vapid.privateKey);
 
-  const [resultsRes, songsRes, membersRes, votesRes, logRes] = await Promise.all([
+  const [resultsRes, songsRes, membersRes, votesRes, logRes, hiddenRes] = await Promise.all([
     // Each table is read in pages: the API stops at 1,000 rows per request
     fetchAllRows((from, to) => db.from('countdown_results').select('song_id, position, type').order('id').range(from, to)),
     fetchAllRows((from, to) => db.from('songs').select('id, title, artist').order('id').range(from, to)),
     fetchAllRows((from, to) => db.from('family_members').select('*').order('id').range(from, to)),
     fetchAllRows((from, to) => db.from('votes').select('family_member_id, song_id, rank').order('id').range(from, to)),
     fetchAllRows((from, to) => db.from('push_log').select('key').order('key').range(from, to)),
+    db.rpc('mates_hidden_from_public'),
   ]);
   const failed = [resultsRes, songsRes, membersRes, votesRes, logRes].find((r) => r.error);
   if (failed) return json({ error: (failed.error as Error).message }, 500);
+  // PGRST202: supabase-add-hidden-parties.sql hasn't been run, so nobody is hidden
+  if (hiddenRes.error && hiddenRes.error.code !== 'PGRST202') return json({ error: hiddenRes.error.message }, 500);
+  const hidden = new Set<string>(hiddenRes.data ?? []);
 
   const results: PlanResult[] = resultsRes.data!.map((r) => ({ songId: r.song_id, position: r.position, type: r.type }));
   const members: PlanMember[] = membersRes.data!.map((m) => ({
     id: m.id,
     name: m.name,
     winnerSongId: m.winner_song_id ?? null,
+    hidden: hidden.has(m.id),
     votes: votesRes.data!.filter((v) => v.family_member_id === m.id).map((v) => ({ songId: v.song_id, rank: v.rank })),
   }));
   const plan = planPush(results, songsRes.data!, members, new Set(logRes.data!.map((r) => r.key)));

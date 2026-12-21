@@ -8,6 +8,7 @@ import { requestPushSend } from '../utils/push';
 import { HOTTEST_200_LOCKED_MESSAGE, isHottest100Complete, unlockedHottest200 } from '../utils/hottest200Lock';
 import { fetchAllRows } from '../utils/fetchAllRows';
 import { AVATAR_BUCKET, newAvatarPath } from '../utils/avatar';
+import { publicSeason } from '../utils/groups';
 import { cleanMateName } from '../utils/mateName';
 import type { AvatarImage } from '../utils/avatarImage';
 
@@ -18,13 +19,16 @@ interface AppContextType extends AppState {
   /** Archived years, newest first. Their data is fetched with loadArchiveData when needed. */
   archives: ArchiveSummary[];
   loadArchiveData: (archiveId: string) => Promise<Archive['data'] | null>;
-  /** Re-read mates, picks, profiles and parties (e.g. after joining, when the new mate was made server-side) */
-  refreshMates: () => Promise<void>;
+  /** Re-read mates, picks, profiles and parties (e.g. after joining, when the new mate was made server-side).
+   *  Resolves to the parties this login can see. */
+  refreshMates: () => Promise<Group[]>;
   groups: Group[];
   /** False until supabase-add-groups.sql has been run */
   groupsAvailable: boolean;
   /** False until supabase-add-party-joining.sql adds groups.closed */
   groupsClosedAvailable: boolean;
+  /** False until supabase-add-hidden-parties.sql adds groups.hidden */
+  groupsHiddenAvailable: boolean;
   /** False until supabase-add-winner-pick.sql has been run */
   winnerPickAvailable: boolean;
   setWinnerPick: (memberId: string, songId: string | null) => Promise<void>;
@@ -87,6 +91,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [groups, setGroups] = useState<Group[]>([]);
   const [groupsAvailable, setGroupsAvailable] = useState(false);
   const [groupsClosedAvailable, setGroupsClosedAvailable] = useState(false);
+  const [groupsHiddenAvailable, setGroupsHiddenAvailable] = useState(false);
   const [winnerPickAvailable, setWinnerPickAvailable] = useState(false);
   const [avatarsAvailable, setAvatarsAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -155,7 +160,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       })
       .subscribe();
 
+    // A party was hidden or shown, or its mates changed: what this screen may see can be different now.
+    // Its own channel, so the others still work before supabase-add-hidden-parties.sql makes the table.
+    const visibilitySubscription = supabase
+      .channel('party-visibility-channel')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'party_visibility' }, () => {
+        void refreshMates();
+      })
+      .subscribe();
+
+    // Each login sees its own hidden parties, so fetch again when someone logs in or out
+    let sessionUserId: string | null | undefined;
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextId = session?.user.id ?? null;
+      const changed = sessionUserId !== undefined && sessionUserId !== nextId;
+      sessionUserId = nextId;
+      // Outside the auth callback, as Supabase recommends
+      if (changed) setTimeout(() => void refreshMates(), 0);
+    });
+
     return () => {
+      authListener.subscription.unsubscribe();
+      visibilitySubscription.unsubscribe();
       groupsSubscription.unsubscribe();
       songsSubscription.unsubscribe();
       membersSubscription.unsubscribe();
@@ -202,7 +228,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Realtime usually brings changes made elsewhere, but a mate the players function just made
   // must show straight away even if this tab's realtime connection is slow or down
   const refreshMates = async () => {
-    await Promise.all([loadFamilyMembers(), loadProfiles(), loadGroups()]);
+    const [visibleGroups] = await Promise.all([loadGroups(), loadFamilyMembers(), loadProfiles()]);
+    return visibleGroups;
   };
 
   const loadSongs = async () => {
@@ -386,6 +413,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const loadArchiveData = async (archiveId: string): Promise<Archive['data'] | null> => {
+    // Admin and Host get the full season if it had hidden parties; anyone else gets nothing back here
+    const { data: full } = await (supabase.from('archive_private' as never) as any)
+      .select('data')
+      .eq('archive_id', archiveId)
+      .maybeSingle();
+    if (full?.data) return full.data as Archive['data'];
+
     const { data, error } = await (supabase
       .from('archives') as any)
       .select('data')
@@ -399,40 +433,48 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return (data?.data as Archive['data']) ?? null;
   };
 
-  const loadGroups = async () => {
-    const [groupsRes, membersRes, closedRes] = await Promise.all([
+  const loadGroups = async (): Promise<Group[]> => {
+    const [groupsRes, membersRes, closedRes, hiddenRes] = await Promise.all([
       (supabase.from('groups' as never) as any).select('*').order('name', { ascending: true }),
       fetchAllRows((from, to) => (supabase.from('group_members' as never) as any)
         .select('*').order('group_id').order('family_member_id').range(from, to)),
       // Errors until supabase-add-party-joining.sql adds the column, which hides the Closed switch
       (supabase.from('groups' as never) as any).select('closed').limit(1),
+      // Same for the Hidden switch and supabase-add-hidden-parties.sql
+      (supabase.from('groups' as never) as any).select('hidden').limit(1),
     ]);
+    setGroupsHiddenAvailable(!hiddenRes.error);
     setGroupsClosedAvailable(!closedRes.error);
 
     // Tables not created yet: hide group features rather than erroring
     if (groupsRes.error || membersRes.error) {
       setGroupsAvailable(false);
       setGroups([]);
-      return;
+      return [];
     }
 
     setGroupsAvailable(true);
-    setGroups((groupsRes.data || []).map((row: any) => ({
+    const loaded: Group[] = (groupsRes.data || []).map((row: any) => ({
       id: row.id,
       name: row.name,
       emoji: row.emoji || undefined,
       ownerId: row.owner_id || undefined,
       closed: typeof row.closed === 'boolean' ? row.closed : undefined,
+      hidden: typeof row.hidden === 'boolean' ? row.hidden : undefined,
       memberIds: (membersRes.data || [])
         .filter((m: any) => m.group_id === row.id)
         .map((m: any) => m.family_member_id),
-    })));
+    }));
+    setGroups(loaded);
+    return loaded;
   };
 
   const saveGroup = async (group: Omit<Group, 'id'> & { id?: string }, previousMemberIds: string[] = []) => {
     const fields: Record<string, unknown> = { name: group.name.trim(), emoji: group.emoji?.trim() || null };
     // Only send `closed` once supabase-add-party-joining.sql has added the column
     if (group.closed !== undefined) fields.closed = group.closed;
+    // Only the Admin and Host send this (the database ignores it from players)
+    if (group.hidden !== undefined) fields.hidden = group.hidden;
     let groupId = group.id;
 
     if (groupId) {
@@ -880,26 +922,37 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const archiveAndReset = async (year: number) => {
     // Create archive with current data
-    const archiveData = {
-      year,
-      archived_at: new Date().toISOString(),
-      data: {
-        songs: state.songs,
-        familyMembers: state.familyMembers,
-        countdownResults: state.countdownResults,
-        hottest200Results: state.hottest200Results,
-        profiles: state.profiles,
-        groups,
-      },
+    const season: Archive['data'] = {
+      songs: state.songs,
+      familyMembers: state.familyMembers,
+      countdownResults: state.countdownResults,
+      hottest200Results: state.hottest200Results,
+      profiles: state.profiles,
+      groups,
     };
+    // Anyone can read archives, so hidden parties stay out and the full season is saved beside it
+    const hasHidden = groups.some(g => g.hidden);
 
-    const { error } = await (supabase
+    const { data: created, error } = await (supabase
       .from('archives') as any)
-      .insert([archiveData]);
+      .insert([{ year, archived_at: new Date().toISOString(), data: hasHidden ? publicSeason(season) : season }])
+      .select('id')
+      .single();
 
     if (error) {
       console.error('Error creating archive:', error);
       throw new Error('Failed to create archive');
+    }
+
+    if (hasHidden) {
+      const { error: privateError } = await (supabase.from('archive_private' as never) as any)
+        .insert([{ archive_id: created.id, data: season }]);
+      if (privateError) {
+        // Nothing has been cleared yet: take the partial archive back out so it can be tried again
+        console.error('Error archiving hidden parties:', privateError);
+        await (supabase.from('archives') as any).delete().eq('id', created.id);
+        throw new Error('Failed to archive the hidden parties');
+      }
     }
 
     // Clear all current data
@@ -1233,6 +1286,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         groups,
         groupsAvailable,
         groupsClosedAvailable,
+        groupsHiddenAvailable,
         winnerPickAvailable,
         setWinnerPick,
         avatarsAvailable,

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { groupSlug, partyErrorMessage } from '../utils/groups';
+import { groupSlug, hiddenMateIds, partyErrorMessage } from '../utils/groups';
 import type { Group } from '../types';
 import { Icon } from './icons/Icon';
 
-type Draft = { id?: string; name: string; emoji: string; memberIds: string[]; startIds: string[]; closed?: boolean };
+type Draft = { id?: string; name: string; emoji: string; memberIds: string[]; startIds: string[]; closed?: boolean; hidden?: boolean };
 
 /** Players' parties need this many mates; Admin/Host can make empty ones */
 const MIN_PARTY_MATES = 3;
@@ -14,7 +14,7 @@ const emptyDraft: Draft = { name: '', emoji: '', memberIds: [], startIds: [] };
 
 /** Party management on the Mates & Picks page (stored in the `groups` tables) */
 export const PartyManager: React.FC = () => {
-  const { groups, groupsAvailable, groupsClosedAvailable, familyMembers, saveGroup, removeGroup, setMateInGroup } = useApp();
+  const { groups, groupsAvailable, groupsClosedAvailable, groupsHiddenAvailable, familyMembers, saveGroup, removeGroup, setMateInGroup } = useApp();
   const { isStaff, isPlayer, userId } = useAuth();
   // Anyone can make a party with anyone's mates in it; only its maker (or Admin/Host) changes it
   const canEditGroup = (group: Group) => isStaff || (!!userId && group.ownerId === userId);
@@ -37,6 +37,18 @@ export const PartyManager: React.FC = () => {
   }
 
   const members = [...familyMembers].sort((a, b) => a.name.localeCompare(b.name));
+  // Players can't pass on other people's mates from a hidden party, or hide them by adding them to one (the database checks too)
+  const inHiddenParty = new Set(groups.filter(g => g.hidden).flatMap(g => g.memberIds));
+  const canPick = (id: string, ownerId?: string) =>
+    isStaff || (!!userId && ownerId === userId) || !!draft?.startIds.includes(id) || !(draft?.hidden || inHiddenParty.has(id));
+  const pickable = members.filter(m => canPick(m.id, m.ownerId));
+  // Mates a hidden party won't hide, because they're in a visible one too
+  const stillVisible = draft?.hidden
+    ? (() => {
+        const hiddenIds = hiddenMateIds([...groups.filter(g => g.id !== draft.id), { id: '', name: '', memberIds: draft.memberIds, hidden: true }]);
+        return members.filter(m => draft.memberIds.includes(m.id) && !hiddenIds.has(m.id)).map(m => m.name);
+      })()
+    : [];
   const memberName = (id: string) => familyMembers.find(m => m.id === id)?.name;
   // The mates this player's login looks after, themselves first
   const myMates = isPlayer && userId
@@ -72,7 +84,7 @@ export const PartyManager: React.FC = () => {
   };
 
   const startEdit = (group: Group) =>
-    setDraft({ id: group.id, name: group.name, emoji: group.emoji ?? '', memberIds: [...group.memberIds], startIds: [...group.memberIds], closed: group.closed });
+    setDraft({ id: group.id, name: group.name, emoji: group.emoji ?? '', memberIds: [...group.memberIds], startIds: [...group.memberIds], closed: group.closed, hidden: group.hidden });
 
   const toggleMember = (id: string) =>
     setDraft(d => d && {
@@ -92,17 +104,19 @@ export const PartyManager: React.FC = () => {
     setSaving(true);
     setError('');
     try {
-      await saveGroup({ id: draft.id, name, emoji: draft.emoji, memberIds: draft.memberIds, closed: draft.closed }, draft.startIds);
+      await saveGroup({ id: draft.id, name, emoji: draft.emoji, memberIds: draft.memberIds, closed: draft.closed, hidden: isStaff ? draft.hidden : undefined }, draft.startIds);
       setDraft(null);
     } catch (err) {
-      setError(partyErrorMessage(err, err instanceof Error ? err.message : 'Could not save the party. Please try again.'));
+      // A name can clash with a hidden party this login can't see
+      if ((err as { code?: string } | null)?.code === '23505') setError('That party name is taken. Try another.');
+      else setError(partyErrorMessage(err, err instanceof Error ? err.message : 'Could not save the party. Please try again.'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (group: Group) => {
-    if (!window.confirm(`Delete "${group.name}"? Mates and their votes are not affected.`)) return;
+    if (!window.confirm(`Delete "${group.name}"? Mates and their votes are not affected.${group.hidden ? ' It was hidden, so mates who were only in it will show to everyone.' : ''}`)) return;
     try {
       await removeGroup(group.id);
       if (draft?.id === group.id) setDraft(null);
@@ -129,7 +143,7 @@ export const PartyManager: React.FC = () => {
           <h3 className="text-xl sm:text-2xl font-bold text-gray-800">Parties</h3>
           {!draft && (
             <button
-              onClick={() => { setDraft({ ...emptyDraft, closed: groupsClosedAvailable ? false : undefined }); setError(''); }}
+              onClick={() => { setDraft({ ...emptyDraft, closed: groupsClosedAvailable ? false : undefined, hidden: groupsHiddenAvailable ? false : undefined }); setError(''); }}
               className="px-4 py-2 bg-primary-500 text-white font-bold rounded-lg hover:bg-primary-600 transition text-sm"
             >
               + New party
@@ -171,11 +185,11 @@ export const PartyManager: React.FC = () => {
               <legend className="text-xs font-semibold text-gray-700 mb-2">
                 Mates ({draft.memberIds.length} selected{!isStaff && `, at least ${MIN_PARTY_MATES}`})
               </legend>
-              {members.length === 0 ? (
+              {pickable.length === 0 ? (
                 <p className="text-sm text-gray-500">Add mates above first.</p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {members.map(m => (
+                  {pickable.map(m => (
                     <label
                       key={m.id}
                       className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer text-sm transition ${
@@ -212,6 +226,28 @@ export const PartyManager: React.FC = () => {
               </label>
             )}
 
+            {isStaff && draft.hidden !== undefined && (
+              <label className="party-hidden-toggle flex items-start gap-2 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draft.hidden}
+                  onChange={e => setDraft({ ...draft, hidden: e.target.checked })}
+                  className="accent-primary-500 mt-0.5"
+                />
+                <span>
+                  <span className="font-semibold text-gray-800">Hidden party</span>
+                  <span className="block text-xs text-gray-600">
+                    Only people in it can see the party and its mates, and only while they're logged in. The Admin and Host always can. It won't show when casting or on fairest100.au/tv.
+                  </span>
+                  {stillVisible.length > 0 && (
+                    <span className="party-hidden-note block text-xs font-semibold text-amber-800 mt-1">
+                      Also in a party that isn't hidden, so everyone still sees them: {stillVisible.join(', ')}
+                    </span>
+                  )}
+                </span>
+              </label>
+            )}
+
             {error && <p className="text-sm text-red-600">{error}</p>}
 
             <div className="flex gap-2">
@@ -244,6 +280,7 @@ export const PartyManager: React.FC = () => {
                       {group.emoji && <span className="mr-1.5">{group.emoji}</span>}
                       {group.name}
                       {group.closed && <span className="party-closed-badge ml-1.5 inline-block align-[-0.15em] text-gray-600"><Icon name="lock" size="1.1em" title="Closed party" /></span>}
+                      {group.hidden && <span className="party-hidden-badge ml-2 inline-block px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 text-xs font-semibold align-middle">Hidden</span>}
                     </div>
                     <div className="text-xs sm:text-sm text-gray-600 mt-0.5">
                       {group.memberIds.length === 0

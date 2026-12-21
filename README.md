@@ -64,7 +64,7 @@ Logins are Supabase Auth users. Sign-ups are off: Admin and Host are made by han
 
 The login box takes a username: `host` becomes `host@fairest100.au` (`LOGIN_EMAIL_DOMAIN` in `src/context/AuthContext.tsx`). Player usernames become `name@players.fairest100.au` behind the scenes; nobody's email is asked for.
 
-Row-level security in the database enforces all of this: everyone can read, only a signed-in role can write, and players can only write their own things. `supabase-unlock-writes.sql` is the emergency undo.
+Row-level security in the database enforces all of this: everyone can read (except hidden parties and the mates only in them, which go just to people in the party, Admin and Host), only a signed-in role can write, and players can only write their own things. `supabase-unlock-writes.sql` is the emergency undo.
 
 **Join links** (Settings → Players): make as many as you like, each with a name, a code and a party new players start in. Share `https://your-site/?join=CODE`. Changing a code stops the old link working; logins already made keep working. The Admin can also reset player passwords, delete logins and move mates between logins there.
 
@@ -82,10 +82,10 @@ Create a Supabase project, then in the SQL Editor run these files from this repo
 2. `supabase-add-quip-column.sql`, `supabase-add-song-unique-index.sql`, `supabase-add-song-previews.sql`, `supabase-add-winner-pick.sql`, `supabase-add-push.sql`
 3. Logins: in Authentication, turn off sign-ups and create an Admin (and optionally a Host) user, then run `supabase-add-roles.sql` (it has the steps at the top)
 4. `supabase-lock-writes.sql` once both logins work
-5. Players: `supabase-add-players.sql`, then `supabase-add-party-joining.sql`, `supabase-add-avatars.sql`, `supabase-add-cooldown-guard.sql`, `supabase-add-song-requests.sql`, `supabase-add-join-links.sql`, `supabase-add-join-link-labels.sql`, `supabase-harden-player-writes.sql`, `supabase-add-restricted-links.sql`, `supabase-limit-mate-names.sql`, `supabase-add-idle-player-cleanup.sql`, `supabase-limit-song-requests.sql`
+5. Players: `supabase-add-players.sql`, then `supabase-add-party-joining.sql`, `supabase-add-avatars.sql`, `supabase-add-cooldown-guard.sql`, `supabase-add-song-requests.sql`, `supabase-add-join-links.sql`, `supabase-add-join-link-labels.sql`, `supabase-harden-player-writes.sql`, `supabase-add-restricted-links.sql`, `supabase-limit-mate-names.sql`, `supabase-add-idle-player-cleanup.sql`, `supabase-limit-song-requests.sql`, `supabase-add-hidden-parties.sql`, `supabase-require-party.sql`
 6. `supabase-lock-hottest-200.sql`
 
-Every file is safe to run twice. Undo files: `supabase-unlock-writes.sql`, `supabase-remove-players.sql`, `supabase-remove-join-links.sql`, `supabase-remove-restricted-links.sql`, `supabase-remove-idle-player-cleanup.sql`.
+Every file is safe to run twice. Undo files: `supabase-unlock-writes.sql`, `supabase-remove-players.sql`, `supabase-remove-join-links.sql`, `supabase-remove-restricted-links.sql`, `supabase-remove-idle-player-cleanup.sql`, `supabase-remove-hidden-parties.sql`, `supabase-remove-require-party.sql`.
 
 ### 2. Edge functions
 

@@ -73,6 +73,8 @@ export interface Group {
   ownerId?: string;
   /** Closed parties can't be joined; only the maker and Admin/Host add mates. Undefined until the column exists. */
   closed?: boolean;
+  /** Only people in it (and Admin/Host) are sent it or its mates. Undefined until supabase-add-hidden-parties.sql is run. */
+  hidden?: boolean;
 }
 
 export interface AppState {
