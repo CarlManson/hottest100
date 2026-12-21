@@ -7,7 +7,7 @@ import { fetchAllRows } from '../_shared/fetchAllRows.ts';
 //
 //   join          anyone with a join code: makes a login + their own mate, put in the code's party
 //   list-links    Admin: every join code with its party (join_codes, supabase-add-join-links.sql)
-//   add-link      Admin: a new join code, with an optional party, label and limits
+//   add-link      Admin: a new join code, with a party (required), label and limits
 //   update-link   Admin: change a code's party, label and limits
 //                 Limits (supabase-add-restricted-links.sql): maxMates (0-10 besides themselves),
 //                 maxJoins (empty = no limit), partyLocked (stay in the link's party)
@@ -188,6 +188,18 @@ async function checkParty(groupId: unknown): Promise<string | null> {
   return id;
 }
 
+const NEEDS_PARTY = 'Choose a party for the link: everyone needs to be in at least one';
+
+/**
+ * Players whose link's party has been deleted get the link's new one, or anyone kept in their
+ * link's party would have no party they're allowed to join
+ */
+async function fillHomeParty(code: string, groupId: string) {
+  const { error } = await admin.from('player_access').update({ home_group_id: groupId })
+    .eq('join_code', code).is('home_group_id', null);
+  if (error) console.error(error);
+}
+
 async function join(req: Request, body: Record<string, unknown>) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
   const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
@@ -197,7 +209,7 @@ async function join(req: Request, body: Record<string, unknown>) {
     return json({ error: 'Too many wrong codes. Try again in 15 minutes.' }, 429);
   }
 
-  const { limits, links } = await readLinks();
+  const { available, limits, links } = await readLinks();
   if (!links.length) return json({ error: "Joining isn't open yet. Ask whoever runs your Fairest 100." }, 403);
 
   const code = normaliseCode(body.code);
@@ -205,6 +217,11 @@ async function join(req: Request, body: Record<string, unknown>) {
   if (!link) {
     await admin.from('join_attempts').insert({ ip });
     return json({ error: "That join code isn't right. Check it with whoever sent you the link." }, 403);
+  }
+
+  // Everyone starts in a party. A link loses its party when that party is deleted (or at Archive & Reset).
+  if (available && !link.groupId) {
+    return json({ error: "This link isn't ready yet: it needs a party. Ask whoever shared it." }, 403);
   }
 
   if (link.maxJoins !== null && link.joins >= link.maxJoins) {
@@ -260,16 +277,20 @@ async function join(req: Request, body: Record<string, unknown>) {
   }
 
   // Their own mate, ready for picks, in the link's party (unless the link keeps them there, they can change parties later)
-  const { data: mate } = await admin.from('family_members')
+  // Without both, there's no login either, so nobody ends up in no party.
+  const { data: mate, error: mateError } = await admin.from('family_members')
     .insert({ name, owner_id: userId, user_id: userId }).select('id').single();
-  let groupId: string | null = null;
-  if (mate && link.groupId) {
-    const { error: partyError } = await admin.from('group_members')
-      .insert({ group_id: link.groupId, family_member_id: mate.id });
-    if (!partyError) groupId = link.groupId;
+  const { error: partyError } = mate && link.groupId
+    ? await admin.from('group_members').insert({ group_id: link.groupId, family_member_id: mate.id })
+    : { error: null };
+  if (mateError || partyError) {
+    console.error(mateError ?? partyError);
+    if (mate) await admin.from('family_members').delete().eq('id', mate.id);
+    await admin.auth.admin.deleteUser(userId);
+    return json({ error: 'Could not make your login. Please try again.' }, 500);
   }
 
-  return json({ ok: true, username, groupId });
+  return json({ ok: true, username, groupId: link.groupId });
 }
 
 serve(async (req) => {
@@ -305,6 +326,7 @@ serve(async (req) => {
           if (error) throw error;
           return json({ ok: true });
         }
+        if (!groupId) return json({ error: NEEDS_PARTY }, 400);
         const row: Record<string, unknown> = { code, group_id: groupId };
         if (labels) row.label = cleanLabel(body.label);
         if (limits) Object.assign(row, limitColumns(body, groupId));
@@ -315,12 +337,14 @@ serve(async (req) => {
         if (limits && fromCode && fromCode !== code) {
           const { error: moveError } = await admin.from('player_access').update({ join_code: code }).eq('join_code', fromCode);
           if (moveError) console.error(moveError);
+          await fillHomeParty(code, groupId);
         }
         return json({ ok: true });
       }
       case 'update-link': {
         const code = normaliseCode(body.code);
         const groupId = await checkParty(body.groupId);
+        if (!groupId) return json({ error: NEEDS_PARTY }, 400);
         const changes: Record<string, unknown> = { group_id: groupId };
         const { labels, limits } = await readLinks();
         if ('label' in body && labels) changes.label = cleanLabel(body.label);
@@ -336,6 +360,7 @@ serve(async (req) => {
             .eq('join_code', code);
           if (accessError) throw accessError;
         }
+        if (limits) await fillHomeParty(code, groupId);
         return json({ ok: true });
       }
       case 'remove-link': {

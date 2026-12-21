@@ -3,7 +3,13 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-add-hidden-parties.sql` to switch on hidden parties, and redeploy `send-push` so alerts leave hidden mates out. Every other SQL file has been run. Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
+- Run `supabase-add-hidden-parties.sql` to switch on hidden parties, and redeploy `send-push` so alerts leave hidden mates out. Then run `supabase-require-party.sql` so everyone stays in a party, and redeploy `players` so join links without a party are refused. Every other SQL file has been run.
+
+### Changed — everyone is always in a party
+- Join links need a party. A link whose party was deleted (or cleared by Archive & Reset) says so in Settings and lets nobody in until it gets a new one
+- Adding a mate always asks for a party: "No party" is gone from the "Add to" list on Mates & Picks. The mate and their party save together, or not at all
+- Nobody can leave, or be taken out of, their only party, and a party can't be deleted while it's the only one for someone in it. The message names who to move first
+- Enforced in the database by `supabase-require-party.sql`. Hidden parties count. Undo with `supabase-remove-require-party.sql`
 
 ### Added — hidden parties
 - Admin and Host get a **Hidden party** switch when making or editing a party. The party and everyone in it then only show to people logged in with a mate in it, whoever made it, and the Admin and Host

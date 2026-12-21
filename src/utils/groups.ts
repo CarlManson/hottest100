@@ -1,5 +1,11 @@
 import type { Archive, FamilyMember, Group } from '../types';
 
+/** The database's "needs to be in at least one party" message (supabase-require-party.sql), or the fallback */
+export function partyErrorMessage(err: unknown, fallback: string): string {
+  const message = (err as { message?: string } | null)?.message ?? '';
+  return /at least one party/.test(message) ? message : fallback;
+}
+
 export const groupSlug = (name: string) =>
   name
     .toLowerCase()

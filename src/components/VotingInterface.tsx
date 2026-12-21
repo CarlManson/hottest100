@@ -72,11 +72,11 @@ export const VotingInterface: React.FC = () => {
   const [addingSong, setAddingSong] = useState(false);
   // Who's playing party filter
   // null = follow the party picked on Home (until they choose here). Several parties ticked on
-  // Home count as none, so the list shows All parties and a new mate goes into no party.
+  // Home count as none, so the list shows All parties and the add form asks for a party.
   const [chosenParty, setMateParty] = useState<string | null>(null);
   const { selectedGroup: homeParty } = useGroupView();
   const mateParty = chosenParty ?? homeParty?.id ?? '';
-  // Party a new mate goes into. null = the party shown in Who's playing (so they show up in the list)
+  // Party a new mate goes into (always one). null = the party shown in Who's playing (so they show up in the list)
   const [chosenAddParty, setAddParty] = useState<string | null>(null);
   // Mates whose winner tip was skipped this visit, so their finished picks show without it
   const [skippedWinner, setSkippedWinner] = useState<string[]>([]);
@@ -130,8 +130,12 @@ export const VotingInterface: React.FC = () => {
       : groups.filter((g) => isStaff || (!!userId && g.ownerId === userId) || !g.closed);
   const addParty = isPlayer && partyLocked
     ? (joinableParties[0]?.id ?? '')
-    : chosenAddParty ?? (joinableParties.some((g) => g.id === mateParty) ? mateParty : '');
+    : chosenAddParty ?? (joinableParties.some((g) => g.id === mateParty) ? mateParty
+      // Only one to choose from: no need to ask
+      : joinableParties.length === 1 ? joinableParties[0].id : '');
   const addPartyGroup = joinableParties.find((g) => g.id === addParty);
+  // Everyone is in at least one party (supabase-require-party.sql): nobody can be added until one is chosen
+  const noPartyToJoin = groupsAvailable && joinableParties.length === 0;
   const me = isPlayer ? familyMembers.find((m) => !!userId && m.userId === userId) : undefined;
   // Their own mate doesn't count: themselves plus up to 10 others
   const atMateLimit = isPlayer && myMates.filter((m) => m.userId !== userId).length >= maxMates;
@@ -205,19 +209,16 @@ export const VotingInterface: React.FC = () => {
 
   const addMate = async (name: string, isMe = false) => {
     if (!name.trim() || adding) return;
+    if (groupsAvailable && !addPartyGroup) {
+      if (!noPartyToJoin) setAddError(`Choose a party for ${isMe ? 'yourself' : name.trim()} first.`);
+      return;
+    }
     setAdding(true);
     setAddError('');
     try {
-      const id = await addFamilyMember({ name: name.trim() }, { isMe, userId: userId ?? undefined });
+      const id = await addFamilyMember({ name: name.trim() }, { isMe, userId: userId ?? undefined, groupId: addPartyGroup?.id });
       setPendingId(id);
       setNewMemberName('');
-      if (id && addPartyGroup) {
-        try {
-          await setMateInGroup(addPartyGroup.id, id, true);
-        } catch {
-          setAddError(`Added ${name.trim()}, but couldn't put them in ${addPartyGroup.name}. Try the Join button under Parties.`);
-        }
-      }
     } catch (err) {
       const message = (err as { message?: string })?.message ?? '';
       setAddError(/up to \d+ mates|just for you/.test(message)
@@ -520,7 +521,7 @@ export const VotingInterface: React.FC = () => {
           <button
             type="button"
             className="picks-add-me mb-3 w-full bg-primary-500 text-white px-4 py-3 rounded-lg hover:bg-primary-600 transition font-bold text-sm sm:text-base disabled:opacity-60"
-            disabled={adding}
+            disabled={adding || noPartyToJoin}
             onClick={addMe}
           >
             <Icon name="add" /> Add yourself ({myName})
@@ -539,26 +540,33 @@ export const VotingInterface: React.FC = () => {
           />
           <button
             type="submit"
-            disabled={adding}
+            disabled={adding || noPartyToJoin}
             className="bg-primary-500 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-primary-600 transition font-bold text-sm sm:text-base whitespace-nowrap disabled:opacity-60"
           >
             <Icon name="add" /> Add
           </button>
         </form>}
-        {!atMateLimit && !(isPlayer && partyLocked) && joinableParties.length > 0 && (
+        {(!atMateLimit || needsMe) && !(isPlayer && partyLocked) && joinableParties.length > 0 && (
           <label className="picks-add-party">
             <span className="picks-add-party-label">Add to</span>
             <select
               className="picks-add-party-select"
               value={addParty}
-              onChange={(e) => setAddParty(e.target.value)}
+              onChange={(e) => { setAddParty(e.target.value); setAddError(''); }}
             >
-              <option value="">No party</option>
+              {!addPartyGroup && <option value="">Choose a party</option>}
               {joinableParties.map((g) => (
                 <option key={g.id} value={g.id}>{g.emoji ? `${g.emoji} ` : ''}{g.name}</option>
               ))}
             </select>
           </label>
+        )}
+        {noPartyToJoin && (!atMateLimit || needsMe) && (
+          <p className="picks-add-no-party mt-2 text-sm text-gray-700">
+            {isStaff
+              ? 'Everyone needs a party. Make one under Parties below, then add mates to it.'
+              : 'Everyone needs a party, and there isn\'t one you can join yet. Ask whoever runs your Fairest 100.'}
+          </p>
         )}
         {addError && <p className="picks-add-error mt-2 text-sm text-red-600" role="alert">{addError}</p>}
         {showPartyFilter && (
