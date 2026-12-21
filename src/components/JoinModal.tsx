@@ -121,8 +121,10 @@ export const JoinModal: React.FC<JoinModalProps> = ({ initialCode = '', onClose,
               onShownChange={setShowPassword}
               placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
               autoComplete="new-password"
+              aria-describedby="join-password-tip"
               required
             />
+            <p id="join-password-tip" className="mt-1 text-sm text-gray-600">Don't use your normal password. Make up a new one just for here.</p>
           </div>
           <div>
             <label htmlFor="join-password-again" className="block text-sm font-semibold text-gray-700 mb-1">Retype password</label>
