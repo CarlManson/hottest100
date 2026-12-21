@@ -45,3 +45,8 @@
     padding-bottom: 5rem;
   }
 }
+
+// Edge adds its own reveal eye to password boxes; PasswordInput has a Show button already
+.password-input input::-ms-reveal {
+  display: none;
+}

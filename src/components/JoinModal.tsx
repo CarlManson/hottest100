@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { PasswordInput } from './PasswordInput';
 import { MAX_MATE_NAME_LENGTH } from '../utils/mateName';
 import { callPlayersFunction, MIN_PASSWORD_LENGTH, suggestUsername, USERNAME_PATTERN } from '../utils/auth';
 
@@ -22,6 +23,8 @@ export const JoinModal: React.FC<JoinModalProps> = ({ initialCode = '', onClose,
   const [username, setUsername] = useState('');
   const [usernameEdited, setUsernameEdited] = useState(false);
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [joining, setJoining] = useState(false);
   // A code from the link stays hidden, unless the server turns it down (an old link, or the
@@ -38,6 +41,7 @@ export const JoinModal: React.FC<JoinModalProps> = ({ initialCode = '', onClose,
     if (password.length < MIN_PASSWORD_LENGTH) {
       return setError(`Passwords need at least ${MIN_PASSWORD_LENGTH} characters.`);
     }
+    if (password !== confirm) return setError("Those passwords don't match.");
     setJoining(true);
     setError('');
     try {
@@ -109,13 +113,26 @@ export const JoinModal: React.FC<JoinModalProps> = ({ initialCode = '', onClose,
           </div>
           <div>
             <label htmlFor="join-password" className="block text-sm font-semibold text-gray-700 mb-1">Password</label>
-            <input
+            <PasswordInput
               id="join-password"
-              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={inputClass}
+              shown={showPassword}
+              onShownChange={setShowPassword}
               placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+              autoComplete="new-password"
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="join-password-again" className="block text-sm font-semibold text-gray-700 mb-1">Retype password</label>
+            <PasswordInput
+              id="join-password-again"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              shown={showPassword}
+              onShownChange={setShowPassword}
+              placeholder="Same password again"
               autoComplete="new-password"
               required
             />
