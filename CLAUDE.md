@@ -76,6 +76,7 @@ Single-page app with tab navigation:
 - `CountdownEntry.tsx` - Enter actual countdown results (separate tabs for 100 vs 200)
 - `Leaderboard.tsx` - Final rankings with scoring breakdown
 - `Archive.tsx` - View historical years (only visible when archives exist)
+- `PrivacyModal.tsx` - Privacy policy popup, opened from the footer (no login needed). Update it whenever the site stores something new about people or sends it to another service
 - Every screen except Home is lazy-loaded (`lazyScreen` in `src/utils/lazyScreen.ts`); archives load only their years up front, and `loadArchiveData(id)` fetches a year when the Archive page opens
 
 ### Scoring System
