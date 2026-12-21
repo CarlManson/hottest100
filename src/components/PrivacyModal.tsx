@@ -70,6 +70,10 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             It's a scoreboard, so the game part is public: names, pictures, votes, winner tips, parties, scores and AI
             write-ups. Your username and password aren't shown to other players. Want to stay a mystery? Use a nickname and skip the photo.
           </p>
+          <p>
+            The exception is a hidden party. Only people logged in and in that party, plus whoever runs the site, can see
+            it and its mates. Anyone who's also in a party that isn't hidden can still be seen by everyone.
+          </p>
           <p>Adding mates? Check they're happy with the name and picture you give them.</p>
         </Section>
 

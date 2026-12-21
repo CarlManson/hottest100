@@ -32,7 +32,7 @@ import { useMyMate } from './hooks/useMyMate';
 type Tab = 'home' | 'tv' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
 
 function AppContent() {
-  const { archives, songs, countdownResults, hottest200Results, familyMembers, loading, groups: allGroups, refreshMates } = useApp();
+  const { archives, songs, countdownResults, hottest200Results, familyMembers, loading, refreshMates } = useApp();
   const { selectGroup } = useGroupView();
   // Single instance so each reveal notifies once, whichever page is open
   const { countdownDate } = useCountdownSettings();
@@ -456,11 +456,12 @@ function AppContent() {
               onLoginInstead={() => { setShowJoin(false); setLoginNext('voting'); setShowLoginModal(true); }}
               onJoined={(groupId) => {
                 setShowJoin(false);
-                // Their own mate was made by the players function: fetch it now rather than wait for realtime
-                void refreshMates();
-                // Their link's party: show it on Home and Who's playing straight away
-                const party = groupId ? allGroups.find((g) => g.id === groupId) : undefined;
-                if (party) selectGroup(party);
+                // Their own mate was made by the players function: fetch it now rather than wait for realtime.
+                // Then show their link's party on Home and Who's playing (a hidden one only arrives with this fetch).
+                void refreshMates().then((parties) => {
+                  const party = groupId ? parties.find((g) => g.id === groupId) : undefined;
+                  if (party) selectGroup(party);
+                });
                 setActiveTab('voting');
                 updateHash('voting');
               }}

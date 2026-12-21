@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { findGroup, findGroups, groupSlug, groupsLabel, membersInGroup, membersInGroups, parseGroupKeys } from './groups';
+import { findGroup, findGroups, groupSlug, groupsLabel, membersInGroup, membersInGroups, hiddenMateIds, parseGroupKeys, publicSeason } from './groups';
 import { getLeaderboard } from './scoring';
-import type { FamilyMember, Group } from '../types';
+import type { FamilyMember, Group, MemberProfile } from '../types';
 
 const member = (id: string, songIds: string[]): FamilyMember => ({
   id,
@@ -66,5 +66,25 @@ describe('groups', () => {
       expect(groupsLabel([work, crew])).toBe('Work + Crew');
       expect(groupsLabel([family, work, crew])).toBe('3 parties');
     });
+  });
+});
+
+describe('hidden parties', () => {
+  const secret: Group = { id: 'g9', name: 'Secret', memberIds: ['alex', 'sam'], hidden: true };
+
+  it('hides only mates who are in no visible party', () => {
+    expect([...hiddenMateIds([secret, family])]).toEqual(['alex']);
+    expect([...hiddenMateIds([family])]).toEqual([]);
+  });
+
+  it('keeps hidden parties and their mates out of the public archive', () => {
+    const profile = (familyMemberId: string) => ({ familyMemberId }) as MemberProfile;
+    const season = publicSeason({
+      songs: [], countdownResults: [], hottest200Results: [],
+      familyMembers: members, profiles: [profile('alex'), profile('jo')], groups: [secret, family],
+    });
+    expect(season.familyMembers.map(m => m.id)).toEqual(['sam', 'jo']);
+    expect(season.profiles.map(p => p.familyMemberId)).toEqual(['jo']);
+    expect(season.groups).toEqual([family]);
   });
 });
