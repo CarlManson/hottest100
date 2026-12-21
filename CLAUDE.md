@@ -189,7 +189,7 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 - Mates & Picks also shows an optional "vote on triple j's site too" note with a link (`TRIPLEJ_VOTING_URL`) until `TRIPLEJ_VOTING_CLOSES_AT` (15 Jan 2027, 2:00 PM AWST), both in the same file. Update them each season.
 
 ### Adding a missing song
-- Mates & Picks has "Can't find a song? Add it" (`AddSongModal.tsx`) for anyone signed in (players until the countdown starts, and never players from restricted links: `restrictedLogin`, trigger `guard_song_requests` in `supabase-limit-song-requests.sql`). It calls the `add_song` database function (`supabase-add-song-requests.sql`, `requestSong` in AppContext), which adds one song or hands back the existing one; bulk import stays Admin only (songs RLS unchanged).
+- Mates & Picks has "Can't find a song? Add it" (`AddSongModal.tsx`) for anyone signed in (players until the countdown starts, and never players from restricted links: `restrictedLogin`, trigger `guard_song_requests` in `supabase-limit-song-requests.sql`, which also stops other players at 5 songs each). It calls the `add_song` database function (`supabase-add-song-requests.sql`, `requestSong` in AppContext), which adds one song or hands back the existing one; bulk import stays Admin only (songs RLS unchanged).
 - Lookalikes show while typing (`findSongLookalikes` in `src/utils/songDuplicates.ts`, built on the triple j matcher's `normalise`/`titleScore`/`artistScore`); an exact match blocks the add. A new song goes straight into the selected mate's top 10 if there's room.
 
 ### Song Previews
