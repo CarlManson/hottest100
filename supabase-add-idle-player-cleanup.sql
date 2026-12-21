@@ -11,7 +11,7 @@
 --
 -- It never touches Admin, Host, players from ordinary links, or players who joined before restricted
 -- links. It does nothing once the countdown has started, or while there are no songs to pick from.
--- A login with no mates at all is kept, so Archive & Reset doesn't clear everyone out.
+-- A login from before the last Archive & Reset with no mates is kept, so a reset doesn't clear everyone out.
 
 BEGIN;
 
@@ -65,7 +65,9 @@ BEGIN
   FROM player_access a
   JOIN user_roles r ON r.user_id = a.user_id AND r.role = 'player'
   WHERE public.player_picks_due(a.user_id) <= now()
-    AND EXISTS (SELECT 1 FROM family_members m WHERE m.owner_id = a.user_id)
+    -- No mates at all: they took themselves off the list, unless Archive & Reset cleared it
+    AND (EXISTS (SELECT 1 FROM family_members m WHERE m.owner_id = a.user_id)
+      OR a.joined_at > COALESCE((SELECT MAX(archived_at) FROM archives), '-infinity'))
     AND NOT EXISTS (
       SELECT 1 FROM family_members m
       WHERE m.owner_id = a.user_id
