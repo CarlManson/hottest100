@@ -3,7 +3,15 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Nothing: every SQL file has been run (the two for the changes below on 22 Dec 2026). Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
+- Run `supabase-add-hidden-parties.sql` to switch on hidden parties, and redeploy `send-push` so alerts leave hidden mates out. Every other SQL file has been run. Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
+
+### Added — hidden parties
+- Admin and Host get a **Hidden party** switch when making or editing a party. The party and everyone in it then only show to people logged in with a mate in it, whoever made it, and the Admin and Host
+- The database enforces it (`supabase-add-hidden-parties.sql`): names, picks, tips, pictures and AI write-ups aren't sent to anyone else, so logged-out Home, TV mode, Cast and fairest100.au/tv leave them out too
+- A mate who's also in a party that isn't hidden still shows to everyone; the switch lists who that is
+- Open screens update as soon as a party is hidden or shown, and when someone logs in or out
+- Archive & Reset leaves hidden parties out of the public archive and keeps the full season in `archive_private` for the Admin and Host
+- Undo with `supabase-remove-hidden-parties.sql`
 
 ### Added — privacy policy
 - A **Privacy policy** link in the footer opens a plain-English popup (`PrivacyModal.tsx`) that anyone can read without logging in. It covers what the site stores, what's public, who else handles it and how to get removed, and tells people not to reuse their normal password

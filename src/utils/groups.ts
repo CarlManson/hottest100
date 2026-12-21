@@ -1,4 +1,4 @@
-import type { FamilyMember, Group } from '../types';
+import type { Archive, FamilyMember, Group } from '../types';
 
 export const groupSlug = (name: string) =>
   name
@@ -36,6 +36,24 @@ export function membersInGroups(members: FamilyMember[], groups: Group[]): Famil
   if (groups.length === 0) return members;
   const ids = new Set(groups.flatMap(g => g.memberIds));
   return members.filter(m => ids.has(m.id));
+}
+
+/** Mates in a hidden party and in no visible one: nobody outside their hidden parties sees them */
+export function hiddenMateIds(groups: Group[]): Set<string> {
+  const visible = new Set(groups.filter(g => !g.hidden).flatMap(g => g.memberIds));
+  return new Set(groups.filter(g => g.hidden).flatMap(g => g.memberIds).filter(id => !visible.has(id)));
+}
+
+/** A season as anyone may see it: no hidden parties, and none of the mates only they have */
+export function publicSeason(data: Archive['data']): Archive['data'] {
+  const groups = data.groups ?? [];
+  const hidden = hiddenMateIds(groups);
+  return {
+    ...data,
+    familyMembers: data.familyMembers.filter(m => !hidden.has(m.id)),
+    profiles: data.profiles.filter(p => !hidden.has(p.familyMemberId)),
+    groups: groups.filter(g => !g.hidden),
+  };
 }
 
 /** "Work", "Work + Family", or "3 parties" */

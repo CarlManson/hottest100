@@ -22,6 +22,8 @@ export interface PlanMember {
   id: string;
   name: string;
   winnerSongId?: string | null;
+  /** Only in hidden parties: never named in an alert that goes to everyone */
+  hidden?: boolean;
   votes: { songId: string; rank: number }[];
 }
 
@@ -51,7 +53,7 @@ export const WINNER_PICK_BONUSES: Readonly<Record<number, number>> = { 1: 50, 2:
 
 /** "Tips that landed: Sam +50 (#1), Jo and Alex +20 (#2)", same as winnerPickLine in useResultNotifications.ts */
 export function tipLine(h100: PlanResult[], members: PlanMember[]): string {
-  const scorers = members.flatMap((m) => {
+  const scorers = members.filter((m) => !m.hidden).flatMap((m) => {
     const position = m.winnerSongId ? h100.find((r) => r.songId === m.winnerSongId)?.position : undefined;
     const points = position === undefined ? 0 : WINNER_PICK_BONUSES[position] ?? 0;
     return points > 0 && position !== undefined ? [{ name: m.name, position, points }] : [];
@@ -142,7 +144,7 @@ export function planPush(results: PlanResult[], songs: PlanSong[], members: Plan
     const batch = [...list].sort((a, b) => a.position - b.position).slice(0, ALERT_EVERY);
     const lines = batch.map(songLine).filter((l): l is string => l !== null);
     if (lines.length === 0) continue;
-    if (type === 'hottest100' && batch.some((r) => r.position === 1) && members.some((m) => m.winnerSongId)) {
+    if (type === 'hottest100' && batch.some((r) => r.position === 1) && members.some((m) => m.winnerSongId && !m.hidden)) {
       lines.push(tipLine(list, members));
     }
     const newest = batch[0].position;

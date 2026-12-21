@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planPush, seenKey, type PlanMember, type PlanResult } from '../../supabase/functions/_shared/pushPlan';
+import { planPush, seenKey, tipLine, type PlanMember, type PlanResult } from '../../supabase/functions/_shared/pushPlan';
 
 const songs = Array.from({ length: 30 }, (_, i) => ({ id: `s${i + 1}`, title: `Song ${i + 1}`, artist: 'Band' }));
 const members: PlanMember[] = [
@@ -33,6 +33,12 @@ describe('planPush', () => {
     const batch = plan.messages.find((m) => m.key === 'batch:hottest100:10');
     expect(batch?.title).toBe('Songs #100 to #91 are in');
     expect(batch?.body.split('\n')).toHaveLength(10);
+  });
+
+  it('leaves mates in hidden parties out of the tips everyone gets', () => {
+    const winner: PlanResult[] = [{ songId: 's1', position: 1, type: 'hottest100' }];
+    expect(tipLine(winner, members)).toContain('Cam');
+    expect(tipLine(winner, members.map((m) => ({ ...m, hidden: m.id === 'cam' })))).not.toContain('Cam');
   });
 
   it('stays quiet on a bulk load but remembers it', () => {
