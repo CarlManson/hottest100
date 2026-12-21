@@ -3,7 +3,7 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-add-idle-player-cleanup.sql` in the Supabase SQL Editor, to turn on the 6-hour clean-up below. Every other SQL file has been run. Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
+- Nothing: every SQL file has been run (`supabase-add-idle-player-cleanup.sql` on 22 Dec 2026). Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
 
 ### Added — no picks after 6 hours frees the spot (limited join links)
 - People who joined with a link that limits how many mates they can add are removed (login and mates) if they've picked nothing for 6 hours. Their spot on the link opens up again and they can rejoin
