@@ -7,6 +7,7 @@
 
 ### Added — privacy policy
 - A **Privacy policy** link in the footer opens a plain-English popup (`PrivacyModal.tsx`) that anyone can read without logging in. It covers what the site stores, what's public, who else handles it and how to get removed, and tells people not to reuse their normal password
+- The Join screen says the same under the password box, where people choose one
 
 ### Added — retype password when joining, and a Show button on passwords
 - The Join screen asks for the password twice and won't go ahead until they match
