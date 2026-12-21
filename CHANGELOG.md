@@ -5,6 +5,10 @@
 ### Action needed
 - Nothing: every SQL file has been run (the two for the changes below on 22 Dec 2026). Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
 
+### Added — retype password when joining, and a Show button on passwords
+- The Join screen asks for the password twice and won't go ahead until they match
+- The password boxes on Join and Log in have a Show/Hide button (`PasswordInput.tsx`). On Join it shows or hides both boxes together
+
 ### Changed — limited join links need 2 picks, and the song list can't be flooded
 - A spot on a limited link is now only kept with at least 2 picks. One pick, or just a winner tip, isn't enough: 6 hours after joining or last changing a pick, the login is removed
 - Changing picks can no longer clash with the clean-up: removing a pick restarts the 6 hours too, so nobody can be removed in the moment while their picks are being saved

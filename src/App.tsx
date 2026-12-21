@@ -23,6 +23,7 @@ import { brand } from './config/brand';
 import { Icon } from './components/icons/Icon';
 import { AppLoading } from './components/AppLoading';
 import { JoinModal } from './components/JoinModal';
+import { PasswordInput } from './components/PasswordInput';
 import { useFirstScreenReady } from './hooks/useFirstScreenReady';
 import { useGroupView } from './hooks/useGroupView';
 import { useMyMate } from './hooks/useMyMate';
@@ -62,6 +63,7 @@ function AppContent() {
   const showAlerts = isMobile;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
   // Join screen for new players. A join link (?join=CODE) opens it with the code filled in.
@@ -162,6 +164,7 @@ function AppContent() {
     setShowLoginModal(false);
     setUsername('');
     setPassword('');
+    setShowPassword(false);
     setLoginError('');
   };
 
@@ -397,12 +400,12 @@ function AppContent() {
                   <label htmlFor="modal-password" className="block text-sm font-semibold text-gray-700 mb-2">
                     Password
                   </label>
-                  <input
-                    type="password"
+                  <PasswordInput
                     id="modal-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-primary-500 focus:outline-none transition"
+                    shown={showPassword}
+                    onShownChange={setShowPassword}
                     placeholder="Enter password"
                     autoComplete="current-password"
                     required
