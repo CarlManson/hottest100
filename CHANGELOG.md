@@ -3,7 +3,7 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-add-idle-player-cleanup.sql` again and `supabase-limit-song-requests.sql`, for the two changes below. Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
+- Nothing: every SQL file has been run (the two for the changes below on 22 Dec 2026). Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
 
 ### Changed — limited join links need 2 picks, and the song list can't be flooded
 - A spot on a limited link is now only kept with at least 2 picks. One pick, or just a winner tip, isn't enough: 6 hours after joining or last changing a pick, the login is removed
