@@ -409,8 +409,10 @@ export const VotingInterface: React.FC = () => {
   }, [songs, searchTerm, songSort, pickCounts]);
 
   const selectedSongIds = selectedMember?.votes.map((v) => v.songId) || [];
-  // Anyone signed in can add a missing song; players only until the countdown starts (the database says the same)
-  const canAddSongs = isStaff || (isPlayer && !countdownUnderway);
+  // Anyone signed in can add a missing song; players only until the countdown starts, and
+  // not from a restricted join link (the database says the same: supabase-limit-song-requests.sql)
+  const restrictedLogin = isPlayer && (maxMates < 10 || partyLocked);
+  const canAddSongs = isStaff || (isPlayer && !countdownUnderway && !restrictedLogin);
 
   return (
     <div className="max-w-7xl mx-auto p-3 sm:p-6">
@@ -431,10 +433,10 @@ export const VotingInterface: React.FC = () => {
             {countdownDate ? `, ${countdownDate.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}.
           </p>
         )}
-        {/* Limited join links: logins with nothing picked are removed (supabase-add-idle-player-cleanup.sql) */}
-        {!countdownUnderway && picksDueAt && matesWithPicks.length === 0 && !myMates.some((m) => m.winnerSongId) && (
+        {/* Limited join links: logins with fewer than 2 picks are removed (supabase-add-idle-player-cleanup.sql) */}
+        {!countdownUnderway && picksDueAt && myMates.reduce((n, m) => n + m.votes.length, 0) < 2 && (
           <p className="picks-intro-due">
-            Spots are limited, so pick at least one song
+            Spots are limited, so pick at least 2 songs
             {picksDueAt.getTime() > Date.now()
               ? ` by ${picksDueAt.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
               : ' soon'}{' '}
