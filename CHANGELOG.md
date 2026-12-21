@@ -5,9 +5,11 @@
 ### Action needed
 - Run `supabase-add-idle-player-cleanup.sql` again and `supabase-limit-song-requests.sql`, for the two changes below. Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
 
-### Changed — limited join links need a full top 10, and can't add songs
-- A spot on a limited link is now only kept by finishing 10 picks. One pick, a few, or just a winner tip isn't enough: after 6 hours without joining or picking, the login is removed. Each new pick restarts the 6 hours
-- People on restricted links (limited mates, or kept in a party) can't add missing songs any more, so a public link can't flood the song list. Other players can add 5 each at most; Admin and Host have no limit
+### Changed — limited join links need 2 picks, and the song list can't be flooded
+- A spot on a limited link is now only kept with at least 2 picks. One pick, or just a winner tip, isn't enough: 6 hours after joining or last changing a pick, the login is removed
+- Changing picks can no longer clash with the clean-up: removing a pick restarts the 6 hours too, so nobody can be removed in the moment while their picks are being saved
+- People on restricted links (limited mates, or kept in a party) can't add missing songs any more. Other players can add 5 each at most; Admin and Host have no limit
+- Songs added from Mates & Picks that nobody has picked or tipped for a day are removed. Songs added in Settings never are, and it stops once the countdown starts
 
 ### Added — no picks after 6 hours frees the spot (limited join links)
 - People who joined with a link that limits how many mates they can add are removed (login and mates) if they've picked nothing for 6 hours. Their spot on the link opens up again and they can rejoin

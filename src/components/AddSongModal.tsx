@@ -123,6 +123,7 @@ export const AddSongModal: React.FC<Props> = ({ initialTitle = '', pickFor, onCl
                   {done.alreadyThere ? 'was already in the song list, so it wasn\'t added twice.' : 'is now in the song list for everyone.'}
                   {done.picked && pickFor && <> It's in {pickFor.name}'s top 10 too.</>}
                   {!done.picked && pickFor?.full && <> {pickFor.name}'s top 10 is full, so take one out to pick it.</>}
+                  {!done.alreadyThere && !done.picked && <> Added songs nobody picks are removed after a day.</>}
                 </p>
               </div>
             </div>

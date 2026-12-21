@@ -433,10 +433,14 @@ export const VotingInterface: React.FC = () => {
             {countdownDate ? `, ${countdownDate.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}.
           </p>
         )}
-        {/* Limited join links: logins without a full top 10 are removed (supabase-add-idle-player-cleanup.sql) */}
-        {!countdownUnderway && picksDueAt && !myMates.some((m) => m.votes.length >= 10) && (
+        {/* Limited join links: logins with fewer than 2 picks are removed (supabase-add-idle-player-cleanup.sql) */}
+        {!countdownUnderway && picksDueAt && myMates.reduce((n, m) => n + m.votes.length, 0) < 2 && (
           <p className="picks-intro-due">
-            Spots are limited, so finish your 10 picks to keep yours. If you go 6 hours without adding any, it's freed up for someone else.
+            Spots are limited, so pick at least 2 songs
+            {picksDueAt.getTime() > Date.now()
+              ? ` by ${picksDueAt.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
+              : ' soon'}{' '}
+            to keep yours.
           </p>
         )}
         {Date.now() < TRIPLEJ_VOTING_CLOSES_AT.getTime() && (

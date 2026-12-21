@@ -16,6 +16,7 @@ RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 DROP TRIGGER IF EXISTS note_player_pick ON votes;
+DROP TRIGGER IF EXISTS note_player_unpick ON votes;
 DROP FUNCTION IF EXISTS public.note_player_pick();
 DROP FUNCTION IF EXISTS public.remove_idle_players();
 DROP FUNCTION IF EXISTS public.player_picks_due(UUID);

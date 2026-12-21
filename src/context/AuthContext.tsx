@@ -39,7 +39,7 @@ interface AuthContextType {
   partyLocked: boolean;
   homePartyId: string | null;
   /**
-   * Players from a link that limits mates: when their login is removed if they still have no full top 10
+   * Players from a link that limits mates: when their login is removed if they still have fewer than 2 picks
    * (supabase-add-idle-player-cleanup.sql). Read at sign-in; null for everyone else.
    */
   picksDueAt: Date | null;
