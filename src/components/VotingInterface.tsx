@@ -15,6 +15,7 @@ import { MateAvatar } from './MateAvatar';
 import { AvatarEditor } from './AvatarEditor';
 import { useGroupView } from '../hooks/useGroupView';
 import { WINNER_PICK_BONUS } from '../utils/scoring';
+import { MAX_MATE_NAME_LENGTH } from '../utils/mateName';
 
 /** How the Find songs list is ordered. Remembered per browser. */
 type SongSort = 'artist' | 'title' | 'popular';
@@ -521,7 +522,7 @@ export const VotingInterface: React.FC = () => {
             aria-label="Name"
             className="flex-1 min-w-0 p-2 sm:p-3 border-2 border-gray-300 rounded-lg focus:border-primary-500 focus:outline-none text-sm sm:text-base"
             value={newMemberName}
-            maxLength={40}
+            maxLength={MAX_MATE_NAME_LENGTH}
             onChange={(e) => setNewMemberName(e.target.value)}
           />
           <button
@@ -1075,7 +1076,7 @@ export const VotingInterface: React.FC = () => {
                 <input
                   type="text"
                   value={editingName}
-                  maxLength={40}
+                  maxLength={MAX_MATE_NAME_LENGTH}
                   onChange={(e) => setEditingName(e.target.value)}
                   onKeyPress={(e) => {
                     if (e.key === 'Enter') handleSaveEdit();

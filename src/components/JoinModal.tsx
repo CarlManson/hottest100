@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { MAX_MATE_NAME_LENGTH } from '../utils/mateName';
 import { callPlayersFunction, MIN_PASSWORD_LENGTH, suggestUsername, USERNAME_PATTERN } from '../utils/auth';
 
 interface JoinModalProps {
@@ -86,7 +87,7 @@ export const JoinModal: React.FC<JoinModalProps> = ({ initialCode = '', onClose,
               }}
               className={inputClass}
               placeholder="As it shows on the leaderboard"
-              maxLength={40}
+              maxLength={MAX_MATE_NAME_LENGTH}
               autoComplete="nickname"
               required
               autoFocus={codeFromLink}

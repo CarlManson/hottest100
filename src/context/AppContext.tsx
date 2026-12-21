@@ -8,6 +8,7 @@ import { requestPushSend } from '../utils/push';
 import { HOTTEST_200_LOCKED_MESSAGE, isHottest100Complete, unlockedHottest200 } from '../utils/hottest200Lock';
 import { fetchAllRows } from '../utils/fetchAllRows';
 import { AVATAR_BUCKET, newAvatarPath } from '../utils/avatar';
+import { cleanMateName } from '../utils/mateName';
 import type { AvatarImage } from '../utils/avatarImage';
 
 interface AppContextType extends AppState {
@@ -549,7 +550,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const addFamilyMember = async (member: Omit<FamilyMember, 'id' | 'votes'>, options?: { isMe?: boolean; userId?: string }) => {
     // owner_id defaults to whoever is signed in (the database also enforces it for players)
-    const row: Record<string, unknown> = { name: member.name };
+    const row: Record<string, unknown> = { name: cleanMateName(member.name) };
     if (options?.isMe && options.userId) row.user_id = options.userId;
     const { data, error } = await (supabase
       .from('family_members') as any)
