@@ -62,7 +62,7 @@ export const VotingInterface: React.FC = () => {
   } = useApp();
   // maxMates: mates a player can add besides themselves (10, or fewer from their join link; the
   // database checks the same in guard_player_mates). partyLocked: their join link keeps them in its party.
-  const { isStaff, isAdmin, isPlayer, userId, displayName, username, maxMates, partyLocked, homePartyId } = useAuth();
+  const { isStaff, isAdmin, isPlayer, userId, displayName, username, maxMates, partyLocked, homePartyId, picksDueAt } = useAuth();
   const soloLogin = isPlayer && maxMates === 0;
   const [newMemberName, setNewMemberName] = useState('');
   const [addError, setAddError] = useState('');
@@ -429,6 +429,16 @@ export const VotingInterface: React.FC = () => {
           <p className="picks-intro-note">
             Picks save as you go. Change them any time until the countdown starts
             {countdownDate ? `, ${countdownDate.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}.
+          </p>
+        )}
+        {/* Limited join links: logins with nothing picked are removed (supabase-add-idle-player-cleanup.sql) */}
+        {!countdownUnderway && picksDueAt && matesWithPicks.length === 0 && !myMates.some((m) => m.winnerSongId) && (
+          <p className="picks-intro-due">
+            Spots are limited, so pick at least one song
+            {picksDueAt.getTime() > Date.now()
+              ? ` by ${picksDueAt.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
+              : ' soon'}{' '}
+            to keep yours.
           </p>
         )}
         {Date.now() < TRIPLEJ_VOTING_CLOSES_AT.getTime() && (

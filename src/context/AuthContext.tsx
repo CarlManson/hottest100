@@ -38,6 +38,11 @@ interface AuthContextType {
   maxMates: number;
   partyLocked: boolean;
   homePartyId: string | null;
+  /**
+   * Players from a link that limits mates: when their login is removed if they still have no picks
+   * (supabase-add-idle-player-cleanup.sql). Read at sign-in; null for everyone else.
+   */
+  picksDueAt: Date | null;
   /** Resolves to an error message, or null on success */
   changePassword: (password: string) => Promise<string | null>;
   /** Resolves to an error message, or null on success */
@@ -45,21 +50,22 @@ interface AuthContextType {
   signOut: () => Promise<void>;
 }
 
-interface PlayerAccess { maxMates: number; partyLocked: boolean; homePartyId: string | null }
+interface PlayerAccess { maxMates: number; partyLocked: boolean; homePartyId: string | null; picksDueAt: Date | null }
 
 /** The usual rules, and what everyone gets before the SQL is run */
 const DEFAULT_MAX_MATES = 10;
-const OPEN_ACCESS: PlayerAccess = { maxMates: DEFAULT_MAX_MATES, partyLocked: false, homePartyId: null };
+const OPEN_ACCESS: PlayerAccess = { maxMates: DEFAULT_MAX_MATES, partyLocked: false, homePartyId: null, picksDueAt: null };
 
 async function fetchPlayerAccess(): Promise<PlayerAccess> {
   try {
     const { data, error } = await (supabase.rpc as unknown as (fn: string) => Promise<{ data: unknown; error: unknown }>)('my_player_access');
     if (error || !data || typeof data !== 'object') return OPEN_ACCESS;
-    const row = data as { maxMates?: unknown; partyLocked?: unknown; homeGroupId?: unknown };
+    const row = data as { maxMates?: unknown; partyLocked?: unknown; homeGroupId?: unknown; picksDueAt?: unknown };
     return {
       maxMates: typeof row.maxMates === 'number' ? row.maxMates : DEFAULT_MAX_MATES,
       partyLocked: row.partyLocked === true,
       homePartyId: typeof row.homeGroupId === 'string' ? row.homeGroupId : null,
+      picksDueAt: typeof row.picksDueAt === 'string' ? new Date(row.picksDueAt) : null,
     };
   } catch {
     return OPEN_ACCESS;
@@ -178,6 +184,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         maxMates: access.maxMates,
         partyLocked: access.partyLocked,
         homePartyId: access.homePartyId,
+        picksDueAt: access.picksDueAt,
         signIn,
         signOut,
         changePassword,
