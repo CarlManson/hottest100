@@ -394,6 +394,7 @@ Preserves completed years' data and allows viewing historical results.
 
 ## Important Constraints
 
+- Mate names are at most 20 characters (`MAX_MATE_NAME_LENGTH` in `src/utils/mateName.ts`); the `players` function and `supabase-limit-mate-names.sql` (trims new or renamed names) repeat it
 - Members can have exactly 0-10 votes (enforced in UI)
 - Vote ranks must be 1-10
 - Countdown positions: 1-100 for Hottest 100, 101-200 for Hottest 200

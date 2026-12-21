@@ -3,7 +3,11 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-add-restricted-links.sql` in the Supabase SQL Editor and deploy the `players` function, for restricted join links. Everything else above has been run and every function is up to date
+- Run `supabase-limit-mate-names.sql` in the Supabase SQL Editor and deploy the `players` function, for the 20-character name limit. Everything else above has been run and every function is up to date
+
+### Changed — mate names are 20 characters at most
+- Every name box (adding a mate, renaming one, the Join screen) stops at 20 characters (`MAX_MATE_NAME_LENGTH` in `src/utils/mateName.ts`), down from 40, so names fit leaderboards and TV mode
+- The `players` function trims a new player's name to 20, and `supabase-limit-mate-names.sql` trims any new or renamed mate in the database. Names already longer stay until someone renames them
 
 ### Changed — Crowd Favourites needs two or more picks
 - Home's **Crowd Favourites** now lists only songs picked by at least two mates (`MIN_CROWD_PICKS` in `MostPickedSongs.tsx`). A song only one person picked no longer shows

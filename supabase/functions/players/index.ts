@@ -211,7 +211,8 @@ async function join(req: Request, body: Record<string, unknown>) {
     return json({ error: "This link is full: it's had as many people join as it allows. Ask whoever shared it." }, 403);
   }
 
-  const name = String(body.name ?? '').trim().slice(0, 40);
+  // Same limit as MAX_MATE_NAME_LENGTH in src/utils/mateName.ts
+  const name = String(body.name ?? '').trim().slice(0, 20).trim();
   const username = String(body.username ?? '').trim().toLowerCase();
   const password = String(body.password ?? '');
   if (!name) return json({ error: 'Add your name' }, 400);
