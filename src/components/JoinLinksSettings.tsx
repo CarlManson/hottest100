@@ -39,8 +39,8 @@ const joinLinkFor = (code: string) =>
 const inputClass = 'w-full p-2 border-2 border-gray-200 rounded-lg focus:border-primary-500 focus:outline-none bg-white';
 
 /**
- * Settings → Players → Join links (Admin only). Each link has a code, an optional label and an
- * optional party that new players start in. All through the `players` edge function, since the
+ * Settings → Players → Join links (Admin only). Each link has a code, an optional label and the
+ * party that new players start in (required, so nobody ends up in none). All through the `players` edge function, since the
  * codes are server-only (join_codes has no public policies).
  */
 export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ onManageParties }) => {
@@ -224,11 +224,16 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
           {showParties && (
             <label className="block sm:col-span-2">
               <span className="block text-xs font-semibold text-gray-700 mb-1">New players start in</span>
-              <select value={form.groupId} onChange={(e) => setForm({ ...form, groupId: e.target.value })} className={inputClass}>
-                <option value="">No party</option>
+              <select value={form.groupId} onChange={(e) => setForm({ ...form, groupId: e.target.value })} required className={`join-link-party-select ${inputClass}`}>
+                <option value="" disabled>Choose a party</option>
                 {partyOptions.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
               </select>
             </label>
+          )}
+          {available && partyOptions.length === 0 && (
+            <p className="join-link-no-parties sm:col-span-2 text-sm text-amber-800">
+              Every link needs a party for people to start in, and there aren't any yet. Make one under Manage parties first.
+            </p>
           )}
           {limits && (
             <>
@@ -280,7 +285,7 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
               )}
               {!link && (
                 <p className="sm:col-span-2 text-xs text-gray-500">
-                  Sharing it publicly (say on Facebook)? Pick a party, set mates to none, keep them in the party and set a join limit.
+                  Sharing it publicly (say on Facebook)? Set mates to none, keep them in the party and set a join limit.
                 </p>
               )}
             </>
@@ -297,7 +302,7 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
         <div className="flex flex-wrap gap-2">
           <button
             type="submit"
-            disabled={busy || form.code.trim().length < 4}
+            disabled={busy || form.code.trim().length < 4 || (available && !form.groupId)}
             className="px-4 py-2 rounded-lg bg-primary-500 text-white font-bold hover:bg-primary-600 disabled:opacity-50"
           >
             {busy ? 'Saving…' : link ? 'Save' : 'Add link'}
@@ -331,7 +336,7 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
         )}
       </div>
       <p className="text-sm text-gray-600 mb-4">
-        People make their own login with a link. Give it a party and they start in it{limits ? '. Each link can also limit how many mates they add, how many people join, and keep them in its party.' : ' (they can still join or leave parties).'}
+        People make their own login with a link. They start in the link's party{limits ? '. Each link can also limit how many mates they add, how many people join, and keep them in its party.' : ' (they can still join or leave parties).'}
         {onManageParties && (
           <>
             {' '}
@@ -361,8 +366,8 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
                     <div className="min-w-0 flex-1">
                       <p className="join-link-title font-bold text-gray-800 truncate">{titleOf(link)}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                        <span className={`join-link-party rounded-full px-2 py-0.5 font-semibold ${link.groupId ? 'bg-primary-100 text-primary-700' : 'bg-gray-100 text-gray-600'}`}>
-                          {partyName(link.groupId) ?? 'No party'}
+                        <span className={`join-link-party rounded-full px-2 py-0.5 font-semibold ${link.groupId ? 'bg-primary-100 text-primary-700' : 'bg-red-50 text-red-700'}`}>
+                          {partyName(link.groupId) ?? (link.groupId || !available ? 'No party' : 'Needs a party: nobody can join until you choose one')}
                         </span>
                         {limits && link.maxMates < MAX_MATES && (
                           <span className="join-link-limit rounded-full px-2 py-0.5 font-semibold bg-amber-50 text-amber-800">

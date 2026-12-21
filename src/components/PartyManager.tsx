@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { groupSlug } from '../utils/groups';
+import { groupSlug, partyErrorMessage } from '../utils/groups';
 import type { Group } from '../types';
 import { Icon } from './icons/Icon';
 
@@ -50,12 +50,22 @@ export const PartyManager: React.FC = () => {
 
   const toggleMateInGroup = async (group: Group, memberId: string) => {
     const inGroup = group.memberIds.includes(memberId);
+    // Everyone stays in at least one party (the database checks this too, supabase-require-party.sql)
+    if (inGroup && !groups.some(g => g.id !== group.id && g.memberIds.includes(memberId))) {
+      const mate = familyMembers.find(m => m.id === memberId);
+      const isMe = !!userId && mate?.userId === userId;
+      setJoinError({
+        groupId: group.id,
+        message: `${isMe ? 'You need' : `${mate?.name ?? 'They'} needs`} to be in at least one party. Join another one first, then leave ${group.name}.`,
+      });
+      return;
+    }
     setBusy(`${group.id}-${memberId}`);
     setJoinError(null);
     try {
       await setMateInGroup(group.id, memberId, !inGroup);
-    } catch {
-      setJoinError({ groupId: group.id, message: 'Could not change the party. Please try again.' });
+    } catch (err) {
+      setJoinError({ groupId: group.id, message: partyErrorMessage(err, 'Could not change the party. Please try again.') });
     } finally {
       setBusy('');
     }
@@ -85,7 +95,7 @@ export const PartyManager: React.FC = () => {
       await saveGroup({ id: draft.id, name, emoji: draft.emoji, memberIds: draft.memberIds, closed: draft.closed }, draft.startIds);
       setDraft(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the party. Please try again.');
+      setError(partyErrorMessage(err, err instanceof Error ? err.message : 'Could not save the party. Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -96,8 +106,8 @@ export const PartyManager: React.FC = () => {
     try {
       await removeGroup(group.id);
       if (draft?.id === group.id) setDraft(null);
-    } catch {
-      alert('Could not delete the party. Please try again.');
+    } catch (err) {
+      alert(partyErrorMessage(err, 'Could not delete the party. Please try again.'));
     }
   };
 

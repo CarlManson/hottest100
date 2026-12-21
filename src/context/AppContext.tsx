@@ -46,7 +46,7 @@ interface AppContextType extends AppState {
   requestSong: (title: string, artist: string, isAustralian: boolean) => Promise<{ id: string; alreadyThere: boolean }>;
   removeSong: (songId: string) => Promise<void>;
   /** Resolves to the new mate's id. `isMe` links it to the signed-in player's login. */
-  addFamilyMember: (member: Omit<FamilyMember, 'id' | 'votes'>, options?: { isMe?: boolean; userId?: string }) => Promise<string | null>;
+  addFamilyMember: (member: Omit<FamilyMember, 'id' | 'votes'>, options?: { isMe?: boolean; userId?: string; groupId?: string }) => Promise<string | null>;
   /** Admin: hand a mate to another login */
   setMateOwner: (memberId: string, ownerId: string | null) => Promise<void>;
   updateFamilyMember: (member: FamilyMember) => Promise<void>;
@@ -548,7 +548,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const addFamilyMember = async (member: Omit<FamilyMember, 'id' | 'votes'>, options?: { isMe?: boolean; userId?: string }) => {
+  const addFamilyMember = async (member: Omit<FamilyMember, 'id' | 'votes'>, options?: { isMe?: boolean; userId?: string; groupId?: string }) => {
+    // With a party: mate and party are saved together or not at all (add_mate, supabase-require-party.sql)
+    if (options?.groupId) {
+      const { data, error } = await (supabase.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: string | null; error: { code?: string; message: string } | null }>)(
+        'add_mate',
+        { p_name: cleanMateName(member.name), p_group: options.groupId, p_is_me: !!options.isMe }
+      );
+      if (!error) {
+        await Promise.all([loadFamilyMembers(), loadGroups()]);
+        return data;
+      }
+      // PGRST202: the SQL hasn't been run yet, so save them one after the other below
+      if (error.code !== 'PGRST202') {
+        console.error('Error adding family member:', error);
+        throw error;
+      }
+    }
+
     // owner_id defaults to whoever is signed in (the database also enforces it for players)
     const row: Record<string, unknown> = { name: cleanMateName(member.name) };
     if (options?.isMe && options.userId) row.user_id = options.userId;
@@ -561,6 +581,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (error) {
       console.error('Error adding family member:', error);
       throw error;
+    }
+    if (options?.groupId && data?.id) {
+      const { error: partyError } = await (supabase.from('group_members' as never) as any)
+        .insert([{ group_id: options.groupId, family_member_id: data.id }]);
+      if (partyError) {
+        // Nobody is left on the list without a party
+        await supabase.from('family_members').delete().eq('id', data.id);
+        throw partyError;
+      }
+      await loadGroups();
     }
     await loadFamilyMembers();
     return (data?.id as string | undefined) ?? null;
