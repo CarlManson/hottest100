@@ -14,6 +14,7 @@ const Leaderboard = lazyScreen(() => import('./components/Leaderboard'), 'Leader
 const DetailedBreakdown = lazyScreen(() => import('./components/DetailedBreakdown'), 'DetailedBreakdown');
 const Settings = lazyScreen(() => import('./components/Settings'), 'Settings');
 const Archive = lazyScreen(() => import('./components/Archive'), 'Archive');
+import { PrivacyModal } from './components/PrivacyModal';
 import { AlertsBellButton, AlertsPanel } from './components/AlertsPanel';
 import { useIsMobile } from './hooks/useIsMobile';
 import { InstallBar, FooterInstall } from './components/InstallBar';
@@ -69,6 +70,7 @@ function AppContent() {
   // Join screen for new players. A join link (?join=CODE) opens it with the code filled in.
   const [joinCode] = useState(() => new URLSearchParams(window.location.search).get('join') ?? '');
   const [showJoin, setShowJoin] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   useEffect(() => {
     if (!authReady || !joinCode) return;
     // Take the code out of the address bar so it isn't shared by accident
@@ -465,6 +467,8 @@ function AppContent() {
             />
         )}
 
+        {showPrivacy && <PrivacyModal onClose={() => setShowPrivacy(false)} />}
+
         {/* Hide footer for TV mode */}
         {activeTab !== 'tv' && (
         <footer className="site-footer mt-6 sm:mt-12 py-8">
@@ -492,6 +496,11 @@ function AppContent() {
                   </button>
                 </div>
               )}
+              <p>
+                <button type="button" onClick={() => setShowPrivacy(true)} className="footer-privacy underline font-medium">
+                  Privacy policy
+                </button>
+              </p>
             </div>
             <div className="mt-4 text-white/70 text-xs max-w-2xl mx-auto">
               <p><strong>Before You Start Whinging:</strong> Righto, settle down. Here's the deal. We are not the ABC. We are not Triple J. We're just a bunch of legends who finally realized that trying to update a bloody spreadsheet with greasy sausage-roll fingers is a sh*t idea.</p>

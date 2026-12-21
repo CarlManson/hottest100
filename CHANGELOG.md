@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing: every SQL file has been run (the two for the changes below on 22 Dec 2026). Deploying the `players` function for the 20-character name limit is optional, since the database trims names anyway
 
+### Added — privacy policy
+- A **Privacy policy** link in the footer opens a plain-English popup (`PrivacyModal.tsx`) that anyone can read without logging in. It covers what the site stores, what's public, who else handles it and how to get removed, and tells people not to reuse their normal password
+
 ### Added — retype password when joining, and a Show button on passwords
 - The Join screen asks for the password twice and won't go ahead until they match
 - The password boxes on Join and Log in have a Show/Hide button (`PasswordInput.tsx`). On Join it shows or hides both boxes together
