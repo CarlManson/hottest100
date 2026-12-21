@@ -259,7 +259,7 @@ export const JoinLinksSettings: React.FC<{ onManageParties?: () => void }> = ({ 
               </label>
               {form.maxMates < MAX_MATES && (
                 <p className="join-link-idle sm:col-span-2 text-xs text-gray-600">
-                  Anyone who joins with this link and picks nothing for 12 hours is removed, which frees their spot.
+                  Anyone who joins with this link and picks nothing for 6 hours is removed, which frees their spot.
                 </p>
               )}
               {form.groupId && (

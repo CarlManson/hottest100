@@ -6,7 +6,7 @@
 -- Every 15 minutes, a player is removed (their login and their mates) when ALL of these are true:
 --   * they joined with a link that limits how many mates they can add (max_mates under 10)
 --   * none of their mates has a pick or a winner tip
---   * it's been 12 hours since they joined, last picked a song or last added a mate
+--   * it's been 6 hours since they joined, last picked a song or last added a mate
 -- Their spot on the link opens up again, and they can rejoin with it (even with the same username).
 --
 -- It never touches Admin, Host, players from ordinary links, or players who joined before restricted
@@ -44,7 +44,7 @@ RETURNS TIMESTAMPTZ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = publi
     a.joined_at,
     a.last_pick_at,
     (SELECT MAX(m.created_at) FROM family_members m WHERE m.owner_id = a.user_id)
-  ) + INTERVAL '12 hours'
+  ) + INTERVAL '6 hours'
   FROM player_access a
   WHERE a.user_id = player AND a.max_mates < 10
 $$;
