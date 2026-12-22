@@ -3,7 +3,7 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-add-hidden-parties.sql` to switch on hidden parties, and redeploy `send-push` so alerts leave hidden mates out. Then run `supabase-require-party.sql` so everyone stays in a party, and redeploy `players` so join links without a party are refused. Every other SQL file has been run.
+- Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
 ### Changed — everyone is always in a party
 - Join links need a party. A link whose party was deleted (or cleared by Archive & Reset) says so in Settings and lets nobody in until it gets a new one
