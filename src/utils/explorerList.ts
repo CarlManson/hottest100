@@ -1,3 +1,5 @@
+import type { Song } from '../types';
+
 /** Someone's Explorer list: ranked songs, best first (the first ten are their ten), and the ones they cut */
 export interface ExplorerList {
   songs: string[];
@@ -49,4 +51,10 @@ export function voteChanges(ten: string[], votes: string[]) {
     comingOut: votes.filter((id) => !ten.includes(id)),
     staying: ten.filter((id) => votes.includes(id)),
   };
+}
+
+/** The list as plain text, one "1. Artist - Song" per line, with a gap under number 10. Paste a list can read it back */
+export function listAsText(songs: Pick<Song, 'artist' | 'title'>[]): string {
+  const lines = songs.map((song, i) => `${i + 1}. ${song.artist} - ${song.title}`);
+  return [lines.slice(0, TEN), lines.slice(TEN)].filter((part) => part.length > 0).map((part) => part.join('\n')).join('\n\n');
 }

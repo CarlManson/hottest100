@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSongs, cutSong, moveSong, removeSong, voteChanges } from './explorerList';
+import { addSongs, cutSong, listAsText, moveSong, removeSong, voteChanges } from './explorerList';
 
 const list = { songs: ['a', 'b', 'c', 'd'], cut: ['x', 'y'] };
 
@@ -25,5 +25,12 @@ describe('explorer list', () => {
 
   it('says what sending the ten changes', () => {
     expect(voteChanges(['a', 'b', 'c'], ['c', 'z'])).toEqual({ goingIn: ['a', 'b'], comingOut: ['z'], staying: ['c'] });
+  });
+
+  it('copies as numbered lines with a gap under number 10', () => {
+    const songs = Array.from({ length: 11 }, (_, i) => ({ artist: `A${i + 1}`, title: `T${i + 1}` }));
+    const lines = listAsText(songs).split('\n');
+    expect([lines[0], lines[9], lines[10], lines[11]]).toEqual(['1. A1 - T1', '10. A10 - T10', '', '11. A11 - T11']);
+    expect(listAsText(songs.slice(0, 2))).toBe('1. A1 - T1\n2. A2 - T2');
   });
 });

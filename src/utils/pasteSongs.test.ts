@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchPastedSongs } from './pasteSongs';
+import { listAsText } from './explorerList';
 import type { Song } from '../types';
 
 const song = (id: string, artist: string, title: string, clip?: string): Song => ({
@@ -47,5 +48,9 @@ describe('paste a list', () => {
   it('lists each song once and forgives small typos', () => {
     expect(ids('Olivia Dean - Man I Need\nOlivia Dean - Man I Ned')).toEqual(['man']);
     expect(matchPastedSongs('Nobody - Nothing Like It', songs)).toEqual({ matches: [], notFound: ['Nobody - Nothing Like It'] });
+  });
+
+  it('reads back a list copied from Explorer', () => {
+    expect(matchPastedSongs(listAsText(songs), songs).matches.map((m) => m.song.id)).toEqual(songs.map((s) => s.id));
   });
 });
