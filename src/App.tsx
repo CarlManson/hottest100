@@ -30,8 +30,11 @@ import { useFirstScreenReady } from './hooks/useFirstScreenReady';
 import { useGroupView } from './hooks/useGroupView';
 import { useMyMateForLogin } from './hooks/useMyMate';
 import { useExplorerAvailable } from './hooks/useExplorerList';
+import { useGuestCarry } from './hooks/useGuestCarry';
 import { hasOwnPicks } from './utils/hasOwnPicks';
 
+/** Pages anyone can open without logging in */
+const isPublicTab = (tab: Tab) => tab === 'home' || tab === 'tv' || tab === 'explorer';
 type Tab = 'home' | 'tv' | 'explorer' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
 
 function AppContent() {
@@ -41,7 +44,7 @@ function AppContent() {
   const { countdownDate } = useCountdownSettings();
   const notifications = useResultNotifications(songs, countdownResults, hottest200Results, familyMembers, countdownDate, !loading);
   const [activeTab, setActiveTab] = useState<Tab>('home');
-  const { ready: authReady, role, isAdmin, isStaff, isPlayer, username: loginName, isSignedIn: isAuthenticated, signIn, signOut } = useAuth();
+  const { ready: authReady, role, isAdmin, isStaff, isPlayer, username: loginName, isSignedIn: isAuthenticated, userId, signIn, signOut } = useAuth();
 
   useMyMateForLogin(familyMembers);
   const firstScreenReady = useFirstScreenReady(authReady, loading);
@@ -83,6 +86,7 @@ function AppContent() {
 
   const hasArchives = archives.length > 0;
   const explorerAvailable = useExplorerAvailable();
+  const guestCarry = useGuestCarry(songs, explorerAvailable);
 
   // The Admin always sees Countdown and Leaderboard. For the Host they stay out of the menu
   // until the countdown starts (date reached or first result entered); #countdown and
@@ -113,7 +117,7 @@ function AppContent() {
   useLayoutEffect(() => {
     if (!authReady) return;
     const tabFromHash = getTabFromHash();
-    if (tabFromHash === 'home' || tabFromHash === 'tv' || isAuthenticated) {
+    if (isPublicTab(tabFromHash) || isAuthenticated) {
       setActiveTab(tabFromHash);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,7 +125,7 @@ function AppContent() {
 
   // Logged out (here or in another tab): leave pages that need a login
   useEffect(() => {
-    if (authReady && !isAuthenticated && activeTab !== 'home' && activeTab !== 'tv') {
+    if (authReady && !isAuthenticated && !isPublicTab(activeTab)) {
       setActiveTab('home');
       updateHash('home');
     }
@@ -147,8 +151,7 @@ function AppContent() {
   useEffect(() => {
     const handleHashChange = () => {
       const tab = getTabFromHash();
-      // Allow access to home and tv without authentication
-      if (tab === 'home' || tab === 'tv' || isAuthenticated) {
+      if (isPublicTab(tab) || isAuthenticated) {
         setActiveTab(tab);
       }
     };
@@ -198,8 +201,7 @@ function AppContent() {
   }, [mobileMenuOpen]);
 
   const handleTabClick = (tab: Tab) => {
-    // Allow access to home and tv without authentication
-    if (tab === 'home' || tab === 'tv') {
+    if (isPublicTab(tab)) {
       setActiveTab(tab);
       updateHash(tab);
     } else if (!isAuthenticated) {
@@ -216,7 +218,7 @@ function AppContent() {
   type MenuItem = { tab: Tab; label: React.ReactNode; show: boolean; right?: boolean; className?: string };
   const menuItems: MenuItem[] = [
     { tab: 'home', label: 'Home', show: true },
-    { tab: 'explorer', label: 'Explorer', show: isAuthenticated && explorerAvailable === true && songs.length > 0 },
+    { tab: 'explorer', label: 'Explorer', show: explorerAvailable === true && songs.length > 0 },
     { tab: 'voting', label: 'Mates & Picks', show: isAuthenticated },
     { tab: 'countdown', label: 'Countdown', show: isStaff && showCountdownTab },
     { tab: 'leaderboard', label: 'Leaderboard', show: isAuthenticated && showLeaderboardTab },
@@ -351,10 +353,14 @@ function AppContent() {
             onLoginClick={isAuthenticated ? undefined : () => { setLoginNext('voting'); setShowLoginModal(true); }}
             onJoinClick={isAuthenticated ? undefined : () => setShowJoin(true)}
             onVoteClick={() => handleTabClick('voting')}
+            onExploreClick={explorerAvailable && songs.length > 0 ? () => { handleTabClick('explorer'); window.scrollTo(0, 0); } : undefined}
           />}
           {activeTab === 'tv' && <TVMode />}
-          {activeTab === 'explorer' && isAuthenticated && explorerAvailable && <Explorer />}
-          {activeTab === 'voting' && isAuthenticated && <VotingInterface />}
+          {/* Keyed by login, so a visitor's list and an account's never mix on screen */}
+          {activeTab === 'explorer' && explorerAvailable && (isAuthenticated ? guestCarry.ready : !userId) && (
+            <Explorer key={userId ?? 'visitor'} carried={guestCarry.carried} onLoginClick={() => { setLoginNext('explorer'); setShowLoginModal(true); }} />
+          )}
+          {activeTab === 'voting' && isAuthenticated && <VotingInterface explorerCarried={guestCarry.carried} />}
           {activeTab === 'countdown' && isStaff && <CountdownEntry />}
           {activeTab === 'leaderboard' && isAuthenticated && <Leaderboard />}
           {activeTab === 'detailed-breakdown' && isAuthenticated && <DetailedBreakdown />}
@@ -372,7 +378,7 @@ function AppContent() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-8">
               <h3 className="text-2xl font-bold mb-4 text-gray-800">Log in</h3>
-              <p className="text-gray-600 mb-6">{loginNext === 'voting'
+              <p className="text-gray-600 mb-6">{loginNext
                 ? 'Log in with the username you joined with. New here? Join with the code from whoever runs your Fairest 100.'
                 : 'Log in to pick your songs. Anyone can follow along without logging in.'}</p>
               <form onSubmit={async (e) => {

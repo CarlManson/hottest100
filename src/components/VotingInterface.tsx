@@ -40,7 +40,10 @@ const readSongSort = (): SongSort => {
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
 
-export const VotingInterface: React.FC = () => {
+export const VotingInterface: React.FC<{
+  /** Songs that just came over from an Explorer list made before logging in */
+  explorerCarried?: number;
+}> = ({ explorerCarried = 0 }) => {
   const {
     songs,
     familyMembers,
@@ -451,7 +454,9 @@ export const VotingInterface: React.FC = () => {
         )}
         {!countdownUnderway && explorerAvailable && songs.length > 0 && (
           <p className="picks-intro-note">
-            Not sure yet? <a href="#explorer" className="picks-intro-link">Try Explorer</a> to save as many songs as you like and rank them down to ten.
+            {explorerCarried > 0
+              ? <>Your Explorer list came with you. <a href="#explorer" className="picks-intro-link">Open it</a> to make your ten your votes.</>
+              : <>Not sure yet? <a href="#explorer" className="picks-intro-link">Try Explorer</a> to save as many songs as you like and rank them down to ten.</>}
           </p>
         )}
         {/* Limited join links: logins with fewer than 2 picks are removed (supabase-add-idle-player-cleanup.sql) */}

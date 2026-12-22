@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { readGuestList, writeGuestList } from '../utils/explorerGuest';
 import { EMPTY_LIST, sameIds, sameList, type ExplorerList } from '../utils/explorerList';
 
 // explorer_lists isn't in the generated types (supabase-add-explorer.sql)
 type Row = { song_ids: string[]; cut_ids: string[]; version: number };
 type DbError = { code?: string; message: string } | null;
 // Both are async functions because Supabase's queries can be awaited but aren't real promises (no .catch)
-const readRow = async () =>
+export const readRow = async () =>
   (supabase.from('explorer_lists' as never) as unknown as {
     select: (columns: string) => { maybeSingle: () => Promise<{ data: Row | null; error: DbError }> };
   }).select('song_ids, cut_ids, version').maybeSingle();
 
 type SaveReply = { saved: boolean; version: number; songs: string[]; cut: string[] };
-const saveRow = async (list: ExplorerList, version: number) =>
+export const saveRow = async (list: ExplorerList, version: number) =>
   (supabase.rpc as unknown as (fn: string, args: object) => Promise<{ data: SaveReply | null; error: DbError }>)(
     'save_explorer_list', { p_songs: list.songs, p_cut: list.cut, p_version: version });
 
@@ -23,7 +24,7 @@ let asking = false;
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
-/** True once supabase-add-explorer.sql has been run and someone is logged in; null while it's being checked. */
+/** Always true for visitors, whose list stays in the browser. For a login, true once supabase-add-explorer.sql has been run; null while it's being checked. */
 export function useExplorerAvailable(): boolean | null {
   const { isSignedIn } = useAuth();
   const value = useSyncExternalStore(subscribe, () => available, () => null);
@@ -36,7 +37,7 @@ export function useExplorerAvailable(): boolean | null {
       .catch(() => { available = true; })
       .finally(() => { asking = false; listeners.forEach((l) => l()); });
   }, [isSignedIn]);
-  return isSignedIn ? value : false;
+  return isSignedIn ? value : true;
 }
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -48,7 +49,7 @@ const MAX_UNDO = 500;
 /**
  * The signed-in login's own list, saved a moment after each change. Only one save runs at a time, and each
  * carries the version it was based on: if another device saved first, that copy is shown instead of being
- * overwritten.
+ * overwritten. Without a login the list is kept in this browser instead (explorerGuest.ts).
  */
 export function useExplorerList(onSaved?: () => void) {
   const { userId } = useAuth();
@@ -104,6 +105,13 @@ export function useExplorerList(onSaved?: () => void) {
   }, []);
 
   const load = useCallback(async () => {
+    if (!userId) {
+      const kept = readGuestList();
+      // Another tab may have changed it
+      if (!sameList(kept, current.current)) { show(kept); setHistory([]); }
+      setLoadState('ready');
+      return;
+    }
     const { data, error } = await readRow().catch((e: Error) => ({ data: null, error: { message: e.message } as DbError }));
     if (error) {
       console.error('Error loading Explorer list:', error);
@@ -117,10 +125,9 @@ export function useExplorerList(onSaved?: () => void) {
       setHistory([]);
     }
     setLoadState('ready');
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
-    if (!userId) return;
     version.current = 0;
     dirty.current = false;
     show(EMPTY_LIST);
@@ -144,12 +151,18 @@ export function useExplorerList(onSaved?: () => void) {
 
   const put = useCallback((next: ExplorerList) => {
     show(next);
-    dirty.current = true;
     setNotice('');
+    if (!userId) {
+      const kept = writeGuestList(next);
+      setSaveState(kept ? 'saved' : 'error');
+      if (!kept) setSaveError('Your browser isn\'t letting us keep this list. Copy it before you close the page.');
+      return;
+    }
+    dirty.current = true;
     setSaveState('saving');
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void save(), SAVE_DELAY);
-  }, [save]);
+  }, [save, userId]);
 
   const change = useCallback((edit: (list: ExplorerList) => ExplorerList) => {
     const before = current.current;

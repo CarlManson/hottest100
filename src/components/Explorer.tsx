@@ -7,6 +7,7 @@ import { useExplorerProgress } from '../hooks/useExplorerProgress';
 import { useMyMate } from '../hooks/useMyMate';
 import type { Song } from '../types';
 import { addSongs, cutSong, EMPTY_LIST, moveSong, removeSong, TEN, topTen, voteChanges } from '../utils/explorerList';
+import { isWaiting, setWaiting } from '../utils/explorerGuest';
 import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
 import { onPreviewHeard } from '../utils/previewPlayer';
 import { SongArtwork } from './SongArtwork';
@@ -33,22 +34,17 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'unsaved', label: 'Not in my list' },
   { value: 'unheard', label: 'Not heard yet' },
 ];
-// Set while there are Face-off picks the list's order doesn't show yet, in case the page is closed before it does
-const WAITING_KEY = 'hottest100_faceoff_waiting';
-const setWaiting = (userId: string | null, waiting: boolean) => {
-  try {
-    if (waiting && userId) localStorage.setItem(WAITING_KEY, userId); else localStorage.removeItem(WAITING_KEY);
-  } catch { /* private browsing */ }
-};
-const isWaiting = (userId: string | null) => { try { return !!userId && localStorage.getItem(WAITING_KEY) === userId; } catch { return false; } };
-
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
 /**
  * Explorer: save any number of songs from the full list, rank them, cut them down, and send the top ten to
- * your votes. The list is private to the login (supabase-add-explorer.sql).
+ * your votes. The list is private to the login (supabase-add-explorer.sql); visitors' lists stay in their browser.
  */
-export const Explorer: React.FC = () => {
+export const Explorer: React.FC<{
+  /** Songs just brought over from before they logged in */
+  carried?: number;
+  onLoginClick?: () => void;
+}> = ({ carried = 0, onLoginClick }) => {
   const { songs, familyMembers, countdownResults, hottest200Results } = useApp();
   const { isStaff, isPlayer, userId, maxMates, picksDueAt, refreshAccess } = useAuth();
   const [myMateId] = useMyMate();
@@ -56,6 +52,7 @@ export const Explorer: React.FC = () => {
   const locked = (countdown.isEnabled && countdown.isStarted) || countdownResults.length > 0 || hottest200Results.length > 0;
 
   // A saved list can hold someone's spot on a limited join link for longer, so show the new deadline
+  const isGuest = !userId;
   const limited = isPlayer && maxMates < 10;
   const { list: saved, loadState, saveState, saveError, notice, change, undo, canUndo, retrySave, retryLoad } =
     useExplorerList(limited ? refreshAccess : undefined);
@@ -83,6 +80,7 @@ export const Explorer: React.FC = () => {
   }), [saved, songById]);
   const inList = useMemo(() => new Map(list.songs.map((id, i) => [id, i + 1])), [list.songs]);
   const ten = topTen(list);
+  const rankedSongs = list.songs.flatMap((id) => songById.get(id) ?? []);
 
   const pickCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -171,8 +169,15 @@ export const Explorer: React.FC = () => {
       <p className="explorer-intro">
         {locked
           ? 'The countdown has started, so your list is locked. You can still look through it.'
-          : 'Save every song you like, put them in order, then make your top ten your votes. Only you can see this list.'}
+          : isGuest
+            ? 'Save every song you like, put them in order, then get down to your top ten. Your list stays in this browser, and nobody else can see it.'
+            : 'Save every song you like, put them in order, then make your top ten your votes. Only you can see this list.'}
       </p>
+      {carried > 0 && (
+        <p className="explorer-notice" role="status">
+          The {carried === 1 ? 'song' : `${carried} songs`} you saved before you logged in {carried === 1 ? 'is' : 'are'} in your list. {carried === 1 ? 'It' : 'They'}'ll follow your login to any device now.
+        </p>
+      )}
       {!locked && limited && picksDueAt && editableMates.reduce((n, m) => n + m.votes.length, 0) < 2 && (
         <p className="explorer-due">
           Spots are limited. Yours is held until {picksDueAt.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.{' '}
@@ -286,7 +291,7 @@ export const Explorer: React.FC = () => {
             )}
           </div>
           {saveState === 'error' && (
-            <p className="explorer-error" role="alert">{saveError} <button type="button" className="explorer-link" onClick={() => void retrySave()}>Try again</button></p>
+            <p className="explorer-error" role="alert">{saveError}{!isGuest && <> <button type="button" className="explorer-link" onClick={() => void retrySave()}>Try again</button></>}</p>
           )}
 
           {list.songs.length === 0 ? (
@@ -302,7 +307,7 @@ export const Explorer: React.FC = () => {
             </div>
           ) : (
             <>
-              {!locked && (
+              {!locked && !isGuest && (
                 <div className="explorer-send">
                   <button type="button" className="explorer-cta" onClick={() => setVoting(true)}>
                     Make {ten.length === 1 ? 'this my vote' : ten.length < TEN ? `these ${ten.length} my votes` : 'these my votes'}
@@ -316,6 +321,14 @@ export const Explorer: React.FC = () => {
                   )}
                 </div>
               )}
+              {isGuest && (
+                <div className="explorer-send">
+                  <ExplorerCopy songs={rankedSongs} main />
+                  {!locked && onLoginClick && (
+                    <p className="explorer-send-state">Playing along here? <button type="button" className="explorer-link" onClick={onLoginClick}>Log in or join</button> to make these your votes.</p>
+                  )}
+                </div>
+              )}
               {!locked && (list.songs.length > TEN || (canPlay && list.songs.length >= MIN_FACE_OFF)) && (
                 <div className="explorer-games">
                   {canPlay && list.songs.length >= MIN_FACE_OFF && (
@@ -326,7 +339,7 @@ export const Explorer: React.FC = () => {
                   )}
                 </div>
               )}
-              <ExplorerCopy songs={list.songs.flatMap((id) => songById.get(id) ?? [])} />
+              {!isGuest && <ExplorerCopy songs={rankedSongs} />}
               <ExplorerRanking ids={list.songs} songById={songById} locked={locked} onMove={onMove} onCut={onCut} onMoreFor={setMovingId} />
               {list.songs.length < TEN && !locked && <p className="explorer-togo">{TEN - list.songs.length} more to fill your ten</p>}
             </>

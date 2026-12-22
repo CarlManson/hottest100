@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { readGuestDuels, readGuestHeard, writeGuestDuels, writeGuestHeard } from '../utils/explorerGuest';
 import type { Duel } from '../utils/faceOff';
 import { fetchAllRows } from '../utils/fetchAllRows';
 
@@ -20,7 +21,8 @@ type Write = () => PromiseLike<{ error: DbError }>;
 
 /**
  * What this login has heard, and its face-off results. Changes show straight away and are saved one after
- * another in the background; if the connection drops they wait and go again.
+ * another in the background; if the connection drops they wait and go again. Without a login they're kept in
+ * this browser instead (explorerGuest.ts).
  */
 export function useExplorerProgress() {
   const { userId } = useAuth();
@@ -56,9 +58,15 @@ export function useExplorerProgress() {
       sending.current = false;
     }
   }, []);
-  const write = useCallback((w: Write) => { queue.current.push(w); void send(); }, [send]);
+  const write = useCallback((w: Write) => { if (!userId) return; queue.current.push(w); void send(); }, [send, userId]);
 
   const load = useCallback(async () => {
+    if (!userId) {
+      setHeard(new Set(readGuestHeard()));
+      setDuels(readGuestDuels());
+      setAvailable(true);
+      return;
+    }
     const [h, d] = await Promise.all([loadHeard(), loadDuels()]);
     // Not there yet (or no connection): Listen through and Face-off stay hidden
     if (h.error || d.error) return;
@@ -67,10 +75,13 @@ export function useExplorerProgress() {
     setHeard(new Set(h.data.map((r) => r.song_id)));
     setDuels(d.data.map((r) => ({ id: r.id, winner: r.winner_id, loser: r.loser_id, draw: r.draw, counts: r.counts })));
     setAvailable(true);
-  }, []);
+  }, [userId]);
+
+  // `available` waits for the load, so an empty start never overwrites what's kept
+  useEffect(() => { if (!userId && available) writeGuestHeard(heard); }, [userId, available, heard]);
+  useEffect(() => { if (!userId && available) writeGuestDuels(duels); }, [userId, available, duels]);
 
   useEffect(() => {
-    if (!userId) return;
     queue.current = [];
     setAvailable(false);
     void load();
