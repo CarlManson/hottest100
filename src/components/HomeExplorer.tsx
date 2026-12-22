@@ -18,8 +18,8 @@ const Cover: React.FC<{ at: number; side: 'left' | 'right' }> = ({ at, side }) =
   />
 );
 
-/** Home's Song Explorer section, under the timer: covers going head to head, and the way in */
-export const HomeExplorer: React.FC<{ songCount: number; isVisitor: boolean; onOpen: () => void }> = ({ songCount, isVisitor, onOpen }) => {
+/** Home's Song Explorer section for visitors, under the timer: covers going head to head, and the way in */
+export const HomeExplorer: React.FC<{ songCount: number; onOpen: () => void }> = ({ songCount, onOpen }) => {
   const [pair, setPair] = useState(0);
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -34,8 +34,7 @@ export const HomeExplorer: React.FC<{ songCount: number; isVisitor: boolean; onO
           <h2 id="home-explorer-title">Song Explorer</h2>
           <p className="home-explorer-hook">Can't get it down to ten?</p>
           <p>
-            Go through all {songCount.toLocaleString()} songs, save every one you like, then put them head to head until you've got your ten.
-            {isVisitor && ' No login needed.'}
+            Go through all {songCount.toLocaleString()} songs, save every one you like, then put them head to head until you've got your ten. No login needed.
           </p>
           <button type="button" onClick={onOpen} className="home-explorer-button">Start exploring <Icon name="arrow-right" /></button>
         </div>

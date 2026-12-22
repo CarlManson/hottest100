@@ -23,7 +23,7 @@ Picks lock when the countdown starts.
 
 - **Mates & Picks**: a guided flow. Add yourself and your mates, search the songs (with album art and 30-second previews), build a top 10 and tip the winner. Can't find a song? Add it, with a check for lookalikes so nobody adds the same song twice
 - **Player logins**: each person can have their own username and password, made from a join link. Players change only their own mates and picks, and everyone can see everyone's picks
-- **Explorer**: anyone, logged in or not, can save as many songs as they like, listen through clips back to back, rank them by dragging or two at a time in Face-off, cut them down and send the top ten to their votes. Each list is private to its login; without one it stays in the browser, and moves to the account at the next login
+- **Song Explorer**: anyone, logged in or not, can save as many songs as they like, listen through clips back to back, rank them by dragging or two at a time in Face-off, cut them down and send the top ten to their votes. Each list is private to its login; without one it stays in the browser, and moves to the account at the next login
 - **Parties**: split mates into groups (family, work, the netball team). Home, the leaderboard and TV mode can show one party at a time, and each party has its own link. Parties can be closed so only their maker and the Admin/Host can add people
 - **Pick the winner**: each mate tips one song to finish #1 for a +50 bonus
 - **Home**: before the countdown, a big timer over a wall of album covers. During it, the song that just played, the podium, the climb to #1, the leaderboard, latest songs, tips and crowd favourites

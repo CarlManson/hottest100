@@ -6,6 +6,9 @@
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
 ### Changed — My list in Explorer
+- Explorer is now called **Song Explorer** everywhere on the site. On phones its Songs tab is now **All songs**
+- When you're logged in, Home shows a small Song Explorer link under the timer instead of the big section
+- The privacy policy explains what happens to a list made without logging in, and when lists are wiped
 - **Can't decide? Face-off** now sits at the top of the list, with the two songs either side of number 10
 - **Make these my votes** is right under your ten, and **Copy my list** is below the whole list with a small Copy button at the top
 - Cull round is gone
