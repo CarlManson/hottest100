@@ -328,7 +328,7 @@ Dynamic, humorous commentary displayed on the home page during the countdown.
 - `useMyMate()` (`src/hooks/useMyMate.ts`) is the mate using this device, shared with the alerts sheet's "Which mate are you?" (localStorage only). Home shows `MyStanding` ("You're 3rd · 140 pts", or a picker until chosen), highlights your leaderboard row and your picks
 - `HomeLeaderboard.tsx` is the single Home leaderboard (rank arrows from `rankMovesSinceLastSong` in `src/utils/ranks.ts`, worked out from results so every device agrees). `PickerChips` + `pickersBySong` show who picked each song in Latest Entries; `CurrentSongCard` takes `pickedBy`
 - On phones the podium is hidden (the leaderboard shows the top 3) until the final Winners podium
-- `ShareTop10Button` draws a mate's top 10 as a PNG (`src/utils/shareCard.ts`, loaded on first tap) and opens the share sheet, or downloads it
+- `ShareTop10Button` draws a mate's top 10 as a PNG (`src/utils/shareCard.ts`, loaded on first tap) for two buttons: Save image (downloads it) and Share (share sheet, hidden where the browser can't share files)
 
 ### Installable App (PWA)
 - Manifest and icons: `public/manifest.webmanifest` + `public/icons/`; iPhone meta tags in `index.html`
