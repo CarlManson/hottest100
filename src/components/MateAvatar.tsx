@@ -63,7 +63,6 @@ export const FallbackAvatarSvg: React.FC<{ name: string; noInitials?: boolean }>
         dominantBaseline="central"
         fontSize={fontSize}
         fontWeight="900"
-        fontFamily="Archivo, system-ui, sans-serif"
         fill="#18235c"
         opacity="0.35"
       >
@@ -76,7 +75,6 @@ export const FallbackAvatarSvg: React.FC<{ name: string; noInitials?: boolean }>
         dominantBaseline="central"
         fontSize={fontSize}
         fontWeight="900"
-        fontFamily="Archivo, system-ui, sans-serif"
         fill="#fff"
       >
         {a.initials}

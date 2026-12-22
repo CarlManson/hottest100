@@ -4,14 +4,11 @@ import { whenCountdownDateLoaded } from './useCountdownSettings';
 // Never hold the splash longer than this, even if something is slow or offline
 const MAX_WAIT_MS = 6000;
 
-// The display font (index.html loads it from Google Fonts). The splash doesn't use it, so the
+// The display font (_fonts.scss). The splash doesn't use it, so the
 // browser wouldn't fetch it until the page shows; ask for it now so text doesn't swap fonts later.
 const loadDisplayFont = (): Promise<unknown> => {
   try {
-    return Promise.all([
-      document.fonts.load('800 1em Archivo'),
-      document.fonts.load('600 1em Archivo'),
-    ]);
+    return document.fonts.load("1em 'Protest Strike'");
   } catch {
     return Promise.resolve();
   }

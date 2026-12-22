@@ -11,7 +11,6 @@
 // No boxes or headings: type and art straight on the water. Animations are transform/opacity only,
 // and nothing uses backdrop-filter, so it stays smooth on a Chromecast or a TV's own browser.
 
-$tv-display: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 $tv-ink: #18235c;
 $tv-pink: var(--brand-highlight, #ff85e4);
 $tv-cyan: #7fe3f5;
@@ -183,12 +182,11 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         > :nth-child(n+5) { animation-delay: 0.32s; }
 
         &__position {
-            font-family: $tv-display;
+            font-family: $display-font;
             font-weight: 900;
             font-size: 7rem;
             line-height: 0.82;
-            letter-spacing: -0.04em;
-            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.01em;
             display: flex;
             align-items: flex-start;
         }
@@ -219,11 +217,11 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
         &__title {
             margin-top: 0.3rem;
-            font-family: $tv-display;
+            font-family: $display-font;
             font-weight: 800;
             font-size: 2.2rem;
             line-height: 1.04;
-            letter-spacing: -0.01em;
+            padding-bottom: 0.12em; // room for the font's deep descenders, which the clamp would cut
             @include clamp-lines(3);
         }
 
@@ -278,7 +276,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             color: rgb(255 255 255 / 0.7);
 
             strong {
-                font-family: $tv-display;
+                font-family: $display-font;
                 font-weight: 900;
                 font-size: 1.8em;
                 color: white;
@@ -343,10 +341,11 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
         &__name {
             max-width: 100%;
-            font-family: $tv-display;
+            font-family: $display-font;
             font-weight: 800;
             font-size: 1.35rem;
             line-height: 1.1;
+            padding-bottom: 0.08em;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -376,11 +375,10 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
         &__score {
             position: relative;
-            font-family: $tv-display;
+            font-family: $display-font;
             font-weight: 900;
             font-size: 2.6rem;
             line-height: 1;
-            font-variant-numeric: tabular-nums;
 
             .score-delta { top: -0.4rem; right: 0.5rem; font-size: 0.4em; color: $tv-ink; }
         }
@@ -405,7 +403,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             left: 0;
             right: 0;
             bottom: -0.12em;
-            font-family: $tv-display;
+            font-family: $display-font;
             font-weight: 900;
             font-size: 3.5rem;
             line-height: 1;
@@ -468,10 +466,9 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
         &__score {
             position: relative;
-            font-family: $tv-display;
+            font-family: $display-font;
             font-weight: 900;
             font-size: 1.6rem;
-            font-variant-numeric: tabular-nums;
             color: var(--tv-heat);
 
             .score-delta { top: -0.6rem; right: 0; font-size: 0.5em; color: white; }
@@ -534,7 +531,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             padding: 0.1em 0.35em;
             border-radius: 999px;
             text-align: center;
-            font-family: $tv-display;
+            font-family: $display-font;
             font-weight: 900;
             font-size: 0.85rem;
             color: white;
@@ -596,7 +593,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         &__number {
-            font-family: $tv-display;
+            font-family: $display-font;
             font-weight: 900;
             font-size: 4.5rem;
             line-height: 0.95;

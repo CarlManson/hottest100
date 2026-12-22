@@ -21,7 +21,7 @@ To rebrand for a new event:
      Light/dark shades are derived automatically (`bg-primary-50` … `bg-primary-700`).
    - `surface` is the menu bar and footer colour.
    - `highlight` is the call-to-action pink (dark `ink` text on it); `ink` is the heading colour on the light pages.
-   - Layout and type for the theme live in `src/styles/_theme.scss` (headings use the Archivo Google Font, loaded in `index.html`).
+   - Layout and type for the theme live in `src/styles/_theme.scss` (headings use Protest Strike, loaded in `src/styles/_fonts.scss`).
    - `cold` / `hot` are the ends of the countdown "hotness" scale (accent colours that heat up towards #1).
 3. Replace `app-icon.png`. The home screen name and colour come from `appName` and `colors.surface`.
    Optional: set `images.favicon` to use a different tab icon from the home screen one.

@@ -1,0 +1,12 @@
+// Protest Strike: headings and big numbers. Served from the site, not Google, because this copy has
+// equal-width digits added for the timer (scripts/build-heading-font.py).
+// It has one weight, so the range below stops browsers faking a bolder one. It runs small and narrow,
+// so size-adjust brings it up to the size the layouts were drawn for.
+@font-face {
+    font-family: 'Protest Strike';
+    src: url('../assets/fonts/protest-strike.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 110%;
+}
