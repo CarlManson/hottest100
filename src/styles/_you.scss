@@ -120,31 +120,6 @@
   padding: 0.4rem 0.25rem;
 }
 
-// "Which mate are you?" on Mates & Picks
-.which-mate {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem 0.625rem;
-  margin-top: 0.75rem;
-  font-size: 0.875rem;
-}
-
-.which-mate-label {
-  font-weight: 700;
-}
-
-.which-mate-select {
-  flex: 1;
-  min-width: 10rem;
-  max-width: 20rem;
-  border: 2px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 0.4rem 0.5rem;
-  font-weight: 600;
-  background: white;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .latest-entry-item.picked-arrival { animation: none; }
 }

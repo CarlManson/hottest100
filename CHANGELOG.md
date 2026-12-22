@@ -6,8 +6,8 @@
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
 ### Added — say which mate you are any time
-- Mates & Picks asks "Which mate are you?" under Who's playing, for logins where it isn't clear, and it can be changed there any time. Home no longer asks; it only shows your standing once results are in. Logged-out visitors get **Not you?** beside it to clear a wrong one
-- A login that has added just one mate is that mate, the Admin included, so it's never asked, there or in the song alerts sheet. Logins with several mates or none, and the shared Host login, get the question
+- On Mates & Picks, the pencil next to a mate has a **This is me** tick box, which can be changed any time. The "You" tag shows on that mate in the list. Home only shows your standing once results are in, and logged-out visitors get **Not you?** beside it to clear a wrong one
+- A login that has added just one mate starts as that mate, the Admin included. Players with one mate don't see the tick box, because there's nobody else they could be
 
 ### Fixed — logging in as someone else kept the old "You"
 - The mate marked as "You" is saved in the browser, and it stayed put whoever logged in, so the Admin could show up as a mate picked there earlier. Logging in now makes a player their own mate, and clears the choice for the Admin and Host unless that login added the mate. A choice made while logged in still sticks

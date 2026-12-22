@@ -17,7 +17,7 @@ interface MyStandingProps {
 
 /**
  * "You're 3rd · 140 pts" for the mate on this device, once results are in. Who that is gets picked on
- * Mates & Picks (WhichMate); logged-out visitors can't get there, so they can clear a wrong one here.
+ * Mates & Picks (ThisIsMe); logged-out visitors can't get there, so they can clear a wrong one here.
  */
 export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, countdownResults, hottest200Results }) => {
   const [myMateId, setMyMateId] = useMyMate();
