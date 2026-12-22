@@ -5,6 +5,11 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Added — Explorer for everyone
+- Explorer works without logging in. The list, what you've heard and your Face-off results stay in your browser, and move to your account when you log in or join there. If the account already has a list, new songs go to the bottom of it
+- Sending your ten to your votes still needs a login. Visitors get **Copy my list** as the main button instead
+- Home has a link to Explorer while the countdown timer is running, and a small countdown to triple j's voting closing. The link stays after voting closes
+
 ### Added — Copy my list in Explorer
 - **Copy my list** copies your songs in order as plain text, with a gap under number 10, to share or have beside you when you vote on triple j
 

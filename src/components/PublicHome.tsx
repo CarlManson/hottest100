@@ -20,6 +20,7 @@ import { LiveStreamPlayer } from './LiveStreamPlayer';
 import { useGroupView } from '../hooks/useGroupView';
 import { GroupMenu } from './GroupMenu';
 import { Icon } from './icons/Icon';
+import { VotingClosesCountdown } from './VotingClosesCountdown';
 import { SongsReleaseCountdown } from './SongsReleaseCountdown';
 import { PreCountdownGuide } from './PreCountdownGuide';
 import { useAuth } from '../context/AuthContext';
@@ -36,11 +37,13 @@ interface PublicHomeProps {
   onJoinClick?: () => void;
   /** Opens Mates & Picks (or the login box for logged-out visitors). Before the countdown this is the "Add you and your mates" button. */
   onVoteClick?: () => void;
+  /** Opens Explorer. Left out while there are no songs to explore */
+  onExploreClick?: () => void;
   /** Shown just under the hero / live stage (the install bar), so the top of Home can run up behind the header */
   belowHero?: React.ReactNode;
 }
 
-export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onLoginClick, onJoinClick, onVoteClick, belowHero }) => {
+export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onLoginClick, onJoinClick, onVoteClick, onExploreClick, belowHero }) => {
   const { isPlayer, isSignedIn } = useAuth();
   const { familyMembers, countdownResults, hottest200Results, songs, getProfileForMember, winnerPickAvailable } = useApp();
   const [selectedMate, setSelectedMate] = useState<FamilyMember | null>(null);
@@ -252,6 +255,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                         {countdownDate.toLocaleString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}
                       </p>
                     )}
+                    <VotingClosesCountdown />
                     {onLoginClick ? (
                       <div className="countdown-login">
                         <p className="countdown-login-text">{hasSongsToPick ? 'Join or log in to add you and your mates' : 'Join or log in to add mates and your picks'}</p>
@@ -278,6 +282,12 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                         </a>
                         </div>
                       </div>
+                    )}
+                    {onExploreClick && (
+                      <button type="button" onClick={onExploreClick} className="countdown-explorer">
+                        <Icon name="music" />
+                        <span><strong>Explorer</strong><span>Go through {songs.length.toLocaleString()} songs and find your ten</span></span>
+                      </button>
                     )}
               </div>
             )}
