@@ -5,7 +5,6 @@
 
 $ink: var(--brand-ink, #18235c);
 $highlight: var(--brand-highlight, #ff85e4);
-$display-font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
 // Pink call-to-action button: dark text, uppercase, spaced out
 @mixin cta-button {
@@ -26,15 +25,14 @@ $display-font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-ser
 }
 
 // --- Type ---------------------------------------------------------------
-// Bold grotesk headings, condensed for big numbers (like the countdown site)
+// Gig-poster headings and big numbers
 h1, h2, h3,
 .font-black,
 .hero-title,
 .podium-title,
 .awards-title {
     font-family: $display-font;
-    font-stretch: 100%;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
 }
 
 .big-number,
@@ -43,7 +41,6 @@ h1, h2, h3,
 .member-score,
 .position {
     font-family: $display-font;
-    font-stretch: 75%;
 }
 
 // --- Page ---------------------------------------------------------------

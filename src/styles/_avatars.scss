@@ -27,7 +27,7 @@ $primary: var(--brand-primary, #2552c8);
         height: 100%;
         object-fit: cover;
     }
-    svg text { font-family: Archivo, system-ui, sans-serif; }
+    svg text { font-family: $display-font; }
 }
 
 // --- Manage mate: Picture ---
@@ -205,9 +205,8 @@ $primary: var(--brand-primary, #2552c8);
     justify-content: center;
     flex-shrink: 0;
     border-radius: 50%;
-    font-family: var(--display-font, Archivo, system-ui, sans-serif);
+    font-family: $display-font;
     font-weight: 900;
-    font-stretch: 75%;
     line-height: 1;
     color: white;
     isolation: isolate;

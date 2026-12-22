@@ -9,7 +9,6 @@
 // latest songs on the light page below. Shared TV pieces (.tv-now, .tv-climb, .tv-podium) get their
 // base styles from _tv.scss.
 
-$display-font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 $deep: #0f1f5c;
 $cyan: #7fe3f5;
 $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -114,7 +113,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
             .big-number {
                 font-weight: 900;
-                font-size: 3.25rem;
+                font-size: 3rem;
                 line-height: 0.95;
                 font-variant-numeric: tabular-nums;
                 text-shadow: 0 0.3rem 1.5rem rgb(0 0 40 / 0.6);
@@ -336,7 +335,6 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         font-weight: 900;
         font-size: 2.25rem;
         line-height: 1;
-        font-variant-numeric: tabular-nums;
         color: var(--tv-heat);
     }
 

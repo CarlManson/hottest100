@@ -45,6 +45,7 @@ export async function drawShareCard({ member, label, songs, countdownResults, ho
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
   const font = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
+  const displayFont = `'Protest Strike', ${font}`;
   const { primary, secondary, tertiary, surface } = brand.colors;
 
   // Background: the signature gradient with a dark panel
@@ -68,7 +69,7 @@ export async function drawShareCard({ member, label, songs, countdownResults, ho
 
   ctx.textAlign = 'center';
   ctx.fillStyle = 'white';
-  ctx.font = `900 76px ${font}`;
+  ctx.font = `82px ${displayFont}`;
   ctx.fillText(fit(ctx, `${member.name}'s Top 10`, W - 120), W / 2, 250);
   if (label) {
     ctx.font = `700 34px ${font}`;
@@ -100,7 +101,7 @@ export async function drawShareCard({ member, label, songs, countdownResults, ho
     ctx.fill();
     ctx.fillStyle = 'white';
     ctx.textAlign = 'center';
-    ctx.font = `800 26px ${font}`;
+    ctx.font = `28px ${displayFont}`;
     ctx.fillText(String(vote.rank), panelX + 64, y + 35);
 
     const textX = panelX + 112;
@@ -116,7 +117,7 @@ export async function drawShareCard({ member, label, songs, countdownResults, ho
 
     if (position) {
       ctx.textAlign = 'right';
-      ctx.font = `900 40px ${font}`;
+      ctx.font = `42px ${displayFont}`;
       ctx.fillStyle = brand.colors.hot;
       ctx.fillText(`#${position}`, right, y + 42);
     }
@@ -129,7 +130,7 @@ export async function drawShareCard({ member, label, songs, countdownResults, ho
   if (started) {
     const score = calculateScore(member, countdownResults, hottest200Results);
     const hits = votes.filter((v) => results.has(v.songId)).length;
-    ctx.font = `900 52px ${font}`;
+    ctx.font = `56px ${displayFont}`;
     ctx.fillText(`${score} pts · ${hits} of ${votes.length} in`, W / 2, 1268);
   } else if (winner) {
     ctx.font = `700 34px ${font}`;

@@ -5,6 +5,10 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Changed — New heading font
+- Headings and big numbers now use **Protest Strike**, a gig-poster font that suits the logo better than Archivo did. It's on every page, TV mode, mate avatars and the saved top 10 picture
+- The font comes from the site itself instead of Google, so visitors' browsers no longer contact Google Fonts. The privacy policy says so too
+
 ### Changed — My list in Explorer
 - Explorer is now called **Song Explorer** everywhere on the site. On phones its Songs tab is now **All songs**
 - When you're logged in, Home shows a small Song Explorer link under the timer instead of the big section

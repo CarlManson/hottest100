@@ -93,7 +93,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           <ul className="list-disc pl-5 space-y-2">
             <li><strong>Supabase</strong> stores the logins and game data, and <strong>GitHub</strong> hosts the site.</li>
             <li><strong>Anthropic</strong> makes the AI nicknames and write-ups. When someone taps generate, it gets that mate's name and song picks.</li>
-            <li><strong>Google</strong> supplies the fonts and TV casting, and <strong>the ABC</strong> supplies the album art and song clips.</li>
+            <li><strong>Google</strong> supplies TV casting, and <strong>the ABC</strong> supplies the album art and song clips.</li>
             <li><strong>Your phone or browser maker</strong> (such as Apple or Google) delivers song alerts, if you turn them on.</li>
           </ul>
           <p>Like any website, these services see your IP address when your device talks to them, and may keep their own logs.</p>
