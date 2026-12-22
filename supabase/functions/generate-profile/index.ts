@@ -6,14 +6,17 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY');
 
 const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+// Same rule as src/utils/fullTopTen.ts
+const PICKS_NEEDED = 10;
 
 /**
  * Who may spend API credit: a signed-in Admin or Host (any mate), or a player for one of their own
  * mates (roles from supabase-add-roles.sql and supabase-add-players.sql). Everyone but the Admin waits
  * out a mate's 24-hour cooldown (only the Admin can clear one; supabase-add-cooldown-guard.sql).
+ * Whoever asks, every mate in the call needs all 10 picks saved.
  * Returns an error message, or null when the call may go ahead.
  */
-async function checkCaller(req: Request, mode: string, memberId?: string): Promise<{ status: number; error: string } | null> {
+async function checkCaller(req: Request, mode: string, memberId?: string, batchIds: string[] = []): Promise<{ status: number; error: string } | null> {
   const denied = { status: 401, error: 'Log in to generate profiles for your own mates' };
   const authorization = req.headers.get('Authorization');
   if (!authorization || !SUPABASE_URL || !SUPABASE_ANON_KEY) return denied;
@@ -23,16 +26,30 @@ async function checkCaller(req: Request, mode: string, memberId?: string): Promi
   });
   const { data: role, error } = await client.rpc('app_role');
   if (error) return denied;
-  if (role === 'admin') return null;
-
   const singleMate = mode === 'music_taste' || mode === 'label_and_taste';
   if (role === 'player') {
     if (!singleMate || !memberId) return denied;
     const { data: owns } = await client.rpc('owns_mate', { member: memberId });
     if (owns !== true) return denied;
-  } else if (role !== 'host') {
+  } else if (role !== 'host' && role !== 'admin') {
     return denied;
   }
+
+  // Counted from the database, not from what the app sent
+  const mateIds = [...new Set([...(memberId ? [memberId] : []), ...batchIds])];
+  if (mateIds.length === 0) return { status: 400, error: 'No mate to make a profile for' };
+  for (const id of mateIds) {
+    const { count, error: countError } = await client
+      .from('votes')
+      .select('id', { count: 'exact', head: true })
+      .eq('family_member_id', id);
+    if (countError) return { status: 500, error: "Couldn't check their picks. Try again." };
+    if ((count ?? 0) < PICKS_NEEDED) {
+      return { status: 400, error: 'AI profiles need all 10 picks first' };
+    }
+  }
+
+  if (role === 'admin') return null;
 
   if (singleMate && memberId) {
     const { data: profile } = await client
@@ -97,7 +114,12 @@ serve(async (req) => {
     const requestData: ProfileRequest = await req.json();
     const { mode } = requestData;
 
-    const refusal = await checkCaller(req, mode, requestData.memberId);
+    const refusal = await checkCaller(
+      req,
+      mode,
+      requestData.memberId,
+      (requestData.members ?? []).map((m) => m.memberId)
+    );
     if (refusal) {
       return new Response(
         JSON.stringify({ error: refusal.error }),

@@ -5,6 +5,14 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Added — generate only the missing AI profiles
+- **Generate new AI profiles** sits before Regenerate under Who's playing. It only does mates with all 10 picks and no nickname or profile yet, and leaves everyone else's alone. It hides when nobody is missing one
+
+### Changed — AI profiles need a full top 10
+- AI nicknames and profiles can only be made for mates with all 10 picks in, for everyone including the Admin. The Regenerate AI profiles button under Who's playing covers only those mates and says how many are left out
+- Manage mate says how many picks someone has when they're short. Profiles made before this stay as they are
+- The `generate-profile` function checks the saved picks too
+
 ### Changed — logging in goes to Home once you've picked
 - Logging in from Home opens Mates & Picks only for people who haven't picked anything yet. If any mate they added already has a pick, they stay on Home
 

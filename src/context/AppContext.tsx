@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { AppState, Song, FamilyMember, CountdownResult, MemberProfile, Archive, ArchiveSummary, Group } from '../types';
 import { supabase } from '../lib/supabase';
 import { generateMusicTasteProfileAPI } from '../utils/profileGenerator';
+import { hasFullTopTen } from '../utils/fullTopTen';
 import { getRandomQuip } from '../data/songQuips';
 import { requestPushSend } from '../utils/push';
 import { HOTTEST_200_LOCKED_MESSAGE, isHottest100Complete, unlockedHottest200 } from '../utils/hottest200Lock';
@@ -992,6 +993,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       const member = state.familyMembers.find(m => m.id === memberId);
       if (!member) throw new Error('Member not found');
+      if (!hasFullTopTen(member)) throw new Error(`${member.name} needs all 10 picks before getting an AI profile.`);
 
       // Check 24-hour rate limit
       if (!canRegenerateMusicTaste(memberId)) {
@@ -1027,6 +1029,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       const member = state.familyMembers.find(m => m.id === memberId);
       if (!member) throw new Error('Member not found');
+      if (!hasFullTopTen(member)) throw new Error(`${member.name} needs all 10 picks before getting an AI profile.`);
 
       // Check 24-hour rate limit for label
       if (!canRegenerateLabel(memberId)) {
@@ -1069,6 +1072,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       const member = state.familyMembers.find(m => m.id === memberId);
       if (!member) throw new Error('Member not found');
+      if (!hasFullTopTen(member)) throw new Error(`${member.name} needs all 10 picks before getting an AI profile.`);
 
       // Check 24-hour rate limit for music taste
       if (!canRegenerateMusicTaste(memberId)) {
@@ -1115,8 +1119,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const usedLabels: string[] = [];
 
       for (const member of state.familyMembers) {
-        // Check 24-hour rate limit
-        if (!canRegenerateMusicTaste(member.id)) {
+        // Needs all 10 picks, and the 24-hour rate limit to be up
+        if (!hasFullTopTen(member) || !canRegenerateMusicTaste(member.id)) {
           // Still add their existing label to the used list
           const existingProfile = state.profiles.find(p => p.familyMemberId === member.id);
           if (existingProfile?.label) {
@@ -1168,15 +1172,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  /** A mate can get a fresh nickname + profile when they have picks and neither cooldown is running */
+  /** A mate can get a fresh nickname + profile when they have all 10 picks and neither cooldown is running */
   const canRegenerateMateProfile = (memberId: string): boolean => {
     const member = state.familyMembers.find(m => m.id === memberId);
-    return !!member && member.votes.length > 0 && canRegenerateLabel(memberId) && canRegenerateMusicTaste(memberId);
+    return !!member && hasFullTopTen(member) && canRegenerateLabel(memberId) && canRegenerateMusicTaste(memberId);
   };
 
   /**
    * New nickname + profile for each listed mate, one at a time, skipping mates still on cooldown
-   * (or with no picks). Labels stay unique across everyone. Uses the single-mate function mode, so
+   * (or without all 10 picks). Labels stay unique across everyone. Uses the single-mate function mode, so
    * players can run it for their own mates.
    */
   const regenerateMateProfiles = async (

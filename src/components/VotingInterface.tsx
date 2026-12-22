@@ -16,6 +16,7 @@ import { AvatarEditor } from './AvatarEditor';
 import { useGroupView } from '../hooks/useGroupView';
 import { WINNER_PICK_BONUS } from '../utils/scoring';
 import { MAX_MATE_NAME_LENGTH } from '../utils/mateName';
+import { hasFullTopTen } from '../utils/fullTopTen';
 
 /** How the Find songs list is ordered. Remembered per browser. */
 type SongSort = 'artist' | 'title' | 'popular';
@@ -92,6 +93,8 @@ export const VotingInterface: React.FC = () => {
   const [lockOverridden, setLockOverridden] = useState(false);
   // Regenerate AI profiles for the whole mates list
   const [regenProgress, setRegenProgress] = useState<string>('');
+  // Which AI profiles button is running, so its own label shows the progress
+  const [regenRun, setRegenRun] = useState<'new' | 'all' | null>(null);
   const [regenNotice, setRegenNotice] = useState('');
 
   const countdown = useCountdown();
@@ -140,22 +143,27 @@ export const VotingInterface: React.FC = () => {
   // Their own mate doesn't count: themselves plus up to 10 others
   const atMateLimit = isPlayer && myMates.filter((m) => m.userId !== userId).length >= maxMates;
   const myName = displayName || username || 'Me';
-  const matesWithPicks = myMates.filter((m) => m.votes.length > 0);
-  const matesReadyForProfile = matesWithPicks.filter((m) => canRegenerateMateProfile(m.id));
-  const matesOnCooldown = matesWithPicks.length - matesReadyForProfile.length;
-  // Nobody here has a nickname or profile yet: it's a first generate, not a redo
-  const noProfilesYet = matesWithPicks.every((m) => {
+  // AI profiles are only for mates with all 10 picks in
+  const fullMates = myMates.filter(hasFullTopTen);
+  const matesStillPicking = myMates.length - fullMates.length;
+  const matesReadyForProfile = fullMates.filter((m) => canRegenerateMateProfile(m.id));
+  const matesOnCooldown = fullMates.length - matesReadyForProfile.length;
+  const hasNoProfile = (m: FamilyMember) => {
     const p = getProfileForMember(m.id);
     return !p?.label && !p?.musicTasteDescription;
-  });
-  const regenVerb = noProfilesYet ? 'Generate' : 'Regenerate';
+  };
+  const matesNeedingProfile = matesReadyForProfile.filter(hasNoProfile);
+  // Nobody here has a nickname or profile yet: there's nothing to redo, so only the Generate button shows
+  const noProfilesYet = fullMates.every(hasNoProfile);
 
-  const handleRegenerateProfiles = async () => {
+  const handleRegenerateProfiles = async (run: 'new' | 'all') => {
     setRegenNotice('');
+    setRegenRun(run);
     const result = await regenerateMateProfiles(
-      matesReadyForProfile.map((m) => m.id),
+      (run === 'new' ? matesNeedingProfile : matesReadyForProfile).map((m) => m.id),
       (done, total, name) => setRegenProgress(done < total ? `Making ${done + 1} of ${total} (${name})…` : '')
     );
+    setRegenRun(null);
     setRegenProgress('');
     const parts = [`New nicknames and profiles for ${result.regenerated} ${result.regenerated === 1 ? 'mate' : 'mates'}.`];
     if (result.failed.length) parts.push(`Couldn't do ${result.failed.join(', ')}.`);
@@ -684,27 +692,46 @@ export const VotingInterface: React.FC = () => {
             <p className="picks-mate-none">Nobody in {partyFilter?.name} yet.</p>
           )}
         </div>
-        {matesWithPicks.length > 0 && (
+        {myMates.some((m) => m.votes.length > 0) && (
           <div className="picks-regen">
-            <button
-              type="button"
-              className="picks-regen-button"
-              onClick={handleRegenerateProfiles}
-              disabled={isGeneratingProfiles || matesReadyForProfile.length === 0}
-            >
-              <Icon name="sparkle" />{' '}
-              {regenProgress
-                ? regenProgress
-                : matesReadyForProfile.length === matesWithPicks.length
-                  ? `${regenVerb} AI profiles${matesWithPicks.length > 1 ? ` (${matesWithPicks.length})` : ''}`
-                  : `${regenVerb} AI profiles (${matesReadyForProfile.length} of ${matesWithPicks.length})`}
-            </button>
+            {(matesNeedingProfile.length > 0 || noProfilesYet || regenRun === 'new') && (
+              <button
+                type="button"
+                className="picks-regen-button is-new"
+                onClick={() => handleRegenerateProfiles('new')}
+                disabled={isGeneratingProfiles || matesNeedingProfile.length === 0}
+              >
+                <Icon name="sparkle" />{' '}
+                {regenRun === 'new' && regenProgress
+                  ? regenProgress
+                  : `Generate new AI profiles${matesNeedingProfile.length > 0 ? ` (${matesNeedingProfile.length})` : ''}`}
+              </button>
+            )}
+            {!noProfilesYet && (
+              <button
+                type="button"
+                className="picks-regen-button"
+                onClick={() => handleRegenerateProfiles('all')}
+                disabled={isGeneratingProfiles || matesReadyForProfile.length === 0}
+              >
+                <Icon name="sparkle" />{' '}
+                {regenRun === 'all' && regenProgress
+                  ? regenProgress
+                  : matesReadyForProfile.length === fullMates.length
+                    ? `Regenerate AI profiles${fullMates.length > 1 ? ` (${fullMates.length})` : ''}`
+                    : `Regenerate AI profiles (${matesReadyForProfile.length} of ${fullMates.length})`}
+              </button>
+            )}
             <p className="picks-regen-hint">
-              {matesReadyForProfile.length === 0
-                ? `Every profile here was made in the last 24 hours, so it's a wait until tomorrow.${isAdmin ? ' You can clear the wait in Settings → AI Prompts.' : ' Only the Admin can clear the wait.'}`
-                : matesOnCooldown > 0
-                  ? `New nickname and profile for the mates who are ready. ${matesOnCooldown} made in the last 24 hours ${matesOnCooldown === 1 ? 'is' : 'are'} skipped.`
-                  : `New nickname and profile for ${matesWithPicks.length === 1 ? 'this mate' : 'every mate here with picks'}. Each can be redone once a day.`}
+              {fullMates.length === 0
+                ? 'AI profiles unlock once a mate has all 10 picks.'
+                : matesReadyForProfile.length === 0
+                  ? `Every profile here was made in the last 24 hours, so it's a wait until tomorrow.${isAdmin ? ' You can clear the wait in Settings → AI Prompts.' : ' Only the Admin can clear the wait.'}`
+                  : noProfilesYet
+                    ? 'Makes a nickname and profile for mates with all 10 picks.'
+                    : `${matesNeedingProfile.length > 0 ? "Generate is only for mates who don't have one yet. " : ''}Regenerate redoes everyone with all 10 picks, once a day each.${matesOnCooldown > 0 ? ` ${matesOnCooldown} made in the last 24 hours ${matesOnCooldown === 1 ? 'is' : 'are'} skipped.` : ''}`}
+              {fullMates.length > 0 && matesStillPicking > 0 &&
+                ` ${matesStillPicking} without all 10 picks ${matesStillPicking === 1 ? 'is' : 'are'} left out.`}
             </p>
             {regenNotice && !regenProgress && <p className="picks-regen-notice" role="status">{regenNotice}</p>}
           </div>
@@ -1141,7 +1168,7 @@ export const VotingInterface: React.FC = () => {
               )}
 
               {/* AI Profile Generation Section */}
-              {editingMember.votes.length > 0 && (
+              {hasFullTopTen(editingMember) && (
                 <div className="border-t pt-4">
                   <label className="block text-sm font-semibold mb-3 text-gray-700">AI Profile Generation</label>
                   <div className="space-y-2">
@@ -1226,10 +1253,10 @@ export const VotingInterface: React.FC = () => {
                 </div>
               )}
 
-              {editingMember.votes.length === 0 && (
+              {!hasFullTopTen(editingMember) && (
                 <div className="border-t pt-4">
                   <p className="text-sm text-gray-500 italic text-center">
-                    Add some votes to enable AI profile generation
+                    AI nicknames and profiles need all 10 picks. {editingMember.name} has {editingMember.votes.length}.
                   </p>
                 </div>
               )}
