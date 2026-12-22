@@ -207,7 +207,7 @@ export const Explorer: React.FC<{
 
       <div className="explorer-tabs" role="group" aria-label="Show">
         <button type="button" className={`explorer-tab${view === 'songs' ? ' is-active' : ''}`} aria-pressed={view === 'songs'} onClick={() => showView('songs')}>
-          <Icon name="music" /> Songs
+          <Icon name="music" /> All songs
         </button>
         <button type="button" className={`explorer-tab${view === 'list' ? ' is-active' : ''}`} aria-pressed={view === 'list'} onClick={() => showView('list')}>
           My list <span key={list.songs.length} className="explorer-tab-count">{list.songs.length}</span>
