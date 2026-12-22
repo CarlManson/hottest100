@@ -146,6 +146,13 @@
 }
 
 // --- Share a top 10 as a picture ---------------------------------------------
+.share-top10 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
 .share-top10-button {
   display: inline-flex;
   align-items: center;
@@ -158,6 +165,12 @@
   color: white;
   background: linear-gradient(90deg, var(--brand-primary), var(--brand-secondary));
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+
+  &.is-save {
+    color: var(--brand-primary);
+    background: white;
+    box-shadow: inset 0 0 0 2px var(--brand-primary);
+  }
 
   &:disabled { opacity: 0.6; }
 }

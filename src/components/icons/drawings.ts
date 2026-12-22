@@ -183,6 +183,10 @@ export const ICONS = {
     body: "<path d=\"M2.5 13.5h5.5l1.5 3h5l1.5-3h5.5v7.5h-19z\"/>",
     line: "<path d=\"M12 2.5v9.5M8 8.5l4 4 4-4\"/>",
   },
+  "share": {
+    body: "<circle cx=\"18\" cy=\"5\" r=\"3.2\"/><circle cx=\"5.5\" cy=\"12\" r=\"3.2\"/><circle cx=\"18\" cy=\"19\" r=\"3.2\"/>",
+    line: "<path d=\"M8.3 10.4 15.2 6.6M8.3 13.6l6.9 3.8\"/>",
+  },
   "add": {
     body: "<path d=\"M9.5 2.5h5v7h7v5h-7v7h-5v-7h-7v-5h7z\"/>",
   },

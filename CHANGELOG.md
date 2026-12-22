@@ -5,6 +5,10 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Added — save a top 10 as an image
+- A mate's profile has **Save image** beside **Share**, because Android's share sheet has no way to download the picture. Browsers that can't share pictures only show Save image
+- The picture's title no longer sits on top of the logo
+
 ### Changed — no list AI buttons for players on their own
 - Players whose join link allows no extra mates don't see the Generate and Regenerate AI profiles buttons under Who's playing. They make their own from the pencil next to their name
 

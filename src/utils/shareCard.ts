@@ -57,9 +57,10 @@ export async function drawShareCard({ member, label, songs, countdownResults, ho
 
   const logo = await loadImage(brand.images.logo);
   if (logo) {
-    const lw = 520;
-    const lh = (logo.height / logo.width) * lw;
-    ctx.drawImage(logo, (W - lw) / 2, 56, lw, lh);
+    // Sized to fit above the title, whatever the logo's shape
+    const scale = Math.min(520 / logo.width, 140 / logo.height);
+    const lw = logo.width * scale;
+    ctx.drawImage(logo, (W - lw) / 2, 32, lw, logo.height * scale);
   }
 
   const results = new Map([...countdownResults, ...hottest200Results].map((r) => [r.songId, r.position]));
@@ -143,10 +144,23 @@ export async function drawShareCard({ member, label, songs, countdownResults, ho
   );
 }
 
+const cardFileName = (memberName: string) => `${memberName.replace(/[^\w-]+/g, '-').toLowerCase()}-top-10.png`;
+
+/** Saves the card to the device */
+export function downloadCard(blob: Blob, memberName: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = cardFileName(memberName);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 /** Opens the phone's share sheet with the card, or downloads it where sharing files isn't supported */
 export async function shareCard(blob: Blob, memberName: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const fileName = `${memberName.replace(/[^\w-]+/g, '-').toLowerCase()}-top-10.png`;
-  const file = new File([blob], fileName, { type: 'image/png' });
+  const file = new File([blob], cardFileName(memberName), { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: `${memberName}'s Top 10`, text: `${memberName}'s Hottest 100 picks on ${brand.appName}` });
@@ -156,13 +170,6 @@ export async function shareCard(blob: Blob, memberName: string): Promise<'shared
       // Fall through to a download
     }
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  downloadCard(blob, memberName);
   return 'downloaded';
 }
