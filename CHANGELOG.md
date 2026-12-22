@@ -6,7 +6,8 @@
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
 ### Added — say which mate you are any time
-- Home has "Which mate are you?" above Who's in before the countdown, for anyone logged in. **Change** swaps to another mate, or to nobody, at any time. It used to wait for the first result, and players who tapped "Not you?" were put straight back to themselves
+- Home has "Which mate are you?" above Who's in before the countdown, for logins where it isn't clear. **Change** swaps to another mate, or to nobody, at any time. It used to wait for the first result
+- A login that has added just one mate is that mate, the Admin included, so it's never asked, on Home or in the song alerts sheet. Logins with several mates or none, and the shared Host login, get the question
 
 ### Fixed — logging in as someone else kept the old "You"
 - The mate marked as "You" is saved in the browser, and it stayed put whoever logged in, so the Admin could show up as a mate picked there earlier. Logging in now makes a player their own mate, and clears the choice for the Admin and Host unless that login added the mate. A choice made while logged in still sticks

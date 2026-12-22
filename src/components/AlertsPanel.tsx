@@ -3,6 +3,7 @@ import type { FamilyMember } from '../types';
 import type { useResultNotifications } from '../utils/useResultNotifications';
 import { ALERT_EVERY } from '../utils/useResultNotifications';
 import { isInstalledApp, isIos } from '../utils/installPrompt';
+import { useKnowsMyMate } from '../hooks/useMyMate';
 import { Icon } from './icons/Icon';
 
 type Notifications = ReturnType<typeof useResultNotifications>;
@@ -38,6 +39,7 @@ interface PanelProps {
 /** Bottom sheet for turning song alerts on or off on this device */
 export const AlertsPanel: React.FC<PanelProps> = ({ notifications, members, open, onClose }) => {
   const { supported, enabled, blocked, toggle, member, setMemberId } = notifications;
+  const known = useKnowsMyMate(members);
   const voters = members
     .filter(m => m.votes.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -118,7 +120,7 @@ export const AlertsPanel: React.FC<PanelProps> = ({ notifications, members, open
             </p>
           )}
 
-          {voters.length > 0 && (
+          {!known && voters.length > 0 && (
             <label className="block space-y-2">
               <span className="text-sm font-semibold">Which mate are you?</span>
               <select
@@ -141,7 +143,7 @@ export const AlertsPanel: React.FC<PanelProps> = ({ notifications, members, open
             <ul className="list-disc pl-5 space-y-1 text-white/90">
               <li>the countdown starts</li>
               <li>every {ALERT_EVERY} songs, with the latest ones</li>
-              <li>{member ? `one of ${member.name}’s picks comes in` : voters.length > 0 ? 'one of your picks comes in (pick your name above)' : 'one of your picks comes in'}</li>
+              <li>{member ? `one of ${member.name}’s picks comes in` : !known && voters.length > 0 ? 'one of your picks comes in (pick your name above)' : 'one of your picks comes in'}</li>
             </ul>
           </div>
 
