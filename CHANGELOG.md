@@ -5,6 +5,9 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Added — Copy my list in Explorer
+- **Copy my list** copies your songs in order as plain text, with a gap under number 10, to share or have beside you when you vote on triple j
+
 ### Added — Listen through, Face-off and Cull round in Explorer
 - **Listen through** plays the clips one after another with two buttons, Skip and Add. It follows the search, sort and filters on the page, can shuffle, and picks up where you left off on any device. There's a **Not heard yet** filter too
 - **Face-off** puts two songs up against each other and you tap the one you like more. Nobody gets knocked out: winners gain weight, losers drop some, and beating a higher song counts for more. It keeps going for as long as you do. The levels run from Sound check to Encore, which is where your order can be trusted (two picks for every song in your list), and after that it favours the close calls around number 10. It calls out upsets, winning streaks and new number 1s, and shows each song's place only after you've picked

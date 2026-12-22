@@ -10,6 +10,7 @@ import { addSongs, cutSong, EMPTY_LIST, moveSong, removeSong, TEN, topTen, voteC
 import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
 import { onPreviewHeard } from '../utils/previewPlayer';
 import { SongArtwork } from './SongArtwork';
+import { ExplorerCopy } from './ExplorerCopy';
 import { ExplorerCull } from './ExplorerCull';
 import { ExplorerFaceOff } from './ExplorerFaceOff';
 import { ExplorerListen } from './ExplorerListen';
@@ -325,6 +326,7 @@ export const Explorer: React.FC = () => {
                   )}
                 </div>
               )}
+              <ExplorerCopy songs={list.songs.flatMap((id) => songById.get(id) ?? [])} />
               <ExplorerRanking ids={list.songs} songById={songById} locked={locked} onMove={onMove} onCut={onCut} onMoreFor={setMovingId} />
               {list.songs.length < TEN && !locked && <p className="explorer-togo">{TEN - list.songs.length} more to fill your ten</p>}
             </>
