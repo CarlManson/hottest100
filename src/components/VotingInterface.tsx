@@ -11,6 +11,8 @@ import { AddSongModal } from './AddSongModal';
 import { PartyManager } from './PartyManager';
 import { MyLoginCard } from './MyLoginCard';
 import { useAuth } from '../context/AuthContext';
+import { WhichMate } from './WhichMate';
+import { useMyMate } from '../hooks/useMyMate';
 import { MateAvatar } from './MateAvatar';
 import { AvatarEditor } from './AvatarEditor';
 import { useGroupView } from '../hooks/useGroupView';
@@ -63,6 +65,7 @@ export const VotingInterface: React.FC = () => {
   } = useApp();
   // maxMates: mates a player can add besides themselves (10, or fewer from their join link; the
   // database checks the same in guard_player_mates). partyLocked: their join link keeps them in its party.
+  const [myMateId] = useMyMate();
   const { isStaff, isAdmin, isPlayer, userId, displayName, username, maxMates, partyLocked, homePartyId, picksDueAt } = useAuth();
   const soloLogin = isPlayer && maxMates === 0;
   const [newMemberName, setNewMemberName] = useState('');
@@ -579,6 +582,7 @@ export const VotingInterface: React.FC = () => {
           </p>
         )}
         {addError && <p className="picks-add-error mt-2 text-sm text-red-600" role="alert">{addError}</p>}
+        <WhichMate members={familyMembers} />
         {showPartyFilter && (
           <div className="picks-mate-filters">
               <select
@@ -609,7 +613,7 @@ export const VotingInterface: React.FC = () => {
                     <MateAvatar member={member} className="picks-mate-avatar" />
                     <span className="picks-mate-name">
                       {member.name}
-                      {isPlayer && member.userId === userId && <span className="picks-mate-you">You</span>}
+                      {member.id === myMateId && <span className="picks-mate-you">You</span>}
                       {winnerPickAvailable && member.winnerSongId && <span className="ml-1"><Icon name="crown" title="Winner tipped" /></span>}
                     </span>
                     <span className={`picks-mate-status ${done ? 'is-done' : ''}`}>
@@ -677,6 +681,7 @@ export const VotingInterface: React.FC = () => {
                       <MateAvatar member={member} className="picks-mate-avatar" />
                       <span className="picks-mate-name">
                         {member.name}
+                        {member.id === myMateId && <span className="picks-mate-you">You</span>}
                         {winnerPickAvailable && member.winnerSongId && <span className="ml-1"><Icon name="crown" title="Winner tipped" /></span>}
                       </span>
                       <span className={`picks-mate-status ${done ? 'is-done' : ''}`}>
