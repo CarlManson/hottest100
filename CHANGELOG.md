@@ -5,6 +5,9 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Changed — no party menu for visitors before the countdown
+- Logged-out visitors no longer see the party menu on Home until the countdown starts, because there's nothing on the page for it to filter. Anyone logged in still sees it
+
 ### Changed — everyone is always in a party
 - Join links need a party. A link whose party was deleted (or cleared by Archive & Reset) says so in Settings and lets nobody in until it gets a new one
 - Adding a mate always asks for a party: "No party" is gone from the "Add to" list on Mates & Picks. The mate and their party save together, or not at all

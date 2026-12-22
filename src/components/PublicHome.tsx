@@ -41,7 +41,7 @@ interface PublicHomeProps {
 }
 
 export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onLoginClick, onJoinClick, onVoteClick, belowHero }) => {
-  const { isPlayer } = useAuth();
+  const { isPlayer, isSignedIn } = useAuth();
   const { familyMembers, countdownResults, hottest200Results, songs, getProfileForMember, winnerPickAvailable } = useApp();
   const [selectedMate, setSelectedMate] = useState<FamilyMember | null>(null);
   const closeMate = useCallback(() => setSelectedMate(null), []);
@@ -154,6 +154,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
   // Once the song list is out, Home is about rounding up everyone's picks
   // Visitors only get the timer and a login button; the guide is for signed-in Admin/Host
   const isPickingPhase = isCountdownFeature && hasSongsToPick && !onLoginClick;
+  // Logged-out visitors have nothing to filter until the countdown starts
+  const showPartyMenu = isSignedIn || !isCountdownFeature;
   // Once songs are coming in, the top of Home is the live stage (TV mode's look, see HomeStage.tsx)
   const isLive = totalResults > 0;
   const resultPositions = useMemo(
@@ -190,7 +192,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
           <div className={`hero-banner-grid grid grid-cols-1 gap-8 lg:gap-12 items-center`}>
             {/* Title and Progress */}
             <div className={`hero-title-section text-white text-center`}>
-              <GroupMenu variant="hero" className="hero-group-name mb-3 sm:mb-4" />
+              {showPartyMenu && <GroupMenu variant="hero" className="hero-group-name mb-3 sm:mb-4" />}
               <h1 className="hero-title text-2xl sm:text-5xl lg:text-6xl 2xl:text-7xl font-black mb-4 drop-shadow-lg">
                 {hasHottest200Started ? 'Triple J Hottest 200 Tracker' : 'Triple J Hottest 100 Tracker'}
               </h1>
