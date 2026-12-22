@@ -11,12 +11,15 @@ interface StageProps {
   unsaved?: boolean;
   /** Arrow keys, on a computer */
   keys?: Partial<Record<'ArrowLeft' | 'ArrowRight' | 'ArrowDown' | 'Backspace', () => void>>;
+  className?: string;
+  /** Drawn behind everything */
+  backdrop?: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
 }
 
 /** The full-screen dark stage that Listen through, Cull round and Face-off play on */
-export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, unsaved, keys, onClose, children }) => {
+export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, unsaved, keys, className, backdrop, onClose, children }) => {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -43,10 +46,11 @@ export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, u
   return (
     <dialog
       ref={ref}
-      className="explorer-stage"
+      className={`explorer-stage${className ? ` ${className}` : ''}`}
       aria-labelledby="explorer-stage-title"
       onClose={onClose}
     >
+      {backdrop}
       <div className="explorer-stage-body">
         <header className="explorer-stage-header">
           <div className="explorer-stage-heading">

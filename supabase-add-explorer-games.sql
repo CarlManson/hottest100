@@ -24,14 +24,13 @@ CREATE TABLE IF NOT EXISTS explorer_duels (
   loser_id UUID NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
   -- Too close to call: winner and loser are in no particular order
   draw BOOLEAN NOT NULL DEFAULT false,
-  round INT NOT NULL CHECK (round BETWEEN 1 AND 10000),
-  -- Part of a "near the line" round
-  near BOOLEAN NOT NULL DEFAULT false,
-  -- False once a song is moved by hand or the round is undone: remembered, but not used for the order
+  -- False once a song is moved by hand: remembered, but not used for the order
   counts BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (winner_id <> loser_id)
 );
+-- From an early draft of this file, in case that one was run
+ALTER TABLE explorer_duels DROP COLUMN IF EXISTS round, DROP COLUMN IF EXISTS near;
 CREATE INDEX IF NOT EXISTS explorer_duels_user ON explorer_duels (user_id);
 CREATE INDEX IF NOT EXISTS explorer_duels_winner ON explorer_duels (winner_id);
 CREATE INDEX IF NOT EXISTS explorer_duels_loser ON explorer_duels (loser_id);

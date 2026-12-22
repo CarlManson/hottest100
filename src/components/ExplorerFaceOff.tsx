@@ -1,53 +1,136 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { ExplorerProgress } from '../hooks/useExplorerProgress';
 import { useAutoPlay } from '../hooks/useAutoPlay';
 import type { Song } from '../types';
 import { sameIds, TEN } from '../utils/explorerList';
-import { applyDuels, faceOffPool, NEAR, roundState, type Duel } from '../utils/faceOff';
-import { onPreviewEnded, playPreview, stopPreview } from '../utils/previewPlayer';
-import { ExplorerStage, StageArt, StageSongText } from './ExplorerStage';
+import { countingDuels, faceOffLevel, LEVELS_TO_ENCORE, nextPair, pickOutcome, picksNeeded, rankByDuels, type Duel, type PickOutcome } from '../utils/faceOff';
+import { onPreviewEnded, playPreview, stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
+import { ExplorerStage } from './ExplorerStage';
 import { SongArtwork } from './SongArtwork';
 import { Icon } from './icons/Icon';
 
 interface Props {
+  /** My list. It only changes when they stop or look at their order, never part way through a run of picks */
   ids: string[];
   songById: Map<string, Song>;
   progress: ExplorerProgress;
   onReorder: (ids: string[]) => void;
+  /** Whether there are picks the list's order doesn't show yet, so they aren't lost if the page is closed */
+  onWaiting: (waiting: boolean) => void;
   onClose: () => void;
 }
 
-/** Face-off: two songs at a time, pick the one you like more. Nobody is knocked out (src/utils/faceOff.ts) */
-export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onReorder, onClose }) => {
-  const { duels, addDuel, removeDuel, stopCounting, forgetDuels, unsaved } = progress;
+/** How long the result of a pick stays up before the next pair, longer when there's something to shout about */
+const REVEAL_MS = 650;
+const CALLOUT_MS = 1100;
+
+interface Reveal {
+  left: Song;
+  right: Song;
+  /** Null for a draw */
+  winner: string | null;
+  outcome: PickOutcome;
+}
+
+/** A 12-pointed burst, for the VS badge */
+const BURST = Array.from({ length: 24 }, (_, i) => {
+  const angle = (i * Math.PI) / 12;
+  const reach = i % 2 ? 36 : 50;
+  return `${(50 + reach * Math.sin(angle)).toFixed(1)},${(50 - reach * Math.cos(angle)).toFixed(1)}`;
+}).join(' ');
+
+const Fighter: React.FC<{ song: Song; side: 'left' | 'right'; result?: 'win' | 'lose' | 'draw'; ranks?: [number, number]; onPick: () => void }> = ({ song, side, result, ranks, onPick }) => {
+  const playing = usePreviewPlaying(song.previewUrl);
+  const progress = usePreviewProgress(song.previewUrl);
+  const [broken, setBroken] = useState(false);
+  const moved = ranks ? ranks[0] - ranks[1] : 0;
+  return (
+    <div className={`explorer-fighter is-${side}${result ? ` is-${result}` : ''}${playing ? ' is-playing' : ''}`}>
+      <div className="explorer-fighter-card">
+        <button type="button" className="explorer-fighter-pick" aria-label={`I like ${song.title} by ${song.artist} more`} disabled={!!result} onClick={onPick}>
+          {song.thumbnail && !broken
+            ? <img src={song.thumbnail} alt="" onError={() => setBroken(true)} />
+            : <span className="explorer-art-blank"><Icon name="music" /></span>}
+          {ranks && (
+            <span className="explorer-fighter-rank">
+              #{ranks[1]}{moved !== 0 && <small>{moved > 0 ? '▲' : '▼'}{Math.abs(moved)}</small>}
+            </span>
+          )}
+        </button>
+        {song.previewUrl && (
+          <>
+            <button type="button" className="explorer-fighter-play" aria-label={`${playing ? 'Pause' : 'Play'} ${song.title}`} onClick={() => togglePreview(song.previewUrl!)}>
+              <Icon name={playing ? 'pause' : 'play'} />
+            </button>
+            <span className="explorer-art-progress" aria-hidden="true"><span style={{ transform: `scaleX(${progress})` }} /></span>
+          </>
+        )}
+      </div>
+      <p className="explorer-fighter-title">{song.title}</p>
+      <p className="explorer-fighter-artist">{song.artist}</p>
+    </div>
+  );
+};
+
+/** Face-off: two songs at a time, pick the one you like more, for as long as you like (src/utils/faceOff.ts) */
+export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onReorder, onWaiting, onClose }) => {
+  const { duels, addDuel, removeDuel, forgetDuels, unsaved } = progress;
   const [autoPlay, setAutoPlay] = useAutoPlay();
-  const [near, setNear] = useState<boolean | null>(null);
-  /** False until this round has an answer from this visit, so a round with only leftovers isn't carried on */
-  const [answered, setAnswered] = useState(false);
-  const [result, setResult] = useState<{ round: number; before: string[]; after: string[] } | null>(null);
+  /** Picks since the list was last put in order */
+  const [recent, setRecent] = useState<string[]>([]);
+  const [result, setResult] = useState<{ before: string[]; after: string[]  } | null>(null);
   const [wentBack, setWentBack] = useState(false);
 
-  const state = near === null || result ? null : roundState(ids, duels, near, !answered);
-  const pair = state?.pair;
-  const left = pair && songById.get(pair[0]);
-  const right = pair && songById.get(pair[1]);
-  const last = state && duels.filter((d) => d.near === near && d.round === state.round).at(-1);
+  const pair = useMemo(() => nextPair(ids, duels), [ids, duels]);
+  const done = useMemo(() => countingDuels(ids, duels).length, [ids, duels]);
+  const needed = picksNeeded(ids);
+  const ready = done >= needed;
+  const level = faceOffLevel(done, needed);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  // The pick is saved straight away; the pair it was made on stays up while the result plays out
+  const left = result ? undefined : reveal?.left ?? (pair ? songById.get(pair[0]) : undefined);
+  const right = result ? undefined : reveal?.right ?? (pair ? songById.get(pair[1]) : undefined);
+  useEffect(() => {
+    if (!reveal) return;
+    const timer = window.setTimeout(() => setReveal(null), reveal.outcome.callout ? CALLOUT_MS : REVEAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [reveal]);
 
-  const answer = (winner: Song | null | undefined, loser: Song | null | undefined, draw = false) => {
-    if (!winner || !loser || !state || near === null) return;
-    const duel: Duel = { id: crypto.randomUUID(), winner: winner.id, loser: loser.id, draw, round: state.round, near, counts: true };
+  const answer = (winner?: Song, loser?: Song, draw = false) => {
+    if (!winner || !loser || !left || !right || reveal) return;
+    const duel: Duel = { id: crypto.randomUUID(), winner: winner.id, loser: loser.id, draw, counts: true };
     addDuel(duel);
-    setAnswered(true);
-    const all = [...duels, duel];
-    if (!roundState(ids, all, near).pair) {
-      const after = applyDuels(ids, all, near);
-      stopPreview();
-      setWentBack(false);
-      setResult({ round: state.round, before: ids, after });
-      onReorder(after);
-    }
+    setRecent([...recent, duel.id]);
+    onWaiting(true);
+    setReveal({ left, right, winner: draw ? null : winner.id, outcome: pickOutcome(ids, [...duels, duel]) });
+    navigator.vibrate?.(draw ? 10 : 20);
   };
-  const back = () => { if (last) removeDuel(last.id); };
+  const back = () => {
+    const last = recent.at(-1);
+    if (!last || reveal) return;
+    removeDuel(last);
+    setRecent(recent.slice(0, -1));
+    if (recent.length === 1) onWaiting(false);
+  };
+
+  /** Puts My list in the order the picks point to. Nothing moves without a new pick. */
+  const reorder = () => {
+    const after = recent.length > 0 ? rankByDuels(ids, duels) : ids;
+    if (!sameIds(after, ids)) onReorder(after);
+    onWaiting(false);
+    setRecent([]);
+    return after;
+  };
+  const showOrder = () => {
+    stopPreview();
+    setReveal(null);
+    setWentBack(false);
+    setResult({ before: ids, after: reorder() });
+  };
+  const close = () => {
+    reorder();
+    onClose();
+  };
 
   // The first song's clip, then the second's
   const leftUrl = left?.previewUrl;
@@ -58,51 +141,27 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onRe
   }, [leftUrl, rightUrl, autoPlay]);
   useEffect(() => onPreviewEnded((url) => { if (autoPlay && url === leftUrl && rightUrl) playPreview(rightUrl); }), [autoPlay, leftUrl, rightUrl]);
 
-  if (near === null) {
-    const whole = roundState(ids, duels, false, true);
-    const close = roundState(ids, duels, true, true);
-    const canGoNear = faceOffPool(ids, true).length >= 4;
-    return (
-      <ExplorerStage title="Face-off" onClose={onClose}>
-        <div className="explorer-stage-main is-finished">
-          <p className="explorer-stage-big">Which do you like more?</p>
-          <p>Two songs at a time, you pick one. Winners move up and the others move down, but nothing gets cut. The more rounds you play, the truer your order gets.</p>
-          <div className="explorer-faceoff-choices">
-            <button type="button" className="explorer-choice" onClick={() => setNear(false)}>
-              <strong>My whole list</strong>
-              <span>{whole.done > 0 ? `Carry on round ${whole.round}: ${whole.done} of ${whole.total} done` : `Round ${whole.round}: ${whole.total} picks`}</span>
-            </button>
-            {canGoNear && (
-              <button type="button" className="explorer-choice" onClick={() => setNear(true)}>
-                <strong>Near the line only</strong>
-                <span>{close.done > 0 ? `Carry on round ${close.round}: ${close.done} of ${close.total} done` : `Just numbers ${NEAR.from} to ${Math.min(NEAR.to, ids.length)}: ${close.total} picks`}</span>
-              </button>
-            )}
-          </div>
-          {ids.length > 60 && <p className="explorer-stage-tip">That's a long list. A Cull round first makes for quicker rounds.</p>}
-          {duels.length > 0 && <button type="button" className="explorer-link" onClick={forgetDuels}>Forget my past results and start fresh</button>}
-        </div>
-      </ExplorerStage>
-    );
-  }
-
   if (result) {
     const was = new Map(result.before.map((id, i) => [id, i + 1]));
-    const pool = faceOffPool(wentBack ? result.before : result.after, near);
-    const first = near ? NEAR.from : 1;
+    const champion = songById.get((wentBack ? result.before : result.after)[0]);
     const moved = !sameIds(result.before, result.after);
-    const undoRound = () => {
+    const goBack = () => {
+      // The picks still count, so a slip here doesn't throw a long session away. Starting again forgets them
       onReorder(result.before);
-      stopCounting((d) => d.near === near && d.round === result.round);
       setWentBack(true);
     };
-    const next = () => { setResult(null); setAnswered(false); };
     return (
-      <ExplorerStage title={`Round ${result.round} done`} status={wentBack ? 'Your old order is back' : moved ? 'Here\'s your new order' : 'Your order didn\'t change'} unsaved={unsaved} onClose={onClose}>
+      <ExplorerStage title="Your order" status={wentBack ? 'Your old order is back' : ready ? 'In good shape' : `Still rough: about ${needed - done} more ${needed - done === 1 ? 'pick' : 'picks'} to a good order`} unsaved={unsaved} onClose={onClose}>
+        {champion && (
+          <div className="explorer-champion">
+            <span className="explorer-champion-art">{champion.thumbnail ? <img src={champion.thumbnail} alt="" /> : <Icon name="music" />}</span>
+            <div><p><Icon name="crown" /> Your number 1</p><strong>{champion.title}</strong><span>{champion.artist}</span></div>
+          </div>
+        )}
         <ol className="explorer-result">
-          {pool.map((id, i) => {
+          {(wentBack ? result.before : result.after).map((id, i) => {
             const song = songById.get(id);
-            const rank = first + i;
+            const rank = i + 1;
             const from = was.get(id) ?? rank;
             const crossed = from > TEN && rank <= TEN ? 'in' : from <= TEN && rank > TEN ? 'out' : null;
             return song && (
@@ -116,18 +175,21 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onRe
                     <span className="explorer-song-artist">{song.artist}</span>
                   </span>
                   {crossed && <span className={`explorer-crossed is-${crossed}`}>{crossed === 'in' ? 'Into your ten' : 'Out of your ten'}</span>}
-                  <span className={`explorer-move ${from > rank ? 'is-up' : from < rank ? 'is-down' : ''}`}>
-                    {from === rank ? <span aria-label="Didn't move">–</span> : <><span aria-label={from > rank ? 'Up' : 'Down'}>{from > rank ? '▲' : '▼'}</span>{Math.abs(from - rank)}</>}
-                  </span>
+                  {from !== rank && (
+                    <span className={`explorer-move ${from > rank ? 'is-up' : 'is-down'}`}>
+                      <span role="img" aria-label={from > rank ? 'Up' : 'Down'}>{from > rank ? '▲' : '▼'}</span>{Math.abs(from - rank)}
+                    </span>
+                  )}
                 </li>
               </React.Fragment>
             );
           })}
         </ol>
+        <button type="button" className="explorer-link explorer-forget" onClick={() => { forgetDuels(); setResult(null); }}>Forget all my picks and start again</button>
         <div className="explorer-stage-end">
-          <button type="button" className="explorer-cta" onClick={next}>Play round {result.round + 1}</button>
+          <button type="button" className="explorer-cta" onClick={() => setResult(null)}>Keep going</button>
           <div>
-            {!wentBack && moved && <button type="button" className="explorer-secondary" onClick={undoRound}><Icon name="undo" /> Old order</button>}
+            {!wentBack && moved && <button type="button" className="explorer-secondary" onClick={goBack}><Icon name="undo" /> Old order</button>}
             <button type="button" className="explorer-secondary" onClick={onClose}>Done for now</button>
           </div>
         </div>
@@ -135,34 +197,62 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onRe
     );
   }
 
+  const side = (song: Song) => {
+    if (!reveal) return {};
+    const { outcome, winner } = reveal;
+    const id = song.id;
+    // A draw keeps no order, so read each song's own ranks back from whichever one it was saved as
+    const ranks = winner ? (id === winner ? outcome.winner : outcome.loser) : id === reveal.left.id ? outcome.winner : outcome.loser;
+    return { result: winner ? (id === winner ? 'win' as const : 'lose' as const) : 'draw' as const, ranks };
+  };
+
   return (
     <ExplorerStage
-      title={near ? 'Near the line' : 'Face-off'}
-      status={state && `Round ${state.round} · ${state.done + 1} of ${state.total}`}
+      title="Face-off"
       autoPlay={[autoPlay, setAutoPlay]}
       unsaved={unsaved}
       keys={{ ArrowLeft: () => answer(left, right), ArrowRight: () => answer(right, left), ArrowDown: () => answer(left, right, true), Backspace: back }}
-      onClose={onClose}
+      onClose={close}
+      className="is-arena"
+      backdrop={left && right && (
+        <div className="explorer-arena-back" aria-hidden="true" key={`${left.id} ${right.id}`}>
+          <span className="is-left">{left.thumbnail && <img src={left.thumbnail} alt="" />}</span>
+          <span className="is-right">{right.thumbnail && <img src={right.thumbnail} alt="" />}</span>
+        </div>
+      )}
     >
       {left && right ? (
         <>
-          <span className="explorer-stage-bar" aria-hidden="true"><span style={{ width: `${(state!.done / state!.total) * 100}%` }} /></span>
-          <div className="explorer-versus" key={`${left.id} ${right.id}`}>
-            {[[left, right], [right, left]].map(([song, other]) => (
-              <div key={song.id} className="explorer-versus-song">
-                <StageArt song={song} />
-                <StageSongText song={song} />
-                <button type="button" className="explorer-answer is-yes" aria-label={`I like ${song.title} more`} onClick={() => answer(song, other)}>This one</button>
-              </div>
-            ))}
+          <div className="explorer-level">
+            <p key={level.name}><strong>{level.name}</strong><span role="status">{ready ? `${done} picks` : `${done} of ${needed} to a good order`}</span></p>
+            <span className="explorer-level-bar" aria-hidden="true">
+              {Array.from({ length: LEVELS_TO_ENCORE }, (_, i) => (
+                <span key={i}><span style={{ transform: `scaleX(${Math.min(1, Math.max(0, (done / needed) * LEVELS_TO_ENCORE - i))})` }} /></span>
+              ))}
+            </span>
           </div>
+          <div className={`explorer-arena${reveal ? ' is-revealing' : ''}`} key={`${left.id} ${right.id}`}>
+            <Fighter song={left} side="left" {...side(left)} onPick={() => answer(left, right)} />
+            <span className="explorer-vs" aria-hidden="true">
+              <svg viewBox="0 0 100 100"><polygon points={BURST} /></svg>
+              <span>VS</span>
+            </span>
+            <Fighter song={right} side="right" {...side(right)} onPick={() => answer(right, left)} />
+            {reveal?.outcome.callout && <p className="explorer-callout" role="status">{reveal.outcome.callout}</p>}
+          </div>
+          <p className="explorer-stage-tip">
+            {ready
+              ? 'Your order\'s in good shape. Every extra pick sharpens it.'
+              : recent.length === 0 ? 'Tap the one you like more. Nothing gets cut.' : 'Stop any time. Your picks are saved.'}
+          </p>
           <div className="explorer-stage-foot">
-            <button type="button" className="explorer-secondary is-small" disabled={!last} onClick={back}><Icon name="undo" /> Back</button>
-            <button type="button" className="explorer-secondary is-small" onClick={() => answer(left, right, true)}>Too close to call</button>
+            <button type="button" className="explorer-secondary is-small" disabled={recent.length === 0} onClick={back}><Icon name="undo" /> Back</button>
+            <button type="button" className="explorer-secondary is-small" onClick={() => answer(left, right, true)}>Too close</button>
+            <button type="button" className="explorer-secondary is-small" onClick={showOrder}>My order</button>
           </div>
         </>
       ) : (
-        <div className="explorer-stage-main is-finished"><p>There aren't enough songs in your list for a round.</p></div>
+        <div className="explorer-stage-main is-finished"><p>There aren't enough songs in your list to compare.</p></div>
       )}
     </ExplorerStage>
   );

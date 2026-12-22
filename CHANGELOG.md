@@ -8,7 +8,8 @@
 
 ### Added — Listen through, Face-off and Cull round in Explorer
 - **Listen through** plays the clips one after another with two buttons, Skip and Add. It follows the search, sort and filters on the page, can shuffle, and picks up where you left off on any device. There's a **Not heard yet** filter too
-- **Face-off** plays two songs against each other and you pick the one you like more. Nobody gets knocked out: winners gain weight, losers drop some, and beating a higher song counts for more. Every song plays once a round against someone new, and the list reorders after each round with arrows for what moved and what crossed the line. You can go back to the old order, stop part way and carry on later, or play only the songs near the line
+- **Face-off** puts two songs up against each other and you tap the one you like more. Nobody gets knocked out: winners gain weight, losers drop some, and beating a higher song counts for more. It keeps going for as long as you do. The levels run from Sound check to Encore, which is where your order can be trusted (two picks for every song in your list), and after that it favours the close calls around number 10. It calls out upsets, winning streaks and new number 1s, and shows each song's place only after you've picked
+- **My order** shows the list with arrows for what moved and what crossed the line, and you can go back to the old order. Picks are remembered, so you can stop and carry on later
 - Moving a song by hand beats its old Face-off results
 - **Cull round** goes through the list from the bottom, one song at a time: Keep or Cut. It stops to tell you when you're down to ten
 - All three can go back a step, and work with the arrow keys on a computer

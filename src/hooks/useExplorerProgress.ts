@@ -7,13 +7,13 @@ import { fetchAllRows } from '../utils/fetchAllRows';
 // These tables aren't in the generated types (supabase-add-explorer-games.sql)
 type DbError = { code?: string; message: string } | null;
 type HeardRow = { song_id: string };
-type DuelRow = { id: string; winner_id: string; loser_id: string; draw: boolean; round: number; near: boolean; counts: boolean };
+type DuelRow = { id: string; winner_id: string; loser_id: string; draw: boolean; counts: boolean };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const table = (name: 'explorer_heard' | 'explorer_duels') => supabase.from(name as never) as any;
 
 const loadHeard = () => fetchAllRows<HeardRow>((from, to) => table('explorer_heard').select('song_id').order('song_id').range(from, to));
 const loadDuels = () => fetchAllRows<DuelRow>((from, to) =>
-  table('explorer_duels').select('id, winner_id, loser_id, draw, round, near, counts').order('created_at').order('id').range(from, to));
+  table('explorer_duels').select('id, winner_id, loser_id, draw, counts').order('created_at').order('id').range(from, to));
 
 /** Each write is safe to repeat, so one that failed part way can simply be sent again */
 type Write = () => PromiseLike<{ error: DbError }>;
@@ -65,7 +65,7 @@ export function useExplorerProgress() {
     // Something here is still on its way to the database, so what came back is already old
     if (queue.current.length > 0) return;
     setHeard(new Set(h.data.map((r) => r.song_id)));
-    setDuels(d.data.map((r) => ({ id: r.id, winner: r.winner_id, loser: r.loser_id, draw: r.draw, round: r.round, near: r.near, counts: r.counts })));
+    setDuels(d.data.map((r) => ({ id: r.id, winner: r.winner_id, loser: r.loser_id, draw: r.draw, counts: r.counts })));
     setAvailable(true);
   }, []);
 
@@ -96,7 +96,7 @@ export function useExplorerProgress() {
   const addDuel = useCallback((duel: Duel) => {
     setDuels((old) => [...old, duel]);
     // The time comes from here, so results saved late still load back in the order they happened
-    const row = { id: duel.id, winner_id: duel.winner, loser_id: duel.loser, draw: duel.draw, round: duel.round, near: duel.near, counts: duel.counts, created_at: new Date().toISOString() };
+    const row = { id: duel.id, winner_id: duel.winner, loser_id: duel.loser, draw: duel.draw, counts: duel.counts, created_at: new Date().toISOString() };
     write(() => table('explorer_duels').upsert(row, { onConflict: 'id', ignoreDuplicates: true }));
   }, [write]);
 
@@ -120,7 +120,7 @@ export function useExplorerProgress() {
 
   const forgetDuels = useCallback(() => {
     setDuels([]);
-    write(() => table('explorer_duels').delete().gte('round', 1));
+    write(() => table('explorer_duels').delete().not('id', 'is', null));
   }, [write]);
 
   return { available, heard, duels, unsaved, markHeard, forgetHeard, addDuel, removeDuel, stopCounting, forgetDuels };

@@ -7,7 +7,7 @@ import { useExplorerProgress } from '../hooks/useExplorerProgress';
 import { useMyMate } from '../hooks/useMyMate';
 import type { Song } from '../types';
 import { addSongs, cutSong, EMPTY_LIST, moveSong, removeSong, TEN, topTen, voteChanges } from '../utils/explorerList';
-import { MIN_FACE_OFF } from '../utils/faceOff';
+import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
 import { onPreviewHeard } from '../utils/previewPlayer';
 import { SongArtwork } from './SongArtwork';
 import { ExplorerCull } from './ExplorerCull';
@@ -32,6 +32,15 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'unsaved', label: 'Not in my list' },
   { value: 'unheard', label: 'Not heard yet' },
 ];
+// Set while there are Face-off picks the list's order doesn't show yet, in case the page is closed before it does
+const WAITING_KEY = 'hottest100_faceoff_waiting';
+const setWaiting = (userId: string | null, waiting: boolean) => {
+  try {
+    if (waiting && userId) localStorage.setItem(WAITING_KEY, userId); else localStorage.removeItem(WAITING_KEY);
+  } catch { /* private browsing */ }
+};
+const isWaiting = (userId: string | null) => { try { return !!userId && localStorage.getItem(WAITING_KEY) === userId; } catch { return false; } };
+
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
 /**
@@ -103,6 +112,14 @@ export const Explorer: React.FC = () => {
     stopCounting((d) => d.winner === id || d.loser === id);
   }, [change, known, stopCounting]);
   const onCut = useCallback((id: string) => change((l) => cutSong(known(l), id)), [change, known]);
+
+  // Picks from a Face-off that was closed without stopping it first: put the list in their order now
+  const { duels } = progress;
+  useEffect(() => {
+    if (!canPlay || loadState !== 'ready' || game === 'faceoff' || !isWaiting(userId)) return;
+    setWaiting(userId, false);
+    change((l) => ({ ...known(l), songs: rankByDuels(known(l).songs, duels) }));
+  }, [canPlay, loadState, game, userId, duels, change, known]);
 
   // Clips played from the list count as heard too. Listen through waits for an answer, so closing it part way
   // through a song brings that song back next time
@@ -356,6 +373,7 @@ export const Explorer: React.FC = () => {
           songById={songById}
           progress={progress}
           onReorder={(ids) => change((l) => ({ ...known(l), songs: ids }))}
+          onWaiting={(waiting) => setWaiting(userId, waiting)}
           onClose={() => setGame(null)}
         />
       )}
