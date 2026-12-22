@@ -42,7 +42,8 @@ export function useExplorerAvailable(): boolean | null {
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 const SAVE_DELAY = 500;
-const MAX_UNDO = 50;
+// Enough to step all the way back through a Cull round or a long listen
+const MAX_UNDO = 500;
 
 /**
  * The signed-in login's own list, saved a moment after each change. Only one save runs at a time, and each
