@@ -632,6 +632,12 @@ $primary: var(--brand-primary, #2552c8);
 
     &:hover:not(:disabled) { background: color-mix(in srgb, #2552c8 8%, transparent); }
     &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    &.is-new {
+        background: $primary;
+        color: white;
+        &:hover:not(:disabled) { background: color-mix(in srgb, #2552c8 85%, black); }
+    }
 }
 
 .picks-regen-hint {

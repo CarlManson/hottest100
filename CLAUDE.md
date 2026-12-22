@@ -253,8 +253,9 @@ The app includes an optional AI feature powered by Claude (Anthropic API) that g
   - With only one of the two (older data): a button for the missing one
   - Once both exist: **🏷️ Regenerate Nickname** (label only) and **✨ Regenerate Profile** (music taste description only)
 - Separate 24-hour cooldowns for each generation type
-- Requires member to have at least one vote
-- **Regenerate AI profiles** under Who's playing (`regenerateMateProfiles` in AppContext) redoes nickname + profile for every mate on the list with picks, one at a time with unique labels, skipping mates on either cooldown (`canRegenerateMateProfile`)
+- Requires all 10 picks, for every role (`hasFullTopTen` in `src/utils/fullTopTen.ts`; `generate-profile` counts the saved votes too). Profiles made before the rule stay
+- **Regenerate AI profiles** under Who's playing (`regenerateMateProfiles` in AppContext) redoes nickname + profile for every mate on the list with all 10 picks, one at a time with unique labels, skipping mates on either cooldown (`canRegenerateMateProfile`)
+- **Generate new AI profiles**, before it, runs the same thing for only the mates with neither a nickname nor a profile (`matesNeedingProfile`); it hides when there are none, and Regenerate hides until someone has one
 - Only the Admin can clear cooldowns (Settings → AI Prompts → Reset rate limit). `supabase-add-cooldown-guard.sql` adds a trigger on `member_profiles` that stops anyone else winding a timestamp back or saving inside the 24 hours, and `generate-profile` refuses a single-mate call on cooldown (429) for everyone but the Admin
 
 **Data Flow:**
