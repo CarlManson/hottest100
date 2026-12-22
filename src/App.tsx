@@ -28,6 +28,7 @@ import { PasswordInput } from './components/PasswordInput';
 import { useFirstScreenReady } from './hooks/useFirstScreenReady';
 import { useGroupView } from './hooks/useGroupView';
 import { useMyMate } from './hooks/useMyMate';
+import { hasOwnPicks } from './utils/hasOwnPicks';
 
 type Tab = 'home' | 'tv' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
 
@@ -50,6 +51,7 @@ function AppContent() {
   const firstScreenReady = useFirstScreenReady(authReady, loading);
   const [showLoginModal, setShowLoginModal] = useState(false);
   // Where to go after logging in: Home, or Mates & Picks when the login came from "Add you and your mates"
+  // (still Home if one of their mates already has picks)
   const [loginNext, setLoginNext] = useState<Tab | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [homeScrolled, setHomeScrolled] = useState(false);
@@ -149,8 +151,8 @@ function AppContent() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, [isAuthenticated]);
 
-  const handleLogin = () => {
-    const next = loginNext ?? 'home';
+  const handleLogin = (alreadyPicked: boolean) => {
+    const next = alreadyPicked ? 'home' : loginNext ?? 'home';
     setActiveTab(next);
     updateHash(next);
     setLoginNext(null);
@@ -371,13 +373,14 @@ function AppContent() {
                 setSigningIn(true);
                 setLoginError('');
                 const error = await signIn(username, password);
+                const alreadyPicked = !error && loginNext === 'voting' && await hasOwnPicks();
                 setSigningIn(false);
                 if (error) {
                   setLoginError(error);
                   setPassword('');
                 } else {
                   closeLoginModal();
-                  handleLogin();
+                  handleLogin(alreadyPicked);
                 }
               }} className="space-y-4">
                 <div>

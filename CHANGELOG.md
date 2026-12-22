@@ -5,6 +5,9 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Changed — logging in goes to Home once you've picked
+- Logging in from Home opens Mates & Picks only for people who haven't picked anything yet. If any mate they added already has a pick, they stay on Home
+
 ### Changed — no party menu for visitors before the countdown
 - Logged-out visitors no longer see the party menu on Home until the countdown starts, because there's nothing on the page for it to filter. Anyone logged in still sees it
 
