@@ -3,8 +3,7 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-add-explorer-games.sql` to switch on Listen through and Face-off. They stay hidden until then
-- Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
+- Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
 ### Added — Listen through, Face-off and Cull round in Explorer
 - **Listen through** plays the clips one after another with two buttons, Skip and Add. It follows the search, sort and filters on the page, can shuffle, and picks up where you left off on any device. There's a **Not heard yet** filter too
