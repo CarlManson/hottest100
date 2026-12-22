@@ -1,11 +1,18 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useCountdown } from '../hooks/useCountdownSettings';
 import { useExplorerList } from '../hooks/useExplorerList';
+import { useExplorerProgress } from '../hooks/useExplorerProgress';
 import { useMyMate } from '../hooks/useMyMate';
+import type { Song } from '../types';
 import { addSongs, cutSong, EMPTY_LIST, moveSong, removeSong, TEN, topTen, voteChanges } from '../utils/explorerList';
+import { MIN_FACE_OFF } from '../utils/faceOff';
+import { onPreviewHeard } from '../utils/previewPlayer';
 import { SongArtwork } from './SongArtwork';
+import { ExplorerCull } from './ExplorerCull';
+import { ExplorerFaceOff } from './ExplorerFaceOff';
+import { ExplorerListen } from './ExplorerListen';
 import { ExplorerPaste } from './ExplorerPaste';
 import { ExplorerRanking } from './ExplorerRanking';
 import { ExplorerSheet } from './ExplorerSheet';
@@ -18,11 +25,12 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'title', label: 'Song' },
   { value: 'popular', label: 'Most picked' },
 ];
-type Filter = 'aussie' | 'lav' | 'unsaved';
+type Filter = 'aussie' | 'lav' | 'unsaved' | 'unheard';
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'aussie', label: 'Aussie' },
   { value: 'lav', label: 'Like A Version' },
   { value: 'unsaved', label: 'Not in my list' },
+  { value: 'unheard', label: 'Not heard yet' },
 ];
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
@@ -42,12 +50,18 @@ export const Explorer: React.FC = () => {
   const { list: saved, loadState, saveState, saveError, notice, change, undo, canUndo, retrySave, retryLoad } =
     useExplorerList(limited ? refreshAccess : undefined);
 
+  const progress = useExplorerProgress();
+  const { heard, markHeard, stopCounting } = progress;
+  const canPlay = progress.available && !locked;
+
   const [view, setView] = useState<'songs' | 'list'>('songs');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('artist');
   const [filters, setFilters] = useState<Filter[]>([]);
   const [pasting, setPasting] = useState(false);
   const [voting, setVoting] = useState(false);
+  const [game, setGame] = useState<'cull' | 'faceoff' | null>(null);
+  const [listening, setListening] = useState<Song[] | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
   const panelsRef = useRef<HTMLDivElement>(null);
 
@@ -78,12 +92,28 @@ export const Explorer: React.FC = () => {
     (!term || s.title.toLowerCase().includes(term) || s.artist.toLowerCase().includes(term)) &&
     (!filters.includes('aussie') || s.isAustralian) &&
     (!filters.includes('lav') || /like a version/i.test(s.title)) &&
-    (!filters.includes('unsaved') || !inList.has(s.id)));
+    (!filters.includes('unsaved') || !inList.has(s.id)) &&
+    (!filters.includes('unheard') || !heard.has(s.id)));
 
   // Edits work on what's shown, so ranks match what the person sees
   const known = useCallback((l: typeof saved) => ({ songs: l.songs.filter((id) => songById.has(id)), cut: l.cut.filter((id) => songById.has(id)) }), [songById]);
-  const onMove = useCallback((id: string, rank: number) => change((l) => moveSong(known(l), id, rank)), [change, known]);
+  const onMove = useCallback((id: string, rank: number) => {
+    change((l) => moveSong(known(l), id, rank));
+    // Moving a song by hand beats its old face-off results: it starts again from its new spot
+    stopCounting((d) => d.winner === id || d.loser === id);
+  }, [change, known, stopCounting]);
   const onCut = useCallback((id: string) => change((l) => cutSong(known(l), id)), [change, known]);
+
+  // Clips played from the list count as heard too. Listen through waits for an answer, so closing it part way
+  // through a song brings that song back next time
+  const songByClip = useMemo(() => new Map(songs.map((s) => [s.previewUrl, s.id])), [songs]);
+  useEffect(() => {
+    if (!canPlay || listening) return;
+    return onPreviewHeard((url) => {
+      const id = songByClip.get(url);
+      if (id && !heard.has(id)) markHeard(id);
+    });
+  }, [canPlay, listening, songByClip, heard, markHeard]);
 
   const editableMates = familyMembers.filter((m) => isStaff || (!!userId && m.ownerId === userId));
   const me = editableMates.find((m) => m.id === myMateId)
@@ -92,6 +122,9 @@ export const Explorer: React.FC = () => {
   const myVotes = me ? me.votes.map((v) => v.songId) : [];
   const changes = voteChanges(ten, myVotes);
   const differs = changes.goingIn.length + changes.comingOut.length > 0;
+
+  // What Listen through plays: the songs on show that have a clip and haven't been heard or saved
+  const toHear = shown.filter((s) => s.previewUrl && !heard.has(s.id) && !inList.has(s.id));
 
   const showView = (next: 'songs' | 'list') => {
     setView(next);
@@ -147,6 +180,12 @@ export const Explorer: React.FC = () => {
             <h3 className="explorer-panel-title">All songs <span>{shown.length === songs.length ? songs.length.toLocaleString() : `${shown.length.toLocaleString()} of ${songs.length.toLocaleString()}`}</span></h3>
             {!locked && <button type="button" className="explorer-secondary is-small" onClick={() => setPasting(true)}>Paste a list</button>}
           </div>
+          {canPlay && (
+            <button type="button" className="explorer-listen" onClick={() => setListening(toHear)}>
+              <Icon name="play" />
+              <span><strong>Listen through</strong><span>{toHear.length === 0 ? 'Nothing left to hear' : `${toHear.length.toLocaleString()} ${heard.size > 0 ? 'left' : 'clips'}, one after another`}</span></span>
+            </button>
+          )}
           <input
             type="search"
             className="explorer-search"
@@ -166,7 +205,7 @@ export const Explorer: React.FC = () => {
             </div>
             <div className="song-sort" role="group" aria-label="Only show">
               <span className="song-sort-label" aria-hidden="true">Only</span>
-              {FILTERS.map(({ value, label }) => {
+              {FILTERS.filter((f) => f.value !== 'unheard' || progress.available).map(({ value, label }) => {
                 const on = filters.includes(value);
                 return (
                   <button key={value} type="button" aria-pressed={on} className={`song-sort-option${on ? ' is-active' : ''}`} onClick={() => setFilters(on ? filters.filter((f) => f !== value) : [...filters, value])}>
@@ -259,6 +298,16 @@ export const Explorer: React.FC = () => {
                   )}
                 </div>
               )}
+              {!locked && (list.songs.length > TEN || (canPlay && list.songs.length >= MIN_FACE_OFF)) && (
+                <div className="explorer-games">
+                  {canPlay && list.songs.length >= MIN_FACE_OFF && (
+                    <button type="button" className="explorer-secondary" onClick={() => setGame('faceoff')}><strong>Face-off</strong><span>Two at a time, to find your order</span></button>
+                  )}
+                  {list.songs.length > TEN && (
+                    <button type="button" className="explorer-secondary" onClick={() => setGame('cull')}><strong>Cull round</strong><span>One at a time, keep or cut</span></button>
+                  )}
+                </div>
+              )}
               <ExplorerRanking ids={list.songs} songById={songById} locked={locked} onMove={onMove} onCut={onCut} onMoreFor={setMovingId} />
               {list.songs.length < TEN && !locked && <p className="explorer-togo">{TEN - list.songs.length} more to fill your ten</p>}
             </>
@@ -288,6 +337,28 @@ export const Explorer: React.FC = () => {
         </section>
       </div>
 
+      {listening && (
+        <ExplorerListen
+          songs={listening}
+          only={[...FILTERS.filter((f) => filters.includes(f.value) && f.value !== 'unsaved' && f.value !== 'unheard').map((f) => f.label), ...(term ? [`“${search.trim()}”`] : [])].join(', ') || undefined}
+          unsaved={progress.unsaved}
+          onHeard={markHeard}
+          onUnheard={progress.forgetHeard}
+          onAdd={(id) => change((l) => addSongs(known(l), [id]))}
+          onUndoAdd={undo}
+          onClose={() => setListening(null)}
+        />
+      )}
+      {game === 'cull' && <ExplorerCull ids={list.songs} songById={songById} onCut={onCut} onUndoCut={undo} onClose={() => setGame(null)} />}
+      {game === 'faceoff' && (
+        <ExplorerFaceOff
+          ids={list.songs}
+          songById={songById}
+          progress={progress}
+          onReorder={(ids) => change((l) => ({ ...known(l), songs: ids }))}
+          onClose={() => setGame(null)}
+        />
+      )}
       {pasting && <ExplorerPaste songs={songs} have={list.songs} onAdd={(ids) => { change((l) => addSongs(known(l), ids)); setView('list'); }} onClose={() => setPasting(false)} />}
       {voting && <ExplorerVotes ten={ten} songById={songById} mates={editableMates} startOn={me?.id} onClose={() => setVoting(false)} />}
       {moving && movingRank && (

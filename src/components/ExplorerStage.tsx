@@ -1,0 +1,97 @@
+import React, { useEffect, useRef, useState } from 'react';
+import type { Song } from '../types';
+import { stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
+import { Icon } from './icons/Icon';
+
+interface StageProps {
+  title: string;
+  /** e.g. "312 to go" */
+  status?: React.ReactNode;
+  autoPlay?: [boolean, (on: boolean) => void];
+  unsaved?: boolean;
+  /** Arrow keys, on a computer */
+  keys?: Partial<Record<'ArrowLeft' | 'ArrowRight' | 'ArrowDown' | 'Backspace', () => void>>;
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+/** The full-screen dark stage that Listen through, Cull round and Face-off play on */
+export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, unsaved, keys, onClose, children }) => {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog?.open) dialog?.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.documentElement.style.overflow = ''; stopPreview(); };
+  }, []);
+
+  // On the window, because focus is lost each time an answer swaps the buttons for the next song's
+  const keysRef = useRef(keys);
+  useEffect(() => { keysRef.current = keys; });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const run = keysRef.current?.[e.key as keyof NonNullable<StageProps['keys']>];
+      // Not while a key is held down, or one long press would answer several
+      if (!run || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      run();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="explorer-stage"
+      aria-labelledby="explorer-stage-title"
+      onClose={onClose}
+    >
+      <div className="explorer-stage-body">
+        <header className="explorer-stage-header">
+          <div className="explorer-stage-heading">
+            <h3 id="explorer-stage-title">{title}</h3>
+            {status && <p role="status">{status}</p>}
+          </div>
+          {autoPlay && (
+            <button type="button" className="explorer-stage-sound" aria-pressed={autoPlay[0]} onClick={() => autoPlay[1](!autoPlay[0])}>
+              Autoplay {autoPlay[0] ? 'on' : 'off'}
+            </button>
+          )}
+          <button type="button" className="explorer-icon-button" aria-label="Close" onClick={() => ref.current?.close()}><Icon name="close" /></button>
+        </header>
+        {unsaved && <p className="explorer-error" role="alert">Not saved yet. Your answers will save when you're back online.</p>}
+        {children}
+      </div>
+    </dialog>
+  );
+};
+
+/** Big album art with a play button and how far through the clip it is */
+export const StageArt: React.FC<{ song: Song }> = ({ song }) => {
+  const playing = usePreviewPlaying(song.previewUrl);
+  const progress = usePreviewProgress(song.previewUrl);
+  const [broken, setBroken] = useState(false);
+  return (
+    <div className="explorer-art">
+      {song.thumbnail && !broken
+        ? <img src={song.thumbnail} alt="" onError={() => setBroken(true)} />
+        : <span className="explorer-art-blank"><Icon name="music" /></span>}
+      {song.previewUrl && (
+        <>
+          <button type="button" className="explorer-art-play" aria-label={`${playing ? 'Pause' : 'Play'} ${song.title}`} onClick={() => togglePreview(song.previewUrl!)}>
+            <Icon name={playing ? 'pause' : 'play'} />
+          </button>
+          <span className="explorer-art-progress" aria-hidden="true"><span style={{ transform: `scaleX(${progress})` }} /></span>
+        </>
+      )}
+    </div>
+  );
+};
+
+export const StageSongText: React.FC<{ song: Song }> = ({ song }) => (
+  <div className="explorer-stage-song">
+    <p className="explorer-stage-song-title">{song.title}</p>
+    <p className="explorer-stage-song-artist">{song.artist}{song.isAustralian && <span className="explorer-aus">AUS</span>}</p>
+  </div>
+);

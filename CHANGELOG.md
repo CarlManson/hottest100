@@ -3,7 +3,15 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
+- Run `supabase-add-explorer-games.sql` to switch on Listen through and Face-off. They stay hidden until then
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
+
+### Added — Listen through, Face-off and Cull round in Explorer
+- **Listen through** plays the clips one after another with two buttons, Skip and Add. It follows the search, sort and filters on the page, can shuffle, and picks up where you left off on any device. There's a **Not heard yet** filter too
+- **Face-off** plays two songs against each other and you pick the one you like more. Nobody gets knocked out: winners gain weight, losers drop some, and beating a higher song counts for more. Every song plays once a round against someone new, and the list reorders after each round with arrows for what moved and what crossed the line. You can go back to the old order, stop part way and carry on later, or play only the songs near the line
+- Moving a song by hand beats its old Face-off results
+- **Cull round** goes through the list from the bottom, one song at a time: Keep or Cut. It stops to tell you when you're down to ten
+- All three can go back a step, and work with the arrow keys on a computer
 
 ### Added — Explorer
 - A new page for anyone logged in: go through every song, save as many as you like to **My list**, and put them in order by dragging. A line under number 10 shows which songs are in your ten
