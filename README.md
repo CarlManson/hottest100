@@ -23,6 +23,7 @@ Picks lock when the countdown starts.
 
 - **Mates & Picks**: a guided flow. Add yourself and your mates, search the songs (with album art and 30-second previews), build a top 10 and tip the winner. Can't find a song? Add it, with a check for lookalikes so nobody adds the same song twice
 - **Player logins**: each person can have their own username and password, made from a join link. Players change only their own mates and picks, and everyone can see everyone's picks
+- **Explorer**: anyone logged in can save as many songs as they like, rank them by dragging, cut them down and send the top ten to their votes. Each list is private to its login
 - **Parties**: split mates into groups (family, work, the netball team). Home, the leaderboard and TV mode can show one party at a time, and each party has its own link. Parties can be closed so only their maker and the Admin/Host can add people
 - **Pick the winner**: each mate tips one song to finish #1 for a +50 bonus
 - **Home**: before the countdown, a big timer over a wall of album covers. During it, the song that just played, the podium, the climb to #1, the leaderboard, latest songs, tips and crowd favourites
@@ -82,10 +83,10 @@ Create a Supabase project, then in the SQL Editor run these files from this repo
 2. `supabase-add-quip-column.sql`, `supabase-add-song-unique-index.sql`, `supabase-add-song-previews.sql`, `supabase-add-winner-pick.sql`, `supabase-add-push.sql`
 3. Logins: in Authentication, turn off sign-ups and create an Admin (and optionally a Host) user, then run `supabase-add-roles.sql` (it has the steps at the top)
 4. `supabase-lock-writes.sql` once both logins work
-5. Players: `supabase-add-players.sql`, then `supabase-add-party-joining.sql`, `supabase-add-avatars.sql`, `supabase-add-cooldown-guard.sql`, `supabase-add-song-requests.sql`, `supabase-add-join-links.sql`, `supabase-add-join-link-labels.sql`, `supabase-harden-player-writes.sql`, `supabase-add-restricted-links.sql`, `supabase-limit-mate-names.sql`, `supabase-add-idle-player-cleanup.sql`, `supabase-limit-song-requests.sql`, `supabase-add-hidden-parties.sql`, `supabase-require-party.sql`
+5. Players: `supabase-add-players.sql`, then `supabase-add-party-joining.sql`, `supabase-add-avatars.sql`, `supabase-add-cooldown-guard.sql`, `supabase-add-song-requests.sql`, `supabase-add-join-links.sql`, `supabase-add-join-link-labels.sql`, `supabase-harden-player-writes.sql`, `supabase-add-restricted-links.sql`, `supabase-limit-mate-names.sql`, `supabase-add-idle-player-cleanup.sql`, `supabase-limit-song-requests.sql`, `supabase-add-hidden-parties.sql`, `supabase-require-party.sql`, `supabase-add-explorer.sql`
 6. `supabase-lock-hottest-200.sql`
 
-Every file is safe to run twice. Undo files: `supabase-unlock-writes.sql`, `supabase-remove-players.sql`, `supabase-remove-join-links.sql`, `supabase-remove-restricted-links.sql`, `supabase-remove-idle-player-cleanup.sql`, `supabase-remove-hidden-parties.sql`, `supabase-remove-require-party.sql`.
+Every file is safe to run twice. Undo files: `supabase-unlock-writes.sql`, `supabase-remove-players.sql`, `supabase-remove-join-links.sql`, `supabase-remove-restricted-links.sql`, `supabase-remove-idle-player-cleanup.sql`, `supabase-remove-hidden-parties.sql`, `supabase-remove-require-party.sql`, `supabase-remove-explorer.sql`. If you run `supabase-add-idle-player-cleanup.sql` or `supabase-limit-song-requests.sql` again, run `supabase-add-explorer.sql` after it.
 
 ### 2. Edge functions
 

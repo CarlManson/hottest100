@@ -1,0 +1,52 @@
+/** Someone's Explorer list: ranked songs, best first (the first ten are their ten), and the ones they cut */
+export interface ExplorerList {
+  songs: string[];
+  cut: string[];
+}
+
+export const TEN = 10;
+export const EMPTY_LIST: ExplorerList = { songs: [], cut: [] };
+
+const without = (ids: string[], id: string) => ids.filter((x) => x !== id);
+
+/** Adds songs to the bottom, in order. Ones already in the list stay where they are; cut ones come back. */
+export function addSongs(list: ExplorerList, ids: string[]): ExplorerList {
+  const have = new Set(list.songs);
+  const fresh = [...new Set(ids)].filter((id) => !have.has(id));
+  if (fresh.length === 0) return list;
+  const added = new Set(fresh);
+  return { songs: [...list.songs, ...fresh], cut: list.cut.filter((id) => !added.has(id)) };
+}
+
+/** Takes a song out altogether (it doesn't go to the cut pile) */
+export const removeSong = (list: ExplorerList, id: string): ExplorerList => ({ songs: without(list.songs, id), cut: list.cut });
+
+/** Moves a song to the cut pile, newest first */
+export const cutSong = (list: ExplorerList, id: string): ExplorerList => ({
+  songs: without(list.songs, id),
+  cut: [id, ...without(list.cut, id)],
+});
+
+/** Moves a song so it ends up at `rank` (1 = top). Ranks past either end go to that end. */
+export function moveSong(list: ExplorerList, id: string, rank: number): ExplorerList {
+  const from = list.songs.indexOf(id);
+  if (from === -1) return list;
+  const rest = without(list.songs, id);
+  const to = Math.min(Math.max(Math.round(rank) - 1, 0), rest.length);
+  if (to === from) return list;
+  return { songs: [...rest.slice(0, to), id, ...rest.slice(to)], cut: list.cut };
+}
+
+export const topTen = (list: ExplorerList) => list.songs.slice(0, TEN);
+
+export const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+export const sameList = (a: ExplorerList, b: ExplorerList) => sameIds(a.songs, b.songs) && sameIds(a.cut, b.cut);
+
+/** What sending `ten` would change about someone's current picks */
+export function voteChanges(ten: string[], votes: string[]) {
+  return {
+    goingIn: ten.filter((id) => !votes.includes(id)),
+    comingOut: votes.filter((id) => !ten.includes(id)),
+    staying: ten.filter((id) => votes.includes(id)),
+  };
+}

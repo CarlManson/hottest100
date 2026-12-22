@@ -48,6 +48,8 @@ interface AppContextType extends AppState {
   addSong: (song: Omit<Song, 'id'>) => Promise<void>;
   addSongs: (songs: Omit<Song, 'id'>[]) => Promise<void>;
   /** One missing song from Mates & Picks (any login). Hands back the existing song if it's already in. */
+  /** Swaps a mate's picks for these songs, in order, in one step (set_mate_votes in supabase-add-explorer.sql) */
+  setMateVotes: (memberId: string, songIds: string[]) => Promise<void>;
   requestSong: (title: string, artist: string, isAustralian: boolean) => Promise<{ id: string; alreadyThere: boolean }>;
   removeSong: (songId: string) => Promise<void>;
   /** Resolves to the new mate's id. `isMe` links it to the signed-in player's login. */
@@ -690,6 +692,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  const setMateVotes = async (memberId: string, songIds: string[]) => {
+    const { error } = await (supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{ error: { message: string } | null }>)('set_mate_votes', { p_member: memberId, p_songs: songIds });
+    if (error) {
+      console.error('Error sending votes:', error);
+      throw error;
+    }
+    await loadFamilyMembers();
+  };
+
   const setWinnerPick = async (memberId: string, songId: string | null) => {
     const { error } = await (supabase
       .from('family_members') as any)
@@ -918,6 +932,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (groupsAvailable) {
       await (supabase.from('groups' as never) as any).delete().neq('id', '00000000-0000-0000-0000-000000000000');
     }
+    // Everyone's Explorer list goes with the season's songs (missing until supabase-add-explorer.sql is run)
+    const { error: listsError } = await (supabase.rpc as unknown as (fn: string) => Promise<{ error: { code?: string } | null }>)('clear_explorer_lists');
+    if (listsError && listsError.code !== 'PGRST202') console.error('Error clearing Explorer lists:', listsError);
     await loadGroups();
   };
 
@@ -1301,6 +1318,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setMateInGroup,
         addSong,
         addSongs,
+        setMateVotes,
         requestSong,
         removeSong,
         addFamilyMember,

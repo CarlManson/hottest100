@@ -18,6 +18,7 @@ import { AvatarEditor } from './AvatarEditor';
 import { useGroupView } from '../hooks/useGroupView';
 import { WINNER_PICK_BONUS } from '../utils/scoring';
 import { MAX_MATE_NAME_LENGTH } from '../utils/mateName';
+import { useExplorerAvailable } from '../hooks/useExplorerList';
 import { hasFullTopTen } from '../utils/fullTopTen';
 
 /** How the Find songs list is ordered. Remembered per browser. */
@@ -66,6 +67,7 @@ export const VotingInterface: React.FC = () => {
   // maxMates: mates a player can add besides themselves (10, or fewer from their join link; the
   // database checks the same in guard_player_mates). partyLocked: their join link keeps them in its party.
   const [myMateId] = useMyMate();
+  const explorerAvailable = useExplorerAvailable();
   const { isStaff, isAdmin, isPlayer, userId, displayName, username, maxMates, partyLocked, homePartyId, picksDueAt } = useAuth();
   const soloLogin = isPlayer && maxMates === 0;
   const [newMemberName, setNewMemberName] = useState('');
@@ -445,6 +447,11 @@ export const VotingInterface: React.FC = () => {
           <p className="picks-intro-note">
             Picks save as you go. Change them any time until the countdown starts
             {countdownDate ? `, ${countdownDate.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}.
+          </p>
+        )}
+        {!countdownUnderway && explorerAvailable && songs.length > 0 && (
+          <p className="picks-intro-note">
+            Not sure yet? <a href="#explorer" className="picks-intro-link">Try Explorer</a> to save as many songs as you like and rank them down to ten.
           </p>
         )}
         {/* Limited join links: logins with fewer than 2 picks are removed (supabase-add-idle-player-cleanup.sql) */}

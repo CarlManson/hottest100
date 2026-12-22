@@ -1,0 +1,318 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
+import { useCountdown } from '../hooks/useCountdownSettings';
+import { useExplorerList } from '../hooks/useExplorerList';
+import { useMyMate } from '../hooks/useMyMate';
+import { addSongs, cutSong, EMPTY_LIST, moveSong, removeSong, TEN, topTen, voteChanges } from '../utils/explorerList';
+import { SongArtwork } from './SongArtwork';
+import { ExplorerPaste } from './ExplorerPaste';
+import { ExplorerRanking } from './ExplorerRanking';
+import { ExplorerSheet } from './ExplorerSheet';
+import { ExplorerVotes } from './ExplorerVotes';
+import { Icon } from './icons/Icon';
+
+type Sort = 'artist' | 'title' | 'popular';
+const SORTS: { value: Sort; label: string }[] = [
+  { value: 'artist', label: 'Artist' },
+  { value: 'title', label: 'Song' },
+  { value: 'popular', label: 'Most picked' },
+];
+type Filter = 'aussie' | 'lav' | 'unsaved';
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'aussie', label: 'Aussie' },
+  { value: 'lav', label: 'Like A Version' },
+  { value: 'unsaved', label: 'Not in my list' },
+];
+const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+
+/**
+ * Explorer: save any number of songs from the full list, rank them, cut them down, and send the top ten to
+ * your votes. The list is private to the login (supabase-add-explorer.sql).
+ */
+export const Explorer: React.FC = () => {
+  const { songs, familyMembers, countdownResults, hottest200Results } = useApp();
+  const { isStaff, isPlayer, userId, maxMates, picksDueAt, refreshAccess } = useAuth();
+  const [myMateId] = useMyMate();
+  const countdown = useCountdown();
+  const locked = (countdown.isEnabled && countdown.isStarted) || countdownResults.length > 0 || hottest200Results.length > 0;
+
+  // A saved list can hold someone's spot on a limited join link for longer, so show the new deadline
+  const limited = isPlayer && maxMates < 10;
+  const { list: saved, loadState, saveState, saveError, notice, change, undo, canUndo, retrySave, retryLoad } =
+    useExplorerList(limited ? refreshAccess : undefined);
+
+  const [view, setView] = useState<'songs' | 'list'>('songs');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<Sort>('artist');
+  const [filters, setFilters] = useState<Filter[]>([]);
+  const [pasting, setPasting] = useState(false);
+  const [voting, setVoting] = useState(false);
+  const [movingId, setMovingId] = useState<string | null>(null);
+  const panelsRef = useRef<HTMLDivElement>(null);
+
+  const songById = useMemo(() => new Map(songs.map((s) => [s.id, s])), [songs]);
+  // Songs can leave the catalogue (an added song nobody uses is removed), so only show ones that are still there
+  const list = useMemo(() => ({
+    songs: saved.songs.filter((id) => songById.has(id)),
+    cut: saved.cut.filter((id) => songById.has(id)),
+  }), [saved, songById]);
+  const inList = useMemo(() => new Map(list.songs.map((id, i) => [id, i + 1])), [list.songs]);
+  const ten = topTen(list);
+
+  const pickCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of familyMembers) for (const v of m.votes) counts.set(v.songId, (counts.get(v.songId) ?? 0) + 1);
+    return counts;
+  }, [familyMembers]);
+
+  const ordered = useMemo(() => {
+    const byArtist = (a: typeof songs[number], b: typeof songs[number]) => compareText(a.artist, b.artist) || compareText(a.title, b.title);
+    return [...songs].sort(
+      sort === 'title' ? (a, b) => compareText(a.title, b.title) || compareText(a.artist, b.artist)
+        : sort === 'popular' ? (a, b) => (pickCounts.get(b.id) ?? 0) - (pickCounts.get(a.id) ?? 0) || byArtist(a, b)
+        : byArtist);
+  }, [songs, sort, pickCounts]);
+  const term = search.trim().toLowerCase();
+  const shown = ordered.filter((s) =>
+    (!term || s.title.toLowerCase().includes(term) || s.artist.toLowerCase().includes(term)) &&
+    (!filters.includes('aussie') || s.isAustralian) &&
+    (!filters.includes('lav') || /like a version/i.test(s.title)) &&
+    (!filters.includes('unsaved') || !inList.has(s.id)));
+
+  // Edits work on what's shown, so ranks match what the person sees
+  const known = useCallback((l: typeof saved) => ({ songs: l.songs.filter((id) => songById.has(id)), cut: l.cut.filter((id) => songById.has(id)) }), [songById]);
+  const onMove = useCallback((id: string, rank: number) => change((l) => moveSong(known(l), id, rank)), [change, known]);
+  const onCut = useCallback((id: string) => change((l) => cutSong(known(l), id)), [change, known]);
+
+  const editableMates = familyMembers.filter((m) => isStaff || (!!userId && m.ownerId === userId));
+  const me = editableMates.find((m) => m.id === myMateId)
+    ?? editableMates.find((m) => m.userId === userId)
+    ?? editableMates.find((m) => m.ownerId === userId);
+  const myVotes = me ? me.votes.map((v) => v.songId) : [];
+  const changes = voteChanges(ten, myVotes);
+  const differs = changes.goingIn.length + changes.comingOut.length > 0;
+
+  const showView = (next: 'songs' | 'list') => {
+    setView(next);
+    // Down a long list, the other tab would otherwise open part way down
+    if ((panelsRef.current?.getBoundingClientRect().top ?? 0) < 0) panelsRef.current?.scrollIntoView({ block: 'start' });
+  };
+
+  if (loadState !== 'ready') {
+    return (
+      <div className="explorer-page">
+        <h2 className="explorer-heading">Explorer</h2>
+        {loadState === 'loading'
+          ? <p className="explorer-intro" role="status">Getting your list…</p>
+          : <p className="explorer-intro" role="alert">Your list didn't load. <button type="button" className="explorer-link" onClick={() => void retryLoad()}>Try again</button></p>}
+      </div>
+    );
+  }
+
+  const moving = movingId ? songById.get(movingId) : undefined;
+  const movingRank = movingId ? inList.get(movingId) : undefined;
+  const moveTo = (rank: number) => { if (movingId) onMove(movingId, rank); setMovingId(null); };
+
+  return (
+    <div className="explorer-page">
+      <h2 className="explorer-heading">Explorer</h2>
+      <p className="explorer-intro">
+        {locked
+          ? 'The countdown has started, so your list is locked. You can still look through it.'
+          : 'Save every song you like, put them in order, then make your top ten your votes. Only you can see this list.'}
+      </p>
+      {!locked && limited && picksDueAt && editableMates.reduce((n, m) => n + m.votes.length, 0) < 2 && (
+        <p className="explorer-due">
+          Spots are limited. Yours is held until {picksDueAt.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.{' '}
+          {list.songs.length >= TEN
+            ? 'Make at least 2 songs your votes to keep it for good.'
+            : 'Save 10 songs here to hold it for 48 hours after your last change, or vote for at least 2 to keep it for good.'}
+        </p>
+      )}
+      {notice && <p className="explorer-notice" role="alert">{notice}</p>}
+
+      <div className="explorer-tabs" role="group" aria-label="Show">
+        <button type="button" className={`explorer-tab${view === 'songs' ? ' is-active' : ''}`} aria-pressed={view === 'songs'} onClick={() => showView('songs')}>
+          <Icon name="music" /> Songs
+        </button>
+        <button type="button" className={`explorer-tab${view === 'list' ? ' is-active' : ''}`} aria-pressed={view === 'list'} onClick={() => showView('list')}>
+          My list <span key={list.songs.length} className="explorer-tab-count">{list.songs.length}</span>
+        </button>
+      </div>
+
+      <div ref={panelsRef} className="explorer-panels">
+        <section className={`explorer-songs${view === 'songs' ? '' : ' is-hidden-phone'}`} aria-label="All songs">
+          <div className="explorer-panel-head">
+            <h3 className="explorer-panel-title">All songs <span>{shown.length === songs.length ? songs.length.toLocaleString() : `${shown.length.toLocaleString()} of ${songs.length.toLocaleString()}`}</span></h3>
+            {!locked && <button type="button" className="explorer-secondary is-small" onClick={() => setPasting(true)}>Paste a list</button>}
+          </div>
+          <input
+            type="search"
+            className="explorer-search"
+            placeholder="Search by song or artist"
+            aria-label="Search songs"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <div className="explorer-filters">
+            <div className="song-sort" role="radiogroup" aria-label="Sort songs by">
+              <span className="song-sort-label" aria-hidden="true">Sort</span>
+              {SORTS.map(({ value, label }) => (
+                <button key={value} type="button" role="radio" aria-checked={sort === value} className={`song-sort-option${sort === value ? ' is-active' : ''}`} onClick={() => setSort(value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="song-sort" role="group" aria-label="Only show">
+              <span className="song-sort-label" aria-hidden="true">Only</span>
+              {FILTERS.map(({ value, label }) => {
+                const on = filters.includes(value);
+                return (
+                  <button key={value} type="button" aria-pressed={on} className={`song-sort-option${on ? ' is-active' : ''}`} onClick={() => setFilters(on ? filters.filter((f) => f !== value) : [...filters, value])}>
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <ul className="explorer-song-list">
+            {shown.map((song) => {
+              const rank = inList.get(song.id);
+              return (
+                <li key={song.id} className={`explorer-song${rank ? ' is-saved' : ''}`}>
+                  <SongArtwork song={song} className="w-11 h-11 rounded" />
+                  <span className="explorer-song-text">
+                    <span className="explorer-song-title">{song.title}</span>
+                    <span className="explorer-song-artist">
+                      {song.artist}
+                      {song.isAustralian && <span className="explorer-aus">AUS</span>}
+                    </span>
+                  </span>
+                  {sort === 'popular' && !!pickCounts.get(song.id) && (
+                    <span className="song-pick-count">{pickCounts.get(song.id)} {pickCounts.get(song.id) === 1 ? 'pick' : 'picks'}</span>
+                  )}
+                  {rank && <span className="explorer-song-rank">#{rank}</span>}
+                  {!locked && (
+                    <button
+                      type="button"
+                      className={`song-add-button explorer-add${rank ? ' is-added' : ''}`}
+                      aria-pressed={!!rank}
+                      aria-label={rank ? `Take ${song.title} out of my list` : `Add ${song.title} to my list`}
+                      onClick={() => change((l) => (rank ? removeSong(known(l), song.id) : addSongs(known(l), [song.id])))}
+                    >
+                      <Icon name={rank ? 'check' : 'plus'} />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {shown.length === 0 && (
+            <p className="explorer-empty">
+              No songs match.{' '}
+              {(filters.length > 0 || term) && <button type="button" className="explorer-link" onClick={() => { setFilters([]); setSearch(''); }}>Show all songs</button>}
+            </p>
+          )}
+        </section>
+
+        <section className={`explorer-mine${view === 'list' ? '' : ' is-hidden-phone'}`} aria-label="My list">
+          <div className="explorer-panel-head">
+            <h3 className="explorer-panel-title">My list <span>{list.songs.length}</span></h3>
+            {!locked && (
+              <div className="explorer-list-tools">
+                <span className={`explorer-save is-${saveState}`} role="status">
+                  {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? <><Icon name="check" /> Saved</> : ''}
+                </span>
+                <button type="button" className="explorer-secondary is-small" disabled={!canUndo} onClick={undo}><Icon name="undo" /> Undo</button>
+              </div>
+            )}
+          </div>
+          {saveState === 'error' && (
+            <p className="explorer-error" role="alert">{saveError} <button type="button" className="explorer-link" onClick={() => void retrySave()}>Try again</button></p>
+          )}
+
+          {list.songs.length === 0 ? (
+            <div className="explorer-empty">
+              <p><strong>Nothing saved yet.</strong></p>
+              {!locked && <>
+                <p>Tap <Icon name="plus" /> on any song you like. Don't be picky, you can cut them down later.</p>
+                <div className="explorer-empty-actions">
+                  <button type="button" className="explorer-cta lg:hidden" onClick={() => showView('songs')}>Find songs</button>
+                  <button type="button" className="explorer-secondary" onClick={() => setPasting(true)}>Paste a list</button>
+                </div>
+              </>}
+            </div>
+          ) : (
+            <>
+              {!locked && (
+                <div className="explorer-send">
+                  <button type="button" className="explorer-cta" onClick={() => setVoting(true)}>
+                    Make {ten.length === 1 ? 'this my vote' : ten.length < TEN ? `these ${ten.length} my votes` : 'these my votes'}
+                  </button>
+                  {myVotes.length > 0 && (
+                    <p className="explorer-send-state">
+                      {differs
+                        ? `Different from ${me?.name}'s votes: ${changes.goingIn.length} to go in, ${changes.comingOut.length} to come out.`
+                        : <><Icon name="check" /> {me?.name}'s votes match these.</>}
+                    </p>
+                  )}
+                </div>
+              )}
+              <ExplorerRanking ids={list.songs} songById={songById} locked={locked} onMove={onMove} onCut={onCut} onMoreFor={setMovingId} />
+              {list.songs.length < TEN && !locked && <p className="explorer-togo">{TEN - list.songs.length} more to fill your ten</p>}
+            </>
+          )}
+
+          {list.cut.length > 0 && (
+            <details className="explorer-cut">
+              <summary>Cut songs ({list.cut.length})</summary>
+              <ul>
+                {list.cut.map((id) => {
+                  const song = songById.get(id)!;
+                  return (
+                    <li key={id} className="explorer-cut-song">
+                      <SongArtwork song={song} className="w-9 h-9 rounded" />
+                      <span className="explorer-song-text">
+                        <span className="explorer-song-title">{song.title}</span>
+                        <span className="explorer-song-artist">{song.artist}</span>
+                      </span>
+                      {!locked && <button type="button" className="explorer-secondary is-small" aria-label={`Put ${song.title} back`} onClick={() => change((l) => addSongs(known(l), [id]))}>Put back</button>}
+                    </li>
+                  );
+                })}
+              </ul>
+              {!locked && <button type="button" className="explorer-link" onClick={() => change((l) => ({ ...known(l), cut: EMPTY_LIST.cut }))}>Clear cut songs</button>}
+            </details>
+          )}
+        </section>
+      </div>
+
+      {pasting && <ExplorerPaste songs={songs} have={list.songs} onAdd={(ids) => { change((l) => addSongs(known(l), ids)); setView('list'); }} onClose={() => setPasting(false)} />}
+      {voting && <ExplorerVotes ten={ten} songById={songById} mates={editableMates} startOn={me?.id} onClose={() => setVoting(false)} />}
+      {moving && movingRank && (
+        <ExplorerSheet title="Move song" onClose={() => setMovingId(null)}>
+          <p className="explorer-paste-hint"><strong>{moving.title}</strong> by {moving.artist} is number {movingRank} of {list.songs.length}.</p>
+          <div className="explorer-move-options">
+            <button type="button" className="explorer-secondary" disabled={movingRank === 1} onClick={() => moveTo(1)}>To the top</button>
+            {movingRank > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN)}>Into my ten, at number 10</button>}
+            {movingRank <= TEN && list.songs.length > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN + 1)}>Just under the line</button>}
+            <button type="button" className="explorer-secondary" disabled={movingRank === list.songs.length} onClick={() => moveTo(list.songs.length)}>To the bottom</button>
+          </div>
+          <form
+            className="explorer-move-number"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const rank = Number(new FormData(e.currentTarget).get('rank'));
+              if (rank) moveTo(rank);
+            }}
+          >
+            <label htmlFor="explorer-move-rank">To number</label>
+            <input id="explorer-move-rank" name="rank" type="number" inputMode="numeric" min={1} max={list.songs.length} required />
+            <button type="submit" className="explorer-cta">Move</button>
+          </form>
+        </ExplorerSheet>
+      )}
+    </div>
+  );
+};

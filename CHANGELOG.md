@@ -3,7 +3,18 @@
 ## [Unreleased] - 2026-12-01
 
 ### Action needed
-- Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
+- Run `supabase-add-explorer.sql` to switch on Explorer. The menu link stays hidden until then
+- Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every SQL file before these has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
+
+### Added — Explorer
+- A new page for anyone logged in: go through every song, save as many as you like to **My list**, and put them in order by dragging. A line under number 10 shows which songs are in your ten
+- Search, sort, and filters for Aussie songs, Like A Versions and songs not in your list yet
+- **Paste a list** adds songs you've already chosen somewhere else, from typed lines or Spotify song links. It shows what it matched before adding anything
+- Songs can also be moved to the top, into the ten or to a number. Cut songs go to a pile you can put them back from, and every change can be undone
+- **Make these my votes** shows what goes in and what comes out before it changes a mate's picks, and can tip your number 1 as the winner too
+- Lists save as you go, follow your login to any device, and are private: nobody else can see them, the Admin included. They lock when the countdown starts, and Archive & Reset clears them
+- Players on limited join links who save 10 or more songs keep their spot for 48 hours after their last change. Changing a shorter list restarts the usual 6 hours
+- A song someone added stays while it's in anyone's list
 
 ### Added — say which mate you are any time
 - On Mates & Picks, the pencil next to a mate has a **This is me** tick box, which can be changed any time. The "You" tag shows on that mate in the list. Home only shows your standing once results are in, and logged-out visitors get **Not you?** beside it to clear a wrong one
