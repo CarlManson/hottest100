@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { CountdownResult, FamilyMember } from '../types';
 import { useMyMate } from '../hooks/useMyMate';
 import { ordinal, rankMap } from '../utils/ranks';
@@ -16,10 +16,12 @@ interface MyStandingProps {
 
 /**
  * "You're 3rd · 140 pts" for the mate on this device, or a "Which mate are you?" picker until they choose.
+ * Change brings the picker back at any time.
  * The choice is shared with song alerts and stays on this device only.
  */
 export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, countdownResults, hottest200Results }) => {
   const [myMateId, setMyMateId] = useMyMate();
+  const [changing, setChanging] = useState(false);
   const leaderboard = useMemo(
     () => getLeaderboard(members, countdownResults, hottest200Results),
     [members, countdownResults, hottest200Results],
@@ -27,40 +29,49 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
   const me = leaderboard.find(e => e.member.id === myMateId);
   const started = countdownResults.length + hottest200Results.length > 0;
 
-  if (members.length === 0) return null;
-  // Picked a mate who isn't in the party being shown
-  if (!me && allMembers.some(m => m.id === myMateId)) return null;
+  if (allMembers.length === 0) return null;
+  const mate = allMembers.find(m => m.id === myMateId);
 
-  if (!me) {
+  if (!mate || changing) {
     return (
       <div className="my-standing my-standing--pick">
         <label htmlFor="my-standing-select" className="my-standing-label">Which mate are you?</label>
         <select
           id="my-standing-select"
           className="my-standing-select"
-          value=""
-          onChange={(e) => setMyMateId(e.target.value || null)}
+          value={mate?.id ?? ''}
+          onChange={(e) => {
+            setMyMateId(e.target.value || null);
+            setChanging(false);
+          }}
         >
-          <option value="">Pick your name</option>
+          <option value="">{mate ? 'Nobody, just watching' : 'Pick your name'}</option>
           {[...allMembers].sort((a, b) => a.name.localeCompare(b.name)).map(m => (
             <option key={m.id} value={m.id}>{m.name}</option>
           ))}
         </select>
+        {mate && (
+          <button type="button" className="my-standing-change" onClick={() => setChanging(false)}>Cancel</button>
+        )}
       </div>
     );
   }
 
-  const rank = rankMap(leaderboard).get(me.member.id) ?? 0;
-  const tied = leaderboard.filter(e => e.score === me.score).length > 1;
+  const rank = me ? rankMap(leaderboard).get(me.member.id) ?? 0 : 0;
+  const tied = !!me && leaderboard.filter(e => e.score === me.score).length > 1;
 
   const jumpToRow = () => {
-    document.getElementById(`leaderboard-${me.member.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById(`leaderboard-${mate.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   return (
     <div className="my-standing">
-      <MateAvatar member={me.member} />
-      {started ? (
+      <MateAvatar member={mate} />
+      {started && !me ? (
+        <span className="my-standing-summary">
+          <span>You're <strong>{mate.name}</strong>, not in the party shown</span>
+        </span>
+      ) : started && me ? (
         <button type="button" className="my-standing-summary" onClick={jumpToRow} title={`${me.member.name}: show my row`}>
           {me.score === 0 ? (
             <span><strong>{me.member.name}</strong>, no points yet</span>
@@ -72,12 +83,11 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
         </button>
       ) : (
         <span className="my-standing-summary">
-          <span className="my-standing-name">{me.member.name}</span>
-          <span>{me.member.votes.length}/10 picks in</span>
+          <span>You're <strong>{mate.name}</strong></span>
         </span>
       )}
-      <button type="button" className="my-standing-change" onClick={() => setMyMateId(null)} aria-label="Not you? Change mate">
-        Not you?
+      <button type="button" className="my-standing-change" onClick={() => setChanging(true)} aria-label="Change which mate you are">
+        Change
       </button>
     </div>
   );

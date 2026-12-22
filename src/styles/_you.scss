@@ -108,11 +108,13 @@
 
   strong { color: var(--brand-primary); }
   .rank-move { font-size: 0.8rem; }
-  > span { white-space: nowrap; }
+  > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
-.my-standing-name {
-  font-weight: 800;
+.guide-whos-in .my-standing {
+  max-width: none;
+  margin-bottom: 1rem;
+  box-shadow: none;
 }
 
 .my-standing-change {
@@ -137,6 +139,7 @@
   border: 2px solid #e5e7eb;
   border-radius: 0.5rem;
   padding: 0.35rem 0.5rem;
+  max-width: 100%;
   font-weight: 600;
   background: white;
 }

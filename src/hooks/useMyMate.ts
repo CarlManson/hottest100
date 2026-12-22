@@ -54,6 +54,14 @@ const chosenBy = () => {
   }
 };
 
+const forgetChooser = () => {
+  try {
+    localStorage.removeItem(CHOSEN_BY_KEY);
+  } catch {
+    // Storage unavailable: nothing was saved
+  }
+};
+
 /**
  * Keeps "you" in step with the login. A player is their own mate until they pick otherwise. A mate chosen on
  * this browser before logging in, or under another login, only carries over if this login added them.
@@ -65,17 +73,22 @@ export function useMyMateForLogin(familyMembers: FamilyMember[]) {
   useEffect(() => {
     if (!userId) return;
     const own = familyMembers.find((m) => m.userId === userId);
-    if (!memberId) {
-      if (own) setMemberId(own.id);
-      return;
-    }
+    // Chosen under this login, including choosing nobody
     if (chosenBy() === userId) return;
     if (own) {
       setMemberId(own.id);
       return;
     }
+    if (!memberId) return;
     // Not loaded yet (or hidden from this login): decide once they turn up
     const chosen = familyMembers.find((m) => m.id === memberId);
-    if (chosen) setMemberId(chosen.ownerId === userId ? chosen.id : null);
+    if (!chosen) return;
+    if (chosen.ownerId === userId) {
+      setMemberId(chosen.id);
+      return;
+    }
+    setMemberId(null);
+    // Nobody chose this, so a player who adds themselves later still becomes "you"
+    forgetChooser();
   }, [userId, memberId, familyMembers, setMemberId]);
 }

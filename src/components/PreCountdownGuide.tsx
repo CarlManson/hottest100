@@ -16,6 +16,8 @@ interface PreCountdownGuideProps {
   onSelectMate: (member: FamilyMember) => void;
   /** Opens Mates & Picks (or the login box for visitors) */
   onAddClick?: () => void;
+  /** "Which mate are you?", shown above the list */
+  myStanding?: React.ReactNode;
   /** More to show under How it works (Home passes the crowd favourites and winner tips) */
   children?: React.ReactNode;
 }
@@ -37,6 +39,7 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
   getProfileForMember,
   onSelectMate,
   onAddClick,
+  myStanding,
   children,
 }) => {
   const when = formatCountdownDay(countdownDate);
@@ -84,6 +87,8 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
             </p>
           )}
         </div>
+
+        {myStanding}
 
         {members.length === 0 ? (
           <div className="guide-empty">
