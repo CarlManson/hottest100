@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useAuth } from '../context/AuthContext';
 import type { FamilyMember } from '../types';
+import type { Role } from '../utils/auth';
 
 // Shared with song alerts ("Which mate are you?"), so picking a mate in one place sets it everywhere
 const MEMBER_KEY = 'song_alerts_member_id';
@@ -62,33 +63,53 @@ const forgetChooser = () => {
   }
 };
 
+/** The one mate a login added, which is taken to be the person logged in. The Host login is shared, so it never counts. */
+const onlyMateOf = (familyMembers: FamilyMember[], userId: string | null, role: Role | null) => {
+  if (!userId || role === 'host') return undefined;
+  const added = familyMembers.filter((m) => m.ownerId === userId);
+  return added.length === 1 ? added[0] : undefined;
+};
+
 /**
- * Keeps "you" in step with the login. A player is their own mate until they pick otherwise. A mate chosen on
- * this browser before logging in, or under another login, only carries over if this login added them.
+ * True when it's clear who this is, because the login has added exactly one mate, so there's no need to ask.
+ * Logins with several mates (or none), the shared Host login and visitors still get asked.
+ */
+export function useKnowsMyMate(familyMembers: FamilyMember[]): boolean {
+  const { userId, role } = useAuth();
+  return !!onlyMateOf(familyMembers, userId, role);
+}
+
+/**
+ * Keeps "you" in step with the login. A login that added one mate is always that mate. With several, a player
+ * starts as their own mate until they pick otherwise. For anyone else, a mate chosen on this browser before
+ * logging in, or under another login, only carries over if this login added them.
  * Call once, from the app shell.
  */
 export function useMyMateForLogin(familyMembers: FamilyMember[]) {
-  const { userId } = useAuth();
+  const { userId, role } = useAuth();
   const [memberId, setMemberId] = useMyMate();
   useEffect(() => {
     if (!userId) return;
-    const own = familyMembers.find((m) => m.userId === userId);
+    // Set for them rather than chosen, so it's worked out again if they add or remove mates
+    const setForThem = (id: string | null) => {
+      if (memberId !== id) setMemberId(id);
+      forgetChooser();
+    };
+    const only = onlyMateOf(familyMembers, userId, role);
+    if (only) {
+      setForThem(only.id);
+      return;
+    }
     // Chosen under this login, including choosing nobody
     if (chosenBy() === userId) return;
+    const own = familyMembers.find((m) => m.userId === userId);
     if (own) {
-      setMemberId(own.id);
+      setForThem(own.id);
       return;
     }
     if (!memberId) return;
     // Not loaded yet (or hidden from this login): decide once they turn up
     const chosen = familyMembers.find((m) => m.id === memberId);
-    if (!chosen) return;
-    if (chosen.ownerId === userId) {
-      setMemberId(chosen.id);
-      return;
-    }
-    setMemberId(null);
-    // Nobody chose this, so a player who adds themselves later still becomes "you"
-    forgetChooser();
-  }, [userId, memberId, familyMembers, setMemberId]);
+    if (chosen) setForThem(chosen.ownerId === userId ? chosen.id : null);
+  }, [userId, role, memberId, familyMembers, setMemberId]);
 }

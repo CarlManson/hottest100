@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { CountdownResult, FamilyMember } from '../types';
-import { useMyMate } from '../hooks/useMyMate';
+import { useKnowsMyMate, useMyMate } from '../hooks/useMyMate';
 import { ordinal, rankMap } from '../utils/ranks';
 import { getLeaderboard } from '../utils/scoring';
 import { MateAvatar } from './MateAvatar';
@@ -16,11 +16,13 @@ interface MyStandingProps {
 
 /**
  * "You're 3rd · 140 pts" for the mate on this device, or a "Which mate are you?" picker until they choose.
- * Change brings the picker back at any time.
+ * Change brings the picker back at any time. A login that added just one mate is that mate, so it's never
+ * asked, and before the first result there's nothing to show.
  * The choice is shared with song alerts and stays on this device only.
  */
 export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, countdownResults, hottest200Results }) => {
   const [myMateId, setMyMateId] = useMyMate();
+  const known = useKnowsMyMate(allMembers);
   const [changing, setChanging] = useState(false);
   const leaderboard = useMemo(
     () => getLeaderboard(members, countdownResults, hottest200Results),
@@ -32,7 +34,9 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
   if (allMembers.length === 0) return null;
   const mate = allMembers.find(m => m.id === myMateId);
 
-  if (!mate || changing) {
+  if (known && (!mate || !started)) return null;
+
+  if (!mate || (changing && !known)) {
     return (
       <div className="my-standing my-standing--pick">
         <label htmlFor="my-standing-select" className="my-standing-label">Which mate are you?</label>
@@ -86,9 +90,11 @@ export const MyStanding: React.FC<MyStandingProps> = ({ members, allMembers, cou
           <span>You're <strong>{mate.name}</strong></span>
         </span>
       )}
-      <button type="button" className="my-standing-change" onClick={() => setChanging(true)} aria-label="Change which mate you are">
-        Change
-      </button>
+      {!known && (
+        <button type="button" className="my-standing-change" onClick={() => setChanging(true)} aria-label="Change which mate you are">
+          Change
+        </button>
+      )}
     </div>
   );
 };
