@@ -40,9 +40,11 @@ interface AuthContextType {
   homePartyId: string | null;
   /**
    * Players from a link that limits mates: when their login is removed if they still have fewer than 2 picks
-   * (supabase-add-idle-player-cleanup.sql). Read at sign-in; null for everyone else.
+   * (supabase-add-idle-player-cleanup.sql). Read at sign-in and after saving an Explorer list; null for everyone else.
    */
   picksDueAt: Date | null;
+  /** Reads a player's limits and deadline again */
+  refreshAccess: () => Promise<void>;
   /** Resolves to an error message, or null on success */
   changePassword: (password: string) => Promise<string | null>;
   /** Resolves to an error message, or null on success */
@@ -157,6 +159,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   }, []);
 
+  const refreshAccess = useCallback(async () => {
+    if (role === 'player') setAccess(await fetchPlayerAccess());
+  }, [role]);
+
   const changePassword = useCallback(async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password });
     return error ? error.message : null;
@@ -185,6 +191,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         partyLocked: access.partyLocked,
         homePartyId: access.homePartyId,
         picksDueAt: access.picksDueAt,
+        refreshAccess,
         signIn,
         signOut,
         changePassword,

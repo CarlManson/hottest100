@@ -216,6 +216,7 @@ $primary: var(--brand-primary, #2552c8);
     margin-bottom: 1.25rem;
     &-text { color: var(--color-gray-700); font-size: 1rem; @media (min-width: 641px) { font-size: 1.125rem; } }
     &-note { margin-top: 0.5rem; font-size: 0.875rem; color: var(--color-gray-600); }
+    &-link { color: $primary; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
     // Limited join links: pick something or lose the spot
     &-due { margin-top: 0.5rem; font-size: 0.9375rem; font-weight: 700; color: var(--color-gray-900); }
     // Optional nudge to vote on triple j's own site too

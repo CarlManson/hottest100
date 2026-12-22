@@ -9,6 +9,7 @@ import { lazyScreen } from './utils/lazyScreen';
 // so visitors on a phone don't download the Admin and Host screens.
 const TVMode = lazyScreen(() => import('./components/TVMode'), 'TVMode');
 const VotingInterface = lazyScreen(() => import('./components/VotingInterface'), 'VotingInterface');
+const Explorer = lazyScreen(() => import('./components/Explorer'), 'Explorer');
 const CountdownEntry = lazyScreen(() => import('./components/CountdownEntry'), 'CountdownEntry');
 const Leaderboard = lazyScreen(() => import('./components/Leaderboard'), 'Leaderboard');
 const DetailedBreakdown = lazyScreen(() => import('./components/DetailedBreakdown'), 'DetailedBreakdown');
@@ -28,9 +29,10 @@ import { PasswordInput } from './components/PasswordInput';
 import { useFirstScreenReady } from './hooks/useFirstScreenReady';
 import { useGroupView } from './hooks/useGroupView';
 import { useMyMateForLogin } from './hooks/useMyMate';
+import { useExplorerAvailable } from './hooks/useExplorerList';
 import { hasOwnPicks } from './utils/hasOwnPicks';
 
-type Tab = 'home' | 'tv' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
+type Tab = 'home' | 'tv' | 'explorer' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
 
 function AppContent() {
   const { archives, songs, countdownResults, hottest200Results, familyMembers, loading, refreshMates } = useApp();
@@ -80,6 +82,7 @@ function AppContent() {
   }, [authReady]);
 
   const hasArchives = archives.length > 0;
+  const explorerAvailable = useExplorerAvailable();
 
   // The Admin always sees Countdown and Leaderboard. For the Host they stay out of the menu
   // until the countdown starts (date reached or first result entered); #countdown and
@@ -97,7 +100,7 @@ function AppContent() {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#home`);
       return 'home';
     }
-    const validTabs: Tab[] = ['home', 'tv', 'voting', 'countdown', 'leaderboard', 'detailed-breakdown', 'settings', 'archive'];
+    const validTabs: Tab[] = ['home', 'tv', 'explorer', 'voting', 'countdown', 'leaderboard', 'detailed-breakdown', 'settings', 'archive'];
     return validTabs.includes(hash as Tab) ? (hash as Tab) : 'home';
   };
 
@@ -131,6 +134,14 @@ function AppContent() {
       updateHash('voting');
     }
   }, [isPlayer, activeTab]);
+
+  // Explorer stays out of the way until its database part is in (supabase-add-explorer.sql)
+  useEffect(() => {
+    if (isAuthenticated && activeTab === 'explorer' && explorerAvailable === false) {
+      setActiveTab('voting');
+      updateHash('voting');
+    }
+  }, [isAuthenticated, activeTab, explorerAvailable]);
 
   // Listen for hash changes (back/forward buttons)
   useEffect(() => {
@@ -205,6 +216,7 @@ function AppContent() {
   type MenuItem = { tab: Tab; label: React.ReactNode; show: boolean; right?: boolean; className?: string };
   const menuItems: MenuItem[] = [
     { tab: 'home', label: 'Home', show: true },
+    { tab: 'explorer', label: 'Explorer', show: isAuthenticated && explorerAvailable === true && songs.length > 0 },
     { tab: 'voting', label: 'Mates & Picks', show: isAuthenticated },
     { tab: 'countdown', label: 'Countdown', show: isStaff && showCountdownTab },
     { tab: 'leaderboard', label: 'Leaderboard', show: isAuthenticated && showLeaderboardTab },
@@ -341,6 +353,7 @@ function AppContent() {
             onVoteClick={() => handleTabClick('voting')}
           />}
           {activeTab === 'tv' && <TVMode />}
+          {activeTab === 'explorer' && isAuthenticated && explorerAvailable && <Explorer />}
           {activeTab === 'voting' && isAuthenticated && <VotingInterface />}
           {activeTab === 'countdown' && isStaff && <CountdownEntry />}
           {activeTab === 'leaderboard' && isAuthenticated && <Leaderboard />}
