@@ -349,14 +349,6 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
             getProfileForMember={getProfileForMember}
             onSelectMate={setSelectedMate}
             onAddClick={onVoteClick}
-            myStanding={
-              <MyStanding
-                members={visibleMembers}
-                allMembers={familyMembers}
-                countdownResults={countdownResults}
-                hottest200Results={hottest200Results}
-              />
-            }
           >
             <MostPickedSongs songs={songs} familyMembers={visibleMembers} />
             <TippedToWin
@@ -426,16 +418,6 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                       </div>
                     </div>
                   </div>
-                )}
-
-                {/* Before results the welcome overlaps the hero, so "you" sits below it */}
-                {hasPredictions && (
-                  <MyStanding
-                    members={visibleMembers}
-                    allMembers={familyMembers}
-                    countdownResults={countdownResults}
-                    hottest200Results={hottest200Results}
-                  />
                 )}
 
                 {hasPredictions && (
