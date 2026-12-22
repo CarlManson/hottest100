@@ -18,7 +18,7 @@ interface StageProps {
   children: React.ReactNode;
 }
 
-/** The full-screen dark stage that Listen through, Cull round and Face-off play on */
+/** The full-screen dark stage that Listen through and Face-off play on */
 export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, unsaved, keys, className, backdrop, onClose, children }) => {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {

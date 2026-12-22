@@ -20,6 +20,7 @@ import { LiveStreamPlayer } from './LiveStreamPlayer';
 import { useGroupView } from '../hooks/useGroupView';
 import { GroupMenu } from './GroupMenu';
 import { Icon } from './icons/Icon';
+import { HomeExplorer } from './HomeExplorer';
 import { VotingClosesCountdown } from './VotingClosesCountdown';
 import { SongsReleaseCountdown } from './SongsReleaseCountdown';
 import { PreCountdownGuide } from './PreCountdownGuide';
@@ -283,18 +284,13 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                         </div>
                       </div>
                     )}
-                    {onExploreClick && (
-                      <button type="button" onClick={onExploreClick} className="countdown-explorer">
-                        <Icon name="music" />
-                        <span><strong>Explorer</strong><span>Go through {songs.length.toLocaleString()} songs and find your ten</span></span>
-                      </button>
-                    )}
               </div>
             )}
 
           </div>
         </div>
       </div>
+      {isCountdownFeature && onExploreClick && <HomeExplorer songCount={songs.length} isVisitor={!isSignedIn} onOpen={onExploreClick} />}
       </>
       )}
 

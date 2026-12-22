@@ -5,21 +5,25 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Changed — My list in Explorer
+- **Can't decide? Face-off** now sits at the top of the list, with the two songs either side of number 10
+- **Make these my votes** is right under your ten, and **Copy my list** is below the whole list with a small Copy button at the top
+- Cull round is gone
+
 ### Added — Explorer for everyone
 - Explorer works without logging in. The list, what you've heard and your Face-off results stay in your browser, and move to your account when you log in or join there. If the account already has a list, new songs go to the bottom of it
 - Sending your ten to your votes still needs a login. Visitors get **Copy my list** as the main button instead
-- Home has a link to Explorer while the countdown timer is running, and a small countdown to triple j's voting closing. The link stays after voting closes
+- Home has its own **Song Explorer** section while the countdown timer is running, and a small countdown to triple j's voting closing. The section stays after voting closes
 
 ### Added — Copy my list in Explorer
 - **Copy my list** copies your songs in order as plain text, with a gap under number 10, to share or have beside you when you vote on triple j
 
-### Added — Listen through, Face-off and Cull round in Explorer
+### Added — Listen through and Face-off in Explorer
 - **Listen through** plays the clips one after another with two buttons, Skip and Add. It follows the search, sort and filters on the page, can shuffle, and picks up where you left off on any device. There's a **Not heard yet** filter too
 - **Face-off** puts two songs up against each other and you tap the one you like more. Nobody gets knocked out: winners gain weight, losers drop some, and beating a higher song counts for more. It keeps going for as long as you do. The levels run from Sound check to Encore, which is where your order can be trusted (two picks for every song in your list), and after that it favours the close calls around number 10. It calls out upsets, winning streaks and new number 1s, and shows each song's place only after you've picked
 - **My order** shows the list with arrows for what moved and what crossed the line, and you can go back to the old order. Picks are remembered, so you can stop and carry on later
 - Moving a song by hand beats its old Face-off results
-- **Cull round** goes through the list from the bottom, one song at a time: Keep or Cut. It stops to tell you when you're down to ten
-- All three can go back a step, and work with the arrow keys on a computer
+- Both can go back a step, and work with the arrow keys on a computer
 
 ### Added — Explorer
 - A new page for anyone logged in: go through every song, save as many as you like to **My list**, and put them in order by dragging. A line under number 10 shows which songs are in your ten

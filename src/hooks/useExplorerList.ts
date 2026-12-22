@@ -43,7 +43,7 @@ export function useExplorerAvailable(): boolean | null {
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 const SAVE_DELAY = 500;
-// Enough to step all the way back through a Cull round or a long listen
+// Enough to step all the way back through a long listen
 const MAX_UNDO = 500;
 
 /**

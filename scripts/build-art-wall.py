@@ -20,11 +20,21 @@ from PIL import Image
 TILE = 96          # px per cover in the strips (shown at roughly 60-120 CSS px, behind a dark wash)
 ROWS = 10          # strips; phones show the first few, big screens all of them
 QUALITY = 58
+# Pairs that go head to head in Home's Song Explorer section (HomeExplorer.tsx): cover file names, left then
+# right. Pick bright, different-looking ones each season
+FACE_OFFS = [
+    'thestrokes-realityawaits.jpg', 'thejunglegiants-experiencingfeelingsofjoy.jpg',
+    'memphislk-somekindaheaven.jpg', 'harryhayes-moolah.jpg',
+    'aleksiah-goodonpaper.jpg', 'fisher-rain.jpg',
+    'mahalia-the5stagesofheartbreak.jpg', 'bugs-toughlove.jpg',
+]
+COVERS = 'https://www.abc.net.au/triplej/albums/'
+FACE_OFF_TILE = 320
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'public' / 'art-wall'
 MANIFEST = ROOT / 'src' / 'data' / 'artWall.json'
 
-def fetch(url):
+def fetch(url, size=TILE):
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'art-wall-builder'})
         with urllib.request.urlopen(req, timeout=30) as r:
@@ -32,10 +42,19 @@ def fetch(url):
         w, h = im.size
         s = min(w, h)
         im = im.crop(((w - s) // 2, (h - s) // 2, (w + s) // 2, (h + s) // 2))
-        return im.resize((TILE, TILE), Image.LANCZOS)
+        return im.resize((size, size), Image.LANCZOS)
     except Exception as e:  # a missing cover just leaves the song out of the wall
         print('skip', url, e, file=sys.stderr)
         return None
+
+def build_face_offs():
+    tiles = [fetch(COVERS + name, FACE_OFF_TILE) for name in FACE_OFFS]
+    if None in tiles:
+        sys.exit('A Face-off cover is missing: change FACE_OFFS')
+    strip = Image.new('RGB', (FACE_OFF_TILE * len(tiles), FACE_OFF_TILE))
+    for i, t in enumerate(tiles):
+        strip.paste(t, (i * FACE_OFF_TILE, 0))
+    strip.save(OUT / 'face-offs.webp', 'WEBP', quality=72, method=6)
 
 def main():
     songs = json.load(open(sys.argv[1]))
@@ -45,6 +64,7 @@ def main():
     with ThreadPoolExecutor(16) as pool:
         tiles = [t for t in pool.map(fetch, urls) if t is not None]
     OUT.mkdir(parents=True, exist_ok=True)
+    build_face_offs()
     per_row = -(-len(tiles) // ROWS)
     rows = []
     for r in range(ROWS):
@@ -57,7 +77,7 @@ def main():
         name = f'row-{r}.webp'
         strip.save(OUT / name, 'WEBP', quality=QUALITY, method=6)
         rows.append({'src': name, 'tiles': len(chunk)})
-    json.dump({'tile': TILE, 'covers': len(tiles), 'rows': rows}, open(MANIFEST, 'w'), indent=1)
+    json.dump({'tile': TILE, 'covers': len(tiles), 'faceOffs': len(FACE_OFFS), 'rows': rows}, open(MANIFEST, 'w'), indent=1)
     print(f'{len(tiles)} covers in {len(rows)} rows ->', OUT)
 
 if __name__ == '__main__':
