@@ -1,6 +1,7 @@
 {
  "tile": 96,
  "covers": 845,
+ "faceOffs": 8,
  "rows": [
   {
    "src": "row-0.webp",

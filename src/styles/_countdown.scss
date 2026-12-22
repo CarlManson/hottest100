@@ -143,6 +143,11 @@ main:has(.hero-banner--feature) ~ footer { margin-top: 0; }
         margin-top: 2.5rem;
         &-text { font-size: 1.125rem; }
         &-button { font-size: 1.125rem; padding: 1rem 2.5rem; }
+        // Side by side on phones, so Song Explorer shows sooner
+        @media (max-width: 640px) {
+            &-buttons { flex-flow: row nowrap; width: 100%; max-width: 24rem; }
+            .countdown-login-button { flex: 1; width: auto; padding-inline: 0.5rem; white-space: nowrap; }
+        }
     }
 }
 

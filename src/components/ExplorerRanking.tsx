@@ -15,6 +15,8 @@ interface Props {
   onCut: (id: string) => void;
   /** Opens the Move popup for a song */
   onMoreFor: (id: string) => void;
+  /** Goes right under number 10, when the list runs past it */
+  underTen?: React.ReactNode;
 }
 
 const upAndDownOnly: Modifier = ({ transform }) => ({ ...transform, x: 0, scaleX: 1, scaleY: 1 });
@@ -55,7 +57,7 @@ const RankedSong = memo<{ song: Song; locked: boolean; onCut: (id: string) => vo
 });
 
 /** The ranked list, with a line under number 10. Songs drag by their handle only, so scrolling never moves one. */
-export const ExplorerRanking: React.FC<Props> = ({ ids, songById, locked, onMove, onCut, onMoreFor }) => {
+export const ExplorerRanking: React.FC<Props> = ({ ids, songById, locked, onMove, onCut, onMoreFor, underTen }) => {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -93,6 +95,7 @@ export const ExplorerRanking: React.FC<Props> = ({ ids, songById, locked, onMove
             if (!song) return null;
             return (
               <React.Fragment key={id}>
+                {i === TEN && underTen && <li className="explorer-under-ten" key="under">{underTen}</li>}
                 {i === TEN && <li className="explorer-line" key="line"><span>Your ten are above this line</span></li>}
                 <RankedSong song={song} locked={locked} onCut={onCut} onMoreFor={onMoreFor} />
               </React.Fragment>

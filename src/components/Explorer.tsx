@@ -12,7 +12,6 @@ import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
 import { onPreviewHeard } from '../utils/previewPlayer';
 import { SongArtwork } from './SongArtwork';
 import { ExplorerCopy } from './ExplorerCopy';
-import { ExplorerCull } from './ExplorerCull';
 import { ExplorerFaceOff } from './ExplorerFaceOff';
 import { ExplorerListen } from './ExplorerListen';
 import { ExplorerPaste } from './ExplorerPaste';
@@ -20,6 +19,7 @@ import { ExplorerRanking } from './ExplorerRanking';
 import { ExplorerSheet } from './ExplorerSheet';
 import { ExplorerVotes } from './ExplorerVotes';
 import { Icon } from './icons/Icon';
+import { VsBadge } from './VsBadge';
 
 type Sort = 'artist' | 'title' | 'popular';
 const SORTS: { value: Sort; label: string }[] = [
@@ -67,7 +67,7 @@ export const Explorer: React.FC<{
   const [filters, setFilters] = useState<Filter[]>([]);
   const [pasting, setPasting] = useState(false);
   const [voting, setVoting] = useState(false);
-  const [game, setGame] = useState<'cull' | 'faceoff' | null>(null);
+  const [facingOff, setFacingOff] = useState(false);
   const [listening, setListening] = useState<Song[] | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
   const panelsRef = useRef<HTMLDivElement>(null);
@@ -115,10 +115,10 @@ export const Explorer: React.FC<{
   // Picks from a Face-off that was closed without stopping it first: put the list in their order now
   const { duels } = progress;
   useEffect(() => {
-    if (!canPlay || loadState !== 'ready' || game === 'faceoff' || !isWaiting(userId)) return;
+    if (!canPlay || loadState !== 'ready' || facingOff || !isWaiting(userId)) return;
     setWaiting(userId, false);
     change((l) => ({ ...known(l), songs: rankByDuels(known(l).songs, duels) }));
-  }, [canPlay, loadState, game, userId, duels, change, known]);
+  }, [canPlay, loadState, facingOff, userId, duels, change, known]);
 
   // Clips played from the list count as heard too. Listen through waits for an answer, so closing it part way
   // through a song brings that song back next time
@@ -158,6 +158,23 @@ export const Explorer: React.FC<{
       </div>
     );
   }
+
+  // The two songs either side of the line, where it's hardest to choose
+  const contenders = rankedSongs.length > TEN ? rankedSongs.slice(TEN - 1, TEN + 1) : rankedSongs.slice(-2);
+  const sendVotes = !locked && !isGuest ? (
+    <div className="explorer-send">
+      <button type="button" className="explorer-cta" onClick={() => setVoting(true)}>
+        Make {ten.length === 1 ? 'this my vote' : ten.length < TEN ? `these ${ten.length} my votes` : 'these my votes'}
+      </button>
+      {myVotes.length > 0 && (
+        <p className="explorer-send-state">
+          {differs
+            ? `Different from ${me?.name}'s votes: ${changes.goingIn.length} to go in, ${changes.comingOut.length} to come out.`
+            : <><Icon name="check" /> {me?.name}'s votes match these.</>}
+        </p>
+      )}
+    </div>
+  ) : null;
 
   const moving = movingId ? songById.get(movingId) : undefined;
   const movingRank = movingId ? inList.get(movingId) : undefined;
@@ -281,12 +298,13 @@ export const Explorer: React.FC<{
         <section className={`explorer-mine${view === 'list' ? '' : ' is-hidden-phone'}`} aria-label="My list">
           <div className="explorer-panel-head">
             <h3 className="explorer-panel-title">My list <span>{list.songs.length}</span></h3>
-            {!locked && (
+            {(!locked || list.songs.length > 0) && (
               <div className="explorer-list-tools">
                 <span className={`explorer-save is-${saveState}`} role="status">
                   {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? <><Icon name="check" /> Saved</> : ''}
                 </span>
-                <button type="button" className="explorer-secondary is-small" disabled={!canUndo} onClick={undo}><Icon name="undo" /> Undo</button>
+                {list.songs.length > 0 && <ExplorerCopy songs={rankedSongs} look="small" />}
+                {!locked && <button type="button" className="explorer-secondary is-small" disabled={!canUndo} aria-label="Undo" title="Undo" onClick={undo}><Icon name="undo" /></button>}
               </div>
             )}
           </div>
@@ -307,41 +325,24 @@ export const Explorer: React.FC<{
             </div>
           ) : (
             <>
-              {!locked && !isGuest && (
-                <div className="explorer-send">
-                  <button type="button" className="explorer-cta" onClick={() => setVoting(true)}>
-                    Make {ten.length === 1 ? 'this my vote' : ten.length < TEN ? `these ${ten.length} my votes` : 'these my votes'}
-                  </button>
-                  {myVotes.length > 0 && (
-                    <p className="explorer-send-state">
-                      {differs
-                        ? `Different from ${me?.name}'s votes: ${changes.goingIn.length} to go in, ${changes.comingOut.length} to come out.`
-                        : <><Icon name="check" /> {me?.name}'s votes match these.</>}
-                    </p>
-                  )}
-                </div>
+              {canPlay && list.songs.length >= MIN_FACE_OFF && (
+                <button type="button" className="explorer-decide" onClick={() => setFacingOff(true)}>
+                  <span className="explorer-decide-text"><strong>Can't decide?</strong><span>Face-off <Icon name="arrow-right" /></span></span>
+                  <span className="explorer-decide-art">
+                    {contenders.map((song) => (song.thumbnail ? <img key={song.id} src={song.thumbnail} alt="" /> : <span key={song.id}><Icon name="music" /></span>))}
+                    <VsBadge />
+                  </span>
+                </button>
               )}
-              {isGuest && (
-                <div className="explorer-send">
-                  <ExplorerCopy songs={rankedSongs} main />
-                  {!locked && onLoginClick && (
-                    <p className="explorer-send-state">Playing along here? <button type="button" className="explorer-link" onClick={onLoginClick}>Log in or join</button> to make these your votes.</p>
-                  )}
-                </div>
-              )}
-              {!locked && (list.songs.length > TEN || (canPlay && list.songs.length >= MIN_FACE_OFF)) && (
-                <div className="explorer-games">
-                  {canPlay && list.songs.length >= MIN_FACE_OFF && (
-                    <button type="button" className="explorer-secondary" onClick={() => setGame('faceoff')}><strong>Face-off</strong><span>Two at a time, to find your order</span></button>
-                  )}
-                  {list.songs.length > TEN && (
-                    <button type="button" className="explorer-secondary" onClick={() => setGame('cull')}><strong>Cull round</strong><span>One at a time, keep or cut</span></button>
-                  )}
-                </div>
-              )}
-              {!isGuest && <ExplorerCopy songs={rankedSongs} />}
-              <ExplorerRanking ids={list.songs} songById={songById} locked={locked} onMove={onMove} onCut={onCut} onMoreFor={setMovingId} />
+              <ExplorerRanking ids={list.songs} songById={songById} locked={locked} onMove={onMove} onCut={onCut} onMoreFor={setMovingId} underTen={sendVotes} />
               {list.songs.length < TEN && !locked && <p className="explorer-togo">{TEN - list.songs.length} more to fill your ten</p>}
+              <div className="explorer-list-end">
+                {list.songs.length <= TEN && sendVotes}
+                <ExplorerCopy songs={rankedSongs} look={isGuest ? 'main' : 'plain'} />
+                {isGuest && !locked && onLoginClick && (
+                  <p className="explorer-send-state">Playing along here? <button type="button" className="explorer-link" onClick={onLoginClick}>Log in or join</button> to make these your votes.</p>
+                )}
+              </div>
             </>
           )}
 
@@ -381,15 +382,14 @@ export const Explorer: React.FC<{
           onClose={() => setListening(null)}
         />
       )}
-      {game === 'cull' && <ExplorerCull ids={list.songs} songById={songById} onCut={onCut} onUndoCut={undo} onClose={() => setGame(null)} />}
-      {game === 'faceoff' && (
+      {facingOff && (
         <ExplorerFaceOff
           ids={list.songs}
           songById={songById}
           progress={progress}
           onReorder={(ids) => change((l) => ({ ...known(l), songs: ids }))}
           onWaiting={(waiting) => setWaiting(userId, waiting)}
-          onClose={() => setGame(null)}
+          onClose={() => setFacingOff(false)}
         />
       )}
       {pasting && <ExplorerPaste songs={songs} have={list.songs} onAdd={(ids) => { change((l) => addSongs(known(l), ids)); setView('list'); }} onClose={() => setPasting(false)} />}

@@ -8,6 +8,7 @@ import { onPreviewEnded, playPreview, stopPreview, togglePreview, usePreviewPlay
 import { ExplorerStage } from './ExplorerStage';
 import { SongArtwork } from './SongArtwork';
 import { Icon } from './icons/Icon';
+import { VsBadge } from './VsBadge';
 
 interface Props {
   /** My list. It only changes when they stop or look at their order, never part way through a run of picks */
@@ -31,13 +32,6 @@ interface Reveal {
   winner: string | null;
   outcome: PickOutcome;
 }
-
-/** A 12-pointed burst, for the VS badge */
-const BURST = Array.from({ length: 24 }, (_, i) => {
-  const angle = (i * Math.PI) / 12;
-  const reach = i % 2 ? 36 : 50;
-  return `${(50 + reach * Math.sin(angle)).toFixed(1)},${(50 - reach * Math.cos(angle)).toFixed(1)}`;
-}).join(' ');
 
 const Fighter: React.FC<{ song: Song; side: 'left' | 'right'; result?: 'win' | 'lose' | 'draw'; ranks?: [number, number]; onPick: () => void }> = ({ song, side, result, ranks, onPick }) => {
   const playing = usePreviewPlaying(song.previewUrl);
@@ -233,10 +227,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onRe
           </div>
           <div className={`explorer-arena${reveal ? ' is-revealing' : ''}`} key={`${left.id} ${right.id}`}>
             <Fighter song={left} side="left" {...side(left)} onPick={() => answer(left, right)} />
-            <span className="explorer-vs" aria-hidden="true">
-              <svg viewBox="0 0 100 100"><polygon points={BURST} /></svg>
-              <span>VS</span>
-            </span>
+            <VsBadge className="explorer-vs" />
             <Fighter song={right} side="right" {...side(right)} onPick={() => answer(right, left)} />
             {reveal?.outcome.callout && <p className="explorer-callout" role="status">{reveal.outcome.callout}</p>}
           </div>
