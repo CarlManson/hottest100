@@ -27,7 +27,7 @@ import { JoinModal } from './components/JoinModal';
 import { PasswordInput } from './components/PasswordInput';
 import { useFirstScreenReady } from './hooks/useFirstScreenReady';
 import { useGroupView } from './hooks/useGroupView';
-import { useMyMate } from './hooks/useMyMate';
+import { useMyMateForLogin } from './hooks/useMyMate';
 import { hasOwnPicks } from './utils/hasOwnPicks';
 
 type Tab = 'home' | 'tv' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
@@ -39,15 +39,9 @@ function AppContent() {
   const { countdownDate } = useCountdownSettings();
   const notifications = useResultNotifications(songs, countdownResults, hottest200Results, familyMembers, countdownDate, !loading);
   const [activeTab, setActiveTab] = useState<Tab>('home');
-  const { ready: authReady, role, isAdmin, isStaff, isPlayer, username: loginName, userId, isSignedIn: isAuthenticated, signIn, signOut } = useAuth();
+  const { ready: authReady, role, isAdmin, isStaff, isPlayer, username: loginName, isSignedIn: isAuthenticated, signIn, signOut } = useAuth();
 
-  // A player's own mate is "you" on this device (Home standing, highlights, pick alerts) until they pick otherwise
-  const [myMateId, setMyMateId] = useMyMate();
-  useEffect(() => {
-    if (!userId || myMateId) return;
-    const mine = familyMembers.find((m) => m.userId === userId);
-    if (mine) setMyMateId(mine.id);
-  }, [userId, myMateId, familyMembers, setMyMateId]);
+  useMyMateForLogin(familyMembers);
   const firstScreenReady = useFirstScreenReady(authReady, loading);
   const [showLoginModal, setShowLoginModal] = useState(false);
   // Where to go after logging in: Home, or Mates & Picks when the login came from "Add you and your mates"
