@@ -80,8 +80,8 @@ export function useKnowsMyMate(familyMembers: FamilyMember[]): boolean {
 }
 
 /**
- * Keeps "you" in step with the login. A login that added one mate is always that mate. With several, a player
- * starts as their own mate until they pick otherwise. For anyone else, a mate chosen on this browser before
+ * Keeps "you" in step with the login. A login that added one mate is that mate (the Admin can tick "This is
+ * me" on another). With several, a player starts as their own mate until they pick otherwise. For anyone else, a mate chosen on this browser before
  * logging in, or under another login, only carries over if this login added them.
  * Call once, from the app shell.
  */
@@ -96,12 +96,12 @@ export function useMyMateForLogin(familyMembers: FamilyMember[]) {
       forgetChooser();
     };
     const only = onlyMateOf(familyMembers, userId, role);
+    // Chosen under this login, including choosing nobody. A player with one mate can't be anyone else.
+    if (chosenBy() === userId && !(only && role === 'player')) return;
     if (only) {
       setForThem(only.id);
       return;
     }
-    // Chosen under this login, including choosing nobody
-    if (chosenBy() === userId) return;
     const own = familyMembers.find((m) => m.userId === userId);
     if (own) {
       setForThem(own.id);

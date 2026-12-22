@@ -11,7 +11,7 @@ import { AddSongModal } from './AddSongModal';
 import { PartyManager } from './PartyManager';
 import { MyLoginCard } from './MyLoginCard';
 import { useAuth } from '../context/AuthContext';
-import { WhichMate } from './WhichMate';
+import { ThisIsMe } from './ThisIsMe';
 import { useMyMate } from '../hooks/useMyMate';
 import { MateAvatar } from './MateAvatar';
 import { AvatarEditor } from './AvatarEditor';
@@ -582,7 +582,6 @@ export const VotingInterface: React.FC = () => {
           </p>
         )}
         {addError && <p className="picks-add-error mt-2 text-sm text-red-600" role="alert">{addError}</p>}
-        <WhichMate members={familyMembers} />
         {showPartyFilter && (
           <div className="picks-mate-filters">
               <select
@@ -1123,6 +1122,8 @@ export const VotingInterface: React.FC = () => {
               {avatarsAvailable && (
                 <AvatarEditor member={familyMembers.find((m) => m.id === editingMember.id) ?? editingMember} />
               )}
+
+              <ThisIsMe member={editingMember} members={familyMembers} />
 
               {/* Rename Section */}
               <div className="mb-6">
