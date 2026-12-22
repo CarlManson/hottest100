@@ -148,6 +148,8 @@ export const VotingInterface: React.FC = () => {
   const matesStillPicking = myMates.length - fullMates.length;
   const matesReadyForProfile = fullMates.filter((m) => canRegenerateMateProfile(m.id));
   const matesOnCooldown = fullMates.length - matesReadyForProfile.length;
+  // A player whose join link allows no extra mates only has themselves: Manage member (the pencil) does it
+  const showProfileButtons = myMates.some((m) => m.votes.length > 0) && !(isPlayer && maxMates === 0 && myMates.length <= 1);
   const hasNoProfile = (m: FamilyMember) => {
     const p = getProfileForMember(m.id);
     return !p?.label && !p?.musicTasteDescription;
@@ -692,7 +694,7 @@ export const VotingInterface: React.FC = () => {
             <p className="picks-mate-none">Nobody in {partyFilter?.name} yet.</p>
           )}
         </div>
-        {myMates.some((m) => m.votes.length > 0) && (
+        {showProfileButtons && (
           <div className="picks-regen">
             {(matesNeedingProfile.length > 0 || noProfilesYet || regenRun === 'new') && (
               <button

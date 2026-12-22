@@ -5,6 +5,9 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Changed — no list AI buttons for players on their own
+- Players whose join link allows no extra mates don't see the Generate and Regenerate AI profiles buttons under Who's playing. They make their own from the pencil next to their name
+
 ### Added — generate only the missing AI profiles
 - **Generate new AI profiles** sits before Regenerate under Who's playing. It only does mates with all 10 picks and no nickname or profile yet, and leaves everyone else's alone. It hides when nobody is missing one
 
