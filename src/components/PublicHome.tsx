@@ -281,6 +281,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                           onClick={(e) => { e.preventDefault(); document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }); }}>
                           How it works
                         </a>
+                        {onExploreClick && <button type="button" onClick={onExploreClick} className="countdown-cta-link">Song Explorer</button>}
                         </div>
                       </div>
                     )}
@@ -290,7 +291,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
           </div>
         </div>
       </div>
-      {isCountdownFeature && onExploreClick && <HomeExplorer songCount={songs.length} isVisitor={!isSignedIn} onOpen={onExploreClick} />}
+      {/* Logged in, it's just a link under the timer's button */}
+      {isCountdownFeature && !isSignedIn && onExploreClick && <HomeExplorer songCount={songs.length} onOpen={onExploreClick} />}
       </>
       )}
 

@@ -455,8 +455,8 @@ export const VotingInterface: React.FC<{
         {!countdownUnderway && explorerAvailable && songs.length > 0 && (
           <p className="picks-intro-note">
             {explorerCarried > 0
-              ? <>Your Explorer list came with you. <a href="#explorer" className="picks-intro-link">Open it</a> to make your ten your votes.</>
-              : <>Not sure yet? <a href="#explorer" className="picks-intro-link">Try Explorer</a> to save as many songs as you like and rank them down to ten.</>}
+              ? <>Your Song Explorer list came with you. <a href="#explorer" className="picks-intro-link">Open it</a> to make your ten your votes.</>
+              : <>Not sure yet? <a href="#explorer" className="picks-intro-link">Try Song Explorer</a> to save as many songs as you like and rank them down to ten.</>}
           </p>
         )}
         {/* Limited join links: logins with fewer than 2 picks are removed (supabase-add-idle-player-cleanup.sql) */}

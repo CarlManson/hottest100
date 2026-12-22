@@ -58,12 +58,23 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         <Section title="What we keep">
           <ul className="list-disc pl-5 space-y-2">
             <li><strong>Your login:</strong> the username you choose and a scrambled (hashed) copy of your password. Nobody here can read your password, only reset it.</li>
-            <li><strong>Your game:</strong> the name you go by, your votes, your winner tip, your parties, and any mates you add.</li>
-            <li><strong>Your Explorer list:</strong> the songs you've saved, their order, the ones you've cut, which clips you've listened to and your Face-off picks. The site only ever shows it to you, though whoever runs the database could look it up. If you use Explorer without logging in, it all stays in your browser, and moves to your account if you log in there later.</li>
+            <li><strong>Your game:</strong> the name you go by, your votes, your winner tip, your parties, any mates you add, and any missing songs you add to the list.</li>
+            <li><strong>Your Song Explorer list, if you're logged in:</strong> the songs you've saved, their order, the ones you've cut, which clips you've listened to and your Face-off picks. The site only ever shows it to you, though whoever runs the database could look it up.</li>
             <li><strong>A picture, if you add one:</strong> a photo or a cartoon. Totally optional.</li>
             <li><strong>Song alerts, if you turn them on:</strong> the address your phone gives us to send alerts to, and which mate you said you are. Turning alerts off deletes it.</li>
             <li><strong>Wrong join codes:</strong> if you enter one, we note your IP address and the time, so nobody can sit there guessing codes.</li>
           </ul>
+        </Section>
+
+        <Section title="Using Song Explorer without logging in">
+          <p>
+            You don't need an account, and we don't get your list. The songs you save, what you've listened to and your
+            Face-off picks stay in your browser, on that device. Clear your browser's data for this site and they're gone.
+          </p>
+          <p>
+            If you log in or join on that browser later, the list moves to your account and comes off the device. On a
+            shared device, that means it goes to whoever logs in next.
+          </p>
         </Section>
 
         <Section title="What everyone can see">
@@ -91,7 +102,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         <Section title="On your device">
           <p>
             We don't use cookies. Your browser remembers a few things so the site works, like keeping you logged in, which
-            mate you are and which party you're looking at. Clearing your browser's data for this site wipes them.
+            mate you are, which party you're looking at and any Song Explorer list you made without logging in. Clearing your browser's data for this site wipes them.
           </p>
         </Section>
 
@@ -99,7 +110,8 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           <p>
             When a season wraps up, its names, votes, results and AI write-ups go into the archive so the bragging
             rights last forever. Logins stay so you can come back next year. Some join links remove your login and
-            mates if you haven't made at least two picks within 6 hours.
+            mates if you haven't made at least two picks within 6 hours, or 48 hours if you've saved 10 or more songs in
+            Song Explorer. Song Explorer lists aren't archived. They're wiped when the season wraps up, or when your login is deleted.
           </p>
           <p>
             On Mates &amp; Picks you can delete the mates you added, and change your votes until the countdown starts.

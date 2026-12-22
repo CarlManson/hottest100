@@ -151,7 +151,7 @@ export const Explorer: React.FC<{
   if (loadState !== 'ready') {
     return (
       <div className="explorer-page">
-        <h2 className="explorer-heading">Explorer</h2>
+        <h2 className="explorer-heading">Song Explorer</h2>
         {loadState === 'loading'
           ? <p className="explorer-intro" role="status">Getting your list…</p>
           : <p className="explorer-intro" role="alert">Your list didn't load. <button type="button" className="explorer-link" onClick={() => void retryLoad()}>Try again</button></p>}
@@ -182,7 +182,7 @@ export const Explorer: React.FC<{
 
   return (
     <div className="explorer-page">
-      <h2 className="explorer-heading">Explorer</h2>
+      <h2 className="explorer-heading">Song Explorer</h2>
       <p className="explorer-intro">
         {locked
           ? 'The countdown has started, so your list is locked. You can still look through it.'

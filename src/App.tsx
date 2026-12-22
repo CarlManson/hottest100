@@ -218,7 +218,7 @@ function AppContent() {
   type MenuItem = { tab: Tab; label: React.ReactNode; show: boolean; right?: boolean; className?: string };
   const menuItems: MenuItem[] = [
     { tab: 'home', label: 'Home', show: true },
-    { tab: 'explorer', label: 'Explorer', show: explorerAvailable === true && songs.length > 0 },
+    { tab: 'explorer', label: 'Song Explorer', show: explorerAvailable === true && songs.length > 0 },
     { tab: 'voting', label: 'Mates & Picks', show: isAuthenticated },
     { tab: 'countdown', label: 'Countdown', show: isStaff && showCountdownTab },
     { tab: 'leaderboard', label: 'Leaderboard', show: isAuthenticated && showLeaderboardTab },
