@@ -7,9 +7,9 @@ const PAIRS = Math.floor(wall.faceOffs / 2);
 const NEXT_PAIR_MS = 3500;
 
 /** One cover from the Face-off strip (scripts/build-art-wall.py) */
-const Cover: React.FC<{ at: number; side: 'left' | 'right' }> = ({ at, side }) => (
+export const StripCover: React.FC<{ at: number; className?: string }> = ({ at, className }) => (
   <span
-    className={`home-explorer-cover is-${side}`}
+    className={className}
     style={{
       backgroundImage: `url("${import.meta.env.BASE_URL}art-wall/face-offs.webp")`,
       backgroundSize: `${wall.faceOffs * 100}% 100%`,
@@ -39,8 +39,8 @@ export const HomeExplorer: React.FC<{ songCount: number; onOpen: () => void }> =
           <button type="button" onClick={onOpen} className="home-explorer-button">Start exploring <Icon name="arrow-right" /></button>
         </div>
         <div className="home-explorer-arena" aria-hidden="true">
-          <Cover key={`l${pair}`} at={pair * 2} side="left" />
-          <Cover key={`r${pair}`} at={pair * 2 + 1} side="right" />
+          <StripCover key={`l${pair}`} at={pair * 2} className="home-explorer-cover is-left" />
+          <StripCover key={`r${pair}`} at={pair * 2 + 1} className="home-explorer-cover is-right" />
           <VsBadge key={`v${pair}`} />
         </div>
       </div>

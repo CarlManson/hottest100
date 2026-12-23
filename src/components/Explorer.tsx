@@ -19,6 +19,7 @@ import { ExplorerRanking } from './ExplorerRanking';
 import { ExplorerSheet } from './ExplorerSheet';
 import { ExplorerVotes } from './ExplorerVotes';
 import { Icon } from './icons/Icon';
+import { StripCover } from './HomeExplorer';
 import { VsBadge } from './VsBadge';
 
 type Sort = 'artist' | 'title' | 'popular';
@@ -37,6 +38,15 @@ const FILTERS: { value: Filter; label: string }[] = [
 const HIDE_REJECTED_KEY = 'hottest100_explorer_hide_rejected';
 const savedHideRejected = () => { try { return localStorage.getItem(HIDE_REJECTED_KEY) === 'on'; } catch { return false; } };
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+
+/** The poster title, with a few covers beside it on a computer */
+const Masthead: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="explorer-masthead">
+    <h2 className="explorer-heading">Song Explorer</h2>
+    {children}
+    <div className="explorer-masthead-covers" aria-hidden="true">{[0, 3, 5].map((at) => <StripCover key={at} at={at} />)}</div>
+  </div>
+);
 
 /**
  * Explorer: save any number of songs from the full list, rank them, cut them down, and send the top ten to
@@ -163,10 +173,11 @@ export const Explorer: React.FC<{
   if (loadState !== 'ready') {
     return (
       <div className="explorer-page">
-        <h2 className="explorer-heading">Song Explorer</h2>
-        {loadState === 'loading'
-          ? <p className="explorer-intro" role="status">Getting your list…</p>
-          : <p className="explorer-intro" role="alert">Your list didn't load. <button type="button" className="explorer-link" onClick={() => void retryLoad()}>Try again</button></p>}
+        <Masthead>
+          {loadState === 'loading'
+            ? <p className="explorer-intro" role="status">Getting your list…</p>
+            : <p className="explorer-intro" role="alert">Your list didn't load. <button type="button" className="explorer-link" onClick={() => void retryLoad()}>Try again</button></p>}
+        </Masthead>
       </div>
     );
   }
@@ -194,14 +205,15 @@ export const Explorer: React.FC<{
 
   return (
     <div className="explorer-page">
-      <h2 className="explorer-heading">Song Explorer</h2>
-      <p className="explorer-intro">
-        {locked
-          ? 'The countdown has started, so your list is locked. You can still look through it.'
-          : isGuest
-            ? 'Save every song you like, put them in order, then get down to your top ten. Your list stays in this browser, and nobody else can see it.'
-            : 'Save every song you like, put them in order, then make your top ten your votes. Only you can see this list.'}
-      </p>
+      <Masthead>
+        <p className="explorer-intro">
+          {locked
+            ? 'The countdown has started, so your list is locked. You can still look through it.'
+            : isGuest
+              ? 'Save every song you like, put them in order, then get down to your top ten. Your list stays in this browser, and nobody else can see it.'
+              : 'Save every song you like, put them in order, then make your top ten your votes. Only you can see this list.'}
+        </p>
+      </Masthead>
       {carried > 0 && (
         <p className="explorer-notice" role="status">
           The {carried === 1 ? 'song' : `${carried} songs`} you saved before you logged in {carried === 1 ? 'is' : 'are'} in your list. {carried === 1 ? 'It' : 'They'}'ll follow your login to any device now.
@@ -338,7 +350,7 @@ export const Explorer: React.FC<{
               {!locked && <>
                 <p>Tap <Icon name="plus" /> on any song you like. Don't be picky, you can cut them down later.</p>
                 <div className="explorer-empty-actions">
-                  <button type="button" className="explorer-cta lg:hidden" onClick={() => showView('songs')}>Find songs</button>
+                  <button type="button" className="explorer-cta is-phone" onClick={() => showView('songs')}>Find songs</button>
                   <button type="button" className="explorer-secondary" onClick={() => setPasting(true)}>Paste a list</button>
                 </div>
               </>}

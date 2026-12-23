@@ -269,7 +269,7 @@ function AppContent() {
   if (!firstScreenReady) return <AppLoading />;
 
   return (
-      <div ref={shellRef} className={`app-shell min-h-screen ${activeTab === 'home' ? 'is-home' : ''} ${homeScrolled ? 'is-scrolled' : ''}`}>
+      <div ref={shellRef} className={`app-shell min-h-screen ${activeTab === 'home' ? 'is-home' : activeTab === 'explorer' ? 'is-explorer' : ''} ${homeScrolled ? 'is-scrolled' : ''}`}>
         {/* Hide header for TV mode */}
         {activeTab !== 'tv' && (
         <header
