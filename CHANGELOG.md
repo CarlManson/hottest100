@@ -11,6 +11,8 @@
 ### Changed — Listen through in Song Explorer
 - Swipe a song forward (to the left) to reject it, tap the cover to add it, or tap **Skip for now** to leave it for later. Swipe the other way to go back and undo your last answer. There are buttons and keys for all of them
 - A swipe that starts at the side of the screen, which phones treat as "back", now rejects or undoes like any other swipe instead of leaving Listen through. In Face-off, and with a phone's back button, you have to go back twice to close it
+- A **How it works** screen with swipe pictures comes up the first time you open Listen through on a device. The info button at the bottom brings it back
+- In All songs, swipe a song either way to reject it too. The row uncovers what's about to happen, then a message says what changed, with an Undo button. Swiping a rejected song brings it back
 - Songs play in random order unless you tap **Play in order**
 - Rejected songs are crossed out and marked in All songs, with a **Hide rejected songs** switch that your device remembers. Adding one brings it back
 - Skipped songs, and clips left to run out, come round again after the new ones. At the end you can go straight back through them

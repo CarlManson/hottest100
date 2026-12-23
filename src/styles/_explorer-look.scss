@@ -96,7 +96,9 @@ $cyan: #4fd2ff;
 }
 .is-explorer .explorer-hide input { &:checked { background: $pink; } &:focus-visible { outline-color: white; } }
 .is-explorer .explorer-song {
-    &.is-saved { background: rgb(79 210 255 / 0.16); }
+    // Solid, to cover what's behind it when swiped
+    .explorer-song-row { background: #2c1546; }
+    &.is-saved .explorer-song-row { background: #323363; }
     &:not(.is-saved) .explorer-add { background: transparent; border-color: $pink; color: white; &:hover { background: rgb(255 133 228 / 0.2); } }
     &.is-saved .explorer-add { background: $cyan; border-color: $cyan; color: $ink; }
     &-rank { font-family: $display-font; font-size: 1.125rem; color: $cyan; }
@@ -131,6 +133,7 @@ $cyan: #4fd2ff;
 .explorer-stage {
     &:not(.is-arena) { background: linear-gradient(rgb(13 20 56 / 0.35), rgb(13 20 56 / 0.8)), linear-gradient(105deg, $plum 0 58%, $teal 58.15%); }
     &-heading h3 { font-size: 1.5rem; text-transform: uppercase; color: $yellow; }
+    .explorer-howto h3 { @include poster-type; }
     &-big { @include poster-type; font-size: 2.5rem; }
     &-song-title { font-family: $display-font; font-size: 1.875rem; line-height: 1.1; }
     &-end { background: linear-gradient(transparent, $ink 0.75rem); }

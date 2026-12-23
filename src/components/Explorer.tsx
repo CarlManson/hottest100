@@ -5,6 +5,7 @@ import { useCountdown } from '../hooks/useCountdownSettings';
 import { useExplorerList } from '../hooks/useExplorerList';
 import { useExplorerProgress } from '../hooks/useExplorerProgress';
 import { useMyMate } from '../hooks/useMyMate';
+import { useSwipeRows } from '../hooks/useSwipeRows';
 import type { Song } from '../types';
 import { addSongs, cutSong, EMPTY_LIST, moveSong, removeSong, TEN, topTen, voteChanges } from '../utils/explorerList';
 import { isWaiting, setWaiting } from '../utils/explorerGuest';
@@ -37,6 +38,8 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 const HIDE_REJECTED_KEY = 'hottest100_explorer_hide_rejected';
 const savedHideRejected = () => { try { return localStorage.getItem(HIDE_REJECTED_KEY) === 'on'; } catch { return false; } };
+/** How long the message about a swiped song stays */
+const SWIPED_MS = 6000;
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
 /** The poster title, with a few covers beside it on a computer */
@@ -130,6 +133,28 @@ export const Explorer: React.FC<{
     stopCounting((d) => d.winner === id || d.loser === id);
   }, [change, known, stopCounting]);
   const onCut = useCallback((id: string) => change((l) => cutSong(known(l), id)), [change, known]);
+
+  /** What the last swipe under All songs did, with where the song was, so it can be put back */
+  const [swiped, setSwiped] = useState<{ song: Song; did: 'reject' | 'restore'; rank?: number } | null>(null);
+  useEffect(() => {
+    if (!swiped) return;
+    const timer = window.setTimeout(() => setSwiped(null), SWIPED_MS);
+    return () => window.clearTimeout(timer);
+  }, [swiped]);
+  const unreject = (l: typeof saved, id: string) => ({ ...l, cut: l.cut.filter((c) => c !== id) });
+  const swipeRows = useSwipeRows((id) => {
+    const song = songById.get(id);
+    if (!song || locked) return;
+    const did = rejected.has(id) ? 'restore' : 'reject';
+    setSwiped({ song, did, rank: inList.get(id) });
+    change((l) => (did === 'restore' ? unreject(known(l), id) : cutSong(known(l), id)));
+  });
+  const undoSwipe = () => {
+    if (!swiped) return;
+    const { song: { id }, did, rank } = swiped;
+    change((l) => (did === 'restore' ? cutSong(known(l), id) : rank ? moveSong(addSongs(known(l), [id]), id, rank) : unreject(known(l), id)));
+    setSwiped(null);
+  };
 
   // Picks from a Face-off that was closed without stopping it first: put the list in their order now
   const { duels } = progress;
@@ -285,36 +310,41 @@ export const Explorer: React.FC<{
               </label>
             )}
           </div>
-          <ul className="explorer-song-list">
+          {!locked && shown.length > 0 && (
+            <p className="explorer-swipe-tip"><Icon name="swipe-either" /> <span className="is-touch">Swipe a song either way to reject it</span><span className="is-keys">Drag a song either way to reject it</span></p>
+          )}
+          <ul className="explorer-song-list" {...(locked ? undefined : swipeRows)}>
             {shown.map((song) => {
               const rank = inList.get(song.id);
               const isRejected = rejected.has(song.id);
               return (
-                <li key={song.id} className={`explorer-song${rank ? ' is-saved' : isRejected ? ' is-rejected' : ''}`}>
-                  <SongArtwork song={song} className="w-11 h-11 rounded" />
-                  <span className="explorer-song-text">
-                    <span className="explorer-song-title">{song.title}</span>
-                    <span className="explorer-song-artist">
-                      {song.artist}
-                      {song.isAustralian && <span className="explorer-aus">AUS</span>}
+                <li key={song.id} data-swipe-id={song.id} className={`explorer-song${rank ? ' is-saved' : isRejected ? ' is-rejected' : ''}`}>
+                  <div className="explorer-song-row">
+                    <SongArtwork song={song} className="w-11 h-11 rounded" />
+                    <span className="explorer-song-text">
+                      <span className="explorer-song-title">{song.title}</span>
+                      <span className="explorer-song-artist">
+                        {song.artist}
+                        {song.isAustralian && <span className="explorer-aus">AUS</span>}
+                      </span>
                     </span>
-                  </span>
-                  {sort === 'popular' && !!pickCounts.get(song.id) && (
-                    <span className="song-pick-count">{pickCounts.get(song.id)} {pickCounts.get(song.id) === 1 ? 'pick' : 'picks'}</span>
-                  )}
-                  {rank && <span className="explorer-song-rank">#{rank}</span>}
-                  {isRejected && <span className="explorer-song-rejected">Rejected</span>}
-                  {!locked && (
-                    <button
-                      type="button"
-                      className={`song-add-button explorer-add${rank ? ' is-added' : ''}`}
-                      aria-pressed={!!rank}
-                      aria-label={rank ? `Take ${song.title} out of my list` : `Add ${song.title} to my list`}
-                      onClick={() => change((l) => (rank ? removeSong(known(l), song.id) : addSongs(known(l), [song.id])))}
-                    >
-                      <Icon name={rank ? 'check' : 'plus'} />
-                    </button>
-                  )}
+                    {sort === 'popular' && !!pickCounts.get(song.id) && (
+                      <span className="song-pick-count">{pickCounts.get(song.id)} {pickCounts.get(song.id) === 1 ? 'pick' : 'picks'}</span>
+                    )}
+                    {rank && <span className="explorer-song-rank">#{rank}</span>}
+                    {isRejected && <span className="explorer-song-rejected">Rejected</span>}
+                    {!locked && (
+                      <button
+                        type="button"
+                        className={`song-add-button explorer-add${rank ? ' is-added' : ''}`}
+                        aria-pressed={!!rank}
+                        aria-label={rank ? `Take ${song.title} out of my list` : `Add ${song.title} to my list`}
+                        onClick={() => change((l) => (rank ? removeSong(known(l), song.id) : addSongs(known(l), [song.id])))}
+                      >
+                        <Icon name={rank ? 'check' : 'plus'} />
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}
@@ -402,6 +432,14 @@ export const Explorer: React.FC<{
         </section>
       </div>
 
+      {swiped && (
+        <div className="explorer-swiped" role="status">
+          <span className="explorer-swiped-text">
+            <strong>{swiped.did === 'reject' ? 'Rejected' : 'Brought back'}</strong> {swiped.song.title}{swiped.rank && ', and took it out of your list'}
+          </span>
+          <button type="button" onClick={undoSwipe}><Icon name="undo" /> Undo</button>
+        </div>
+      )}
       {listening && (
         <ExplorerListen
           {...listening}
