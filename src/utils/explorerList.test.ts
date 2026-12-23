@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSongs, cutSong, listAsText, moveSong, removeSong, voteChanges } from './explorerList';
+import { addSongs, cutSong, cutSongs, listAsText, moveSong, removeSong, uncutSongs, voteChanges } from './explorerList';
 
 const list = { songs: ['a', 'b', 'c', 'd'], cut: ['x', 'y'] };
 
@@ -13,6 +13,12 @@ describe('explorer list', () => {
     expect(cutSong(list, 'b')).toEqual({ songs: ['a', 'c', 'd'], cut: ['b', 'x', 'y'] });
     expect(cutSong(list, 'z')).toEqual({ songs: list.songs, cut: ['z', 'x', 'y'] });
     expect(removeSong(list, 'b')).toEqual({ songs: ['a', 'c', 'd'], cut: ['x', 'y'] });
+  });
+
+  it('cuts several at once, and takes them back out', () => {
+    const cut = cutSongs(list, ['b', 'z']);
+    expect(cut).toEqual({ songs: ['a', 'c', 'd'], cut: ['b', 'z', 'x', 'y'] });
+    expect(uncutSongs(cut, ['b', 'z'])).toEqual({ songs: ['a', 'c', 'd'], cut: ['x', 'y'] });
   });
 
   it('moves to a rank, up or down, and stops at the ends', () => {

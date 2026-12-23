@@ -29,6 +29,12 @@ export const cutSong = (list: ExplorerList, id: string): ExplorerList => ({
   cut: [id, ...without(list.cut, id)],
 });
 
+/** Rejects several songs at once, keeping their order at the top of the pile */
+export const cutSongs = (list: ExplorerList, ids: string[]): ExplorerList => ids.reduceRight(cutSong, list);
+
+/** Takes songs back out of the rejected pile, without adding them to the list */
+export const uncutSongs = (list: ExplorerList, ids: string[]): ExplorerList => ({ songs: list.songs, cut: list.cut.filter((id) => !ids.includes(id)) });
+
 /** Moves a song so it ends up at `rank` (1 = top). Ranks past either end go to that end. */
 export function moveSong(list: ExplorerList, id: string, rank: number): ExplorerList {
   const from = list.songs.indexOf(id);

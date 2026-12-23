@@ -12,14 +12,23 @@ const OFF_MS = 260;
  * so 1,000 rows share one set of handlers. Rows need `data-swipe-id` and `touch-action: pan-y`, and their first
  * child is what slides. A row gets `data-swiping`: "yes" while it moves, "far" once letting go would count,
  * "off" as it leaves, and `data-side` says which way. Only distance counts, not speed, so a flick while scrolling does nothing.
+ * Rows with the same `data-swipe-group` go together to the left: the others get `data-swipe-with` once it would count.
  */
-export function useSwipeRows(onSwipe: (id: string) => void) {
+export function useSwipeRows(onSwipe: (id: string, side: 'left' | 'right') => void) {
   const drag = useRef<{ id: number; row: HTMLElement; x: number; y: number; dx: number; moving: boolean } | null>(null);
   /** A drag that ends over a button would otherwise press it */
   const blockClick = useRef(false);
 
   const slide = (row: HTMLElement, to: string) => { (row.firstElementChild as HTMLElement).style.transform = to; };
-  const settle = (row: HTMLElement) => { slide(row, ''); delete row.dataset.swiping; };
+  const others = useRef<HTMLElement[]>([]);
+  const markOthers = (row: HTMLElement, on: boolean) => {
+    if (on === others.current.length > 0) return;
+    others.current.forEach((r) => { delete r.dataset.swipeWith; });
+    const { swipeGroup: group } = row.dataset;
+    others.current = on && group ? [...row.parentElement!.querySelectorAll<HTMLElement>('[data-swipe-group]')].filter((r) => r !== row && r.dataset.swipeGroup === group) : [];
+    others.current.forEach((r) => { r.dataset.swipeWith = ''; });
+  };
+  const settle = (row: HTMLElement) => { slide(row, ''); delete row.dataset.swiping; markOthers(row, false); };
 
   return {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
@@ -41,6 +50,7 @@ export function useSwipeRows(onSwipe: (id: string) => void) {
       }
       d.row.dataset.swiping = Math.abs(d.dx) > far(d.row) ? 'far' : 'yes';
       d.row.dataset.side = d.dx < 0 ? 'left' : 'right';
+      markOthers(d.row, d.dx < -far(d.row));
       slide(d.row, `translateX(${d.dx}px)`);
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => {
@@ -51,7 +61,7 @@ export function useSwipeRows(onSwipe: (id: string) => void) {
       if (Math.abs(d.dx) <= far(d.row)) { settle(d.row); return; }
       d.row.dataset.swiping = 'off';
       slide(d.row, `translateX(${d.dx < 0 ? -100 : 100}%)`);
-      window.setTimeout(() => { settle(d.row); onSwipe(d.row.dataset.swipeId!); }, OFF_MS);
+      window.setTimeout(() => { settle(d.row); onSwipe(d.row.dataset.swipeId!, d.dx < 0 ? 'left' : 'right'); }, OFF_MS);
     },
     onPointerCancel: () => {
       if (drag.current?.moving) settle(drag.current.row);
