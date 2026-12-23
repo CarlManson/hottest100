@@ -7,7 +7,7 @@
 
 ### Changed — Listen through in Song Explorer
 - Swipe a song forward (to the left) to reject it, tap the cover to add it, or tap **Skip for now** to leave it for later. There are buttons and arrow keys for the same three things
-- Rejected songs are crossed out and marked in All songs, with a **Not rejected** filter to hide them. Adding one brings it back
+- Rejected songs are crossed out and marked in All songs, with a **Hide rejected songs** switch that your device remembers. Adding one brings it back
 - Skipped songs, and clips left to run out, come round again after the new ones. At the end you can go straight back through them
 - Taking a song off your list with the cross counts as rejecting it too, so there's one Rejected songs pile
 - Songs rejected without logging in now move to your account as well
