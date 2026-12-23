@@ -147,6 +147,18 @@ $green: #2fb36a;
     &.is-rejected[data-swiping] { background: #14638f; &::before { content: '↩  Bring back'; } }
     &.is-rejected:is([data-swiping=far], [data-swiping=off]) { background: #1c82b8; &::before { content: '↩  Let go to restore'; } }
     &.is-rejected[data-swiping=off]::before { content: '↩  Brought back'; }
+
+    // Sorted by artist, left takes all of theirs
+    &[data-swipe-count][data-side=left][data-swiping] {
+        &::before { content: 'Reject artist\a' attr(data-swipe-count); text-align: right; line-height: 1.25; }
+        &[data-swiping=far]::before { content: 'Let go to reject\a' attr(data-swipe-count); }
+        &[data-swiping=off]::before { content: 'Rejected\a' attr(data-swipe-count); }
+        &.is-rejected::before { content: 'Bring back\a' attr(data-swipe-count); }
+        &.is-rejected[data-swiping=far]::before { content: 'Let go to restore\a' attr(data-swipe-count); }
+        &.is-rejected[data-swiping=off]::before { content: 'Brought back\a' attr(data-swipe-count); }
+    }
+    &[data-swipe-with]:not(.is-saved) { background: #e02f4f; .explorer-song-row { transform: translateX(-0.75rem); } }
+    &.is-rejected[data-swipe-with]:not(.is-saved) { background: #1c82b8; }
 }
 .explorer-song-row { position: relative; display: flex; align-items: center; gap: 0.625rem; padding: 0.4375rem 0.5rem; border-radius: inherit; transition: transform 0.2s ease-out; @media (prefers-reduced-motion: reduce) { transition: none; } }
 .is-keys { display: none; }
