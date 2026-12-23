@@ -5,6 +5,9 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Changed — Song Explorer gets its own look
+- Song Explorer now looks like a gig poster at night: a slanted plum and teal backdrop, a big yellow title, a pink All songs side and a blue My list side, and yellow buttons. Listen through and Face-off match, and so does its section on Home
+
 ### Changed — Listen through in Song Explorer
 - Swipe a song forward (to the left) to reject it, tap the cover to add it, or tap **Skip for now** to leave it for later. There are buttons and arrow keys for the same three things
 - Rejected songs are crossed out and marked in All songs, with a **Hide rejected songs** switch that your device remembers. Adding one brings it back

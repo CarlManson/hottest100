@@ -94,6 +94,7 @@ export const ExplorerListen: React.FC<Props> = ({ songs, only, unsaved, onHeard,
       autoPlay={[autoPlay, setAutoPlay]}
       unsaved={unsaved}
       keys={{ ArrowLeft: () => answer('reject'), ArrowDown: () => answer('skip'), ArrowRight: () => answer('add'), Backspace: back }}
+      backdrop={song?.thumbnail && <div className="explorer-listen-back" aria-hidden="true"><img key={song.id} src={song.thumbnail} alt="" /></div>}
       onClose={onClose}
     >
       {song ? (

@@ -1,0 +1,158 @@
+@use 'variables' as *;
+
+// Song Explorer's own look: a gig poster at night. Face-off's plum, teal and yellow take over from the
+// daylight blues, All songs is the pink corner and My list the blue one. Layout stays in _explorer.scss.
+$ink: #0d1438;
+$night: #120f33;
+$plum: #7a2f86;
+$teal: #14638f;
+$yellow: #ffe066;
+$pink: #ff85e4;
+$cyan: #4fd2ff;
+
+// Big yellow type with a hard shadow, like a two-colour print
+@mixin poster-type { font-family: $display-font; font-weight: 900; font-style: normal; text-transform: uppercase; color: $yellow; text-shadow: 0.045em 0.045em 0 $ink; }
+@mixin poster-button { background: $yellow; color: $ink; box-shadow: 0 0.25rem 0 #b98a12; &:hover:not(:disabled) { filter: brightness(1.05); } &:active:not(:disabled) { transform: translateY(0.1875rem); box-shadow: 0 0.0625rem 0 #b98a12; } }
+
+// --- The page ---
+.app-shell.is-explorer {
+    position: relative;
+    isolation: isolate;
+    background: $night;
+    color: white;
+
+    // The slanted split behind the header and title, breaking up into dots as it fades out
+    &::before, &::after { content: ''; position: absolute; inset: 0 0 auto; height: 38rem; z-index: -1; pointer-events: none; }
+    &::before { background: linear-gradient(105deg, $plum 0 58%, $teal 58.15%); mask-image: linear-gradient(black 35%, transparent); }
+    &::after { background: radial-gradient(circle, $ink 34%, transparent 38%) 0 0 / 0.75rem 0.75rem; opacity: 0.4; mask-image: linear-gradient(transparent 25%, black 80%, transparent); }
+
+    .site-header {
+        background: transparent;
+        .banner-right { display: none; }
+        .logo { filter: drop-shadow(0 4px 14px rgb(13 20 56 / 0.5)); }
+        .header-buttons > button, .alerts-bell { color: white; background: rgb(13 20 56 / 0.35); &:hover { background: rgb(13 20 56 / 0.5); } svg { color: inherit; } }
+    }
+}
+
+.explorer-masthead {
+    position: relative;
+    padding: 0.25rem 0 0.75rem;
+    @media (min-width: 1024px) { min-height: 11rem; padding: 1.25rem 24rem 1.5rem 0; }
+
+    .explorer-heading { @include poster-type; font-size: clamp(2rem, 11.75vw, 6rem); line-height: 0.95; margin-bottom: 0.625rem; transform: rotate(-2deg); transform-origin: left; white-space: nowrap; }
+    .explorer-intro { color: white; font-weight: 500; }
+
+    &-covers {
+        display: none;
+        position: absolute;
+        right: 0.5rem;
+        top: 0.5rem;
+        @media (min-width: 1024px) { display: flex; }
+        > span { width: 8.5rem; aspect-ratio: 1; border: 4px solid $pink; border-radius: 0.875rem; box-shadow: 0 12px 28px rgb(13 20 56 / 0.55); transform: rotate(-9deg); }
+        > :nth-child(2) { z-index: 1; margin: 1.5rem -1.25rem 0; border-color: $yellow; transform: rotate(3deg); }
+        > :nth-child(3) { border-color: $cyan; transform: rotate(11deg); }
+    }
+}
+
+// --- Tabs: a corner each ---
+.is-explorer .explorer-tabs { gap: 0; padding: 0; overflow: hidden; background: $ink; box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); }
+.is-explorer .explorer-tab {
+    min-height: 3.25rem;
+    border-radius: 0;
+    font-family: $display-font;
+    font-size: clamp(1rem, 4.8vw, 1.1875rem);
+    white-space: nowrap;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.85);
+    // The two meet on a slant
+    &:first-child { padding-right: 1.75rem; }
+    &.is-active { box-shadow: none; color: $ink; }
+    &:first-child.is-active { background: $pink; clip-path: polygon(0 0, 100% 0, calc(100% - 1rem) 100%, 0 100%); }
+    &:last-child.is-active { background: $cyan; clip-path: polygon(1rem 0, 100% 0, 100% 100%, 0 100%); }
+    &:focus-visible { outline-color: white; outline-offset: -4px; }
+}
+.is-explorer .explorer-tab-count { font-size: 0.875rem; background: $ink; color: white; }
+.is-explorer .explorer-tab:not(.is-active) .explorer-tab-count { background: $cyan; color: $ink; }
+
+// --- Panels ---
+.is-explorer .explorer-panels > section { color: white; border-top: 5px solid var(--corner); box-shadow: 0 14px 36px rgb(0 0 0 / 0.4); }
+.is-explorer .explorer-songs { --corner: #{$pink}; background: #2c1546; }
+.is-explorer .explorer-mine { --corner: #{$cyan}; background: #0c2a4d; }
+.is-explorer .explorer-panel-title { font-size: clamp(1.375rem, 7vw, 1.75rem); line-height: 1.1; white-space: nowrap; text-transform: uppercase; color: var(--corner); span { font-size: 1rem; color: white; opacity: 0.85; } }
+
+.is-explorer :is(.explorer-page, .explorer-stage) {
+    .explorer-cta { @include poster-button; }
+    .explorer-panels .explorer-secondary { background: transparent; color: white; border-color: rgb(255 255 255 / 0.5); &:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); } }
+    .explorer-panels .explorer-link, .explorer-intro .explorer-link { color: $yellow; }
+    .explorer-panels button:focus-visible { outline-color: white; }
+}
+// The popups are still white
+.is-explorer .explorer-sheet { border-top: 6px solid $yellow; &-title { font-size: 1.5rem; text-transform: uppercase; } }
+
+.is-explorer .explorer-search { border: 2px solid rgb(255 255 255 / 0.35); background: rgb(13 20 56 / 0.5); color: white; &::placeholder { color: rgb(255 255 255 / 0.7); } &:focus { outline: none; border-color: $pink; } }
+.is-explorer .explorer-filters {
+    .song-sort-label { color: rgb(255 255 255 / 0.8); }
+    .song-sort-option { background: transparent; border-color: rgb(255 255 255 / 0.4); color: white; &:hover { background: rgb(255 255 255 / 0.1); } &.is-active { background: $pink; border-color: $pink; color: $ink; } }
+}
+.is-explorer .explorer-hide input { &:checked { background: $pink; } &:focus-visible { outline-color: white; } }
+.is-explorer .explorer-song {
+    &.is-saved { background: rgb(79 210 255 / 0.16); }
+    &:not(.is-saved) .explorer-add { background: transparent; border-color: $pink; color: white; &:hover { background: rgb(255 133 228 / 0.2); } }
+    &.is-saved .explorer-add { background: $cyan; border-color: $cyan; color: $ink; }
+    &-rank { font-family: $display-font; font-size: 1.125rem; color: $cyan; }
+    &-rejected { color: #ff9aa8; }
+}
+.is-explorer .explorer-aus { background: $yellow; color: $ink; }
+
+// Listen through, a poster strip to match Face-off's
+.is-explorer .explorer-listen {
+    justify-content: space-between;
+    padding: 0.75rem 1.25rem 0.75rem 1rem;
+    border-radius: 0.875rem;
+    background: linear-gradient(105deg, $pink 0 calc(100% - 5.5rem), $yellow calc(100% - 5.45rem));
+    color: $ink;
+    > .icon { order: 1; font-size: 2.25rem; }
+    strong { font-family: $display-font; font-size: clamp(1.375rem, 6.6vw, 1.625rem); white-space: nowrap; line-height: 1.1; text-transform: uppercase; }
+    span span { font-weight: 700; opacity: 1; }
+    &:hover { filter: brightness(1.05); }
+}
+.is-explorer .explorer-decide { background: linear-gradient(105deg, #9a3da8 0 54%, #1c82b8 54.3%); &-text > span { font-family: $display-font; font-style: normal; font-size: clamp(1.375rem, 7vw, 1.875rem); } }
+
+.is-explorer .explorer-ranked {
+    background: rgb(255 255 255 / 0.08);
+    &.is-in { background: #17548a; }
+    &.is-dragging { background: #2272b4; outline-color: $yellow; }
+    .explorer-rank { font-family: $display-font; font-size: 1.375rem; }
+    &.is-in .explorer-rank { color: $yellow; }
+}
+.is-explorer .explorer-line { color: $yellow; font-family: $display-font; font-size: 1rem; text-transform: uppercase; &::before, &::after { background: $yellow; } }
+
+// --- Listen through and Face-off ---
+.explorer-stage {
+    &:not(.is-arena) { background: linear-gradient(rgb(13 20 56 / 0.35), rgb(13 20 56 / 0.8)), linear-gradient(105deg, $plum 0 58%, $teal 58.15%); }
+    &-heading h3 { font-size: 1.5rem; text-transform: uppercase; color: $yellow; }
+    &-big { @include poster-type; font-size: 2.5rem; }
+    &-song-title { font-family: $display-font; font-size: 1.875rem; line-height: 1.1; }
+    &-end { background: linear-gradient(transparent, $ink 0.75rem); }
+    .explorer-art { border: 4px solid $yellow; }
+    .explorer-ranked .explorer-rank { font-family: $display-font; font-size: 1.375rem; }
+}
+.explorer-listen-back {
+    position: fixed;
+    inset: 0;
+    img { width: 100%; height: 100%; object-fit: cover; filter: blur(28px) saturate(1.5); transform: scale(1.25); opacity: 0.4; animation: explorer-listen-back 0.4s ease-out; }
+    &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(13 20 56 / 0.75), rgb(13 20 56 / 0.25) 30%, rgb(13 20 56 / 0.35) 60%, rgb(13 20 56 / 0.9)); }
+}
+@keyframes explorer-listen-back { from { opacity: 0; } }
+.is-explorer .explorer-answer {
+    &.is-yes { @include poster-button; }
+    &.is-no { background: rgb(255 255 255 / 0.2); }
+    &.is-reject { background: #ff9aa8; color: $ink; box-shadow: 0 0.25rem 0 #a8485a; &:active { transform: translateY(0.1875rem); box-shadow: 0 0.0625rem 0 #a8485a; } }
+}
+.explorer-stamp, .explorer-callout, .explorer-level strong, .explorer-fighter-title, .explorer-fighter-rank, .explorer-champion strong, .vs-badge span { font-family: $display-font; font-style: normal; }
+
+// Its section on Home wears the same type
+.home-explorer {
+    h2 { @include poster-type; transform: rotate(-2deg); transform-origin: left; }
+    .home-explorer-hook { color: white; }
+}
