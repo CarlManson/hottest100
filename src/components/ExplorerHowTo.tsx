@@ -5,7 +5,7 @@ const STEPS: { icon: IconName; look: string; swipe: string; mouse: string; does:
   { icon: 'swipe-left', look: 'reject', swipe: 'Swipe left', mouse: 'Drag left', does: 'Reject it', more: "It won't come up again" },
   { icon: 'tap', look: 'add', swipe: 'Tap the cover', mouse: 'Click the cover', does: 'Add it', more: 'It goes in My list' },
   { icon: 'swipe-right', look: 'back', swipe: 'Swipe right', mouse: 'Drag right', does: 'Go back', more: 'Undoes your last answer' },
-  { icon: 'refresh', look: 'skip', swipe: 'Skip for now', mouse: 'Skip for now', does: 'Not sure yet', more: 'It comes round again' },
+  { icon: 'refresh', look: 'skip', swipe: 'Skip for now', mouse: 'Skip for now', does: 'Not sure yet', more: 'It comes back at the end' },
 ];
 
 /** Covers Listen through until they start, saying what each move does */

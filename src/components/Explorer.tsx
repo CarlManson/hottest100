@@ -284,7 +284,7 @@ export const Explorer: React.FC<{
           {canPlay && (
             <button type="button" className="explorer-listen" onClick={() => setListening({ songs: toHear, newCount: unheard.length })}>
               <Icon name="play" />
-              <span><strong>Listen through</strong><span>{toHear.length === 0 ? 'Nothing left to hear' : unheard.length === 0 ? `${toHear.length.toLocaleString()} skipped, ready for another go` : `${unheard.length.toLocaleString()} ${heard.size > 0 ? 'new' : 'clips'}${toHear.length > unheard.length ? `, then ${(toHear.length - unheard.length).toLocaleString()} skipped` : ', in random order'}`}</span></span>
+              <span><strong>Listen through</strong><span>{toHear.length === 0 ? 'Nothing left to hear' : heard.size === 0 ? `${toHear.length.toLocaleString()} clips, in random order` : `${toHear.length.toLocaleString()} to go`}</span></span>
             </button>
           )}
           <input

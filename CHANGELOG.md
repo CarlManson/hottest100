@@ -17,7 +17,7 @@
 - Songs in your list can't be rejected. Take them out first
 - Songs play in random order unless you tap **Play in order**
 - Rejected songs are crossed out and marked in All songs, with a **Hide rejected songs** switch that your device remembers. Adding one brings it back
-- Skipped songs, and clips left to run out, come round again after the new ones. At the end you can go straight back through them
+- Skipped songs, and clips left to run out, go to the back of the queue and come round again, so it only finishes once you've added or rejected everything. If nobody answers for a whole round, it stops playing
 - The cross in My list just takes a song out, without rejecting it
 - Songs rejected without logging in now move to your account as well
 
