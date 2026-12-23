@@ -85,7 +85,7 @@ export const Explorer: React.FC<{
   const [pasting, setPasting] = useState(false);
   const [voting, setVoting] = useState(false);
   const [facingOff, setFacingOff] = useState(false);
-  const [listening, setListening] = useState<Song[] | null>(null);
+  const [listening, setListening] = useState<{ songs: Song[]; newCount: number } | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
   const panelsRef = useRef<HTMLDivElement>(null);
 
@@ -245,9 +245,9 @@ export const Explorer: React.FC<{
             {!locked && <button type="button" className="explorer-secondary is-small" onClick={() => setPasting(true)}>Paste a list</button>}
           </div>
           {canPlay && (
-            <button type="button" className="explorer-listen" onClick={() => setListening(toHear)}>
+            <button type="button" className="explorer-listen" onClick={() => setListening({ songs: toHear, newCount: unheard.length })}>
               <Icon name="play" />
-              <span><strong>Listen through</strong><span>{toHear.length === 0 ? 'Nothing left to hear' : unheard.length === 0 ? `${toHear.length.toLocaleString()} skipped, ready for another go` : `${unheard.length.toLocaleString()} ${heard.size > 0 ? 'new' : 'clips'}${toHear.length > unheard.length ? `, then ${(toHear.length - unheard.length).toLocaleString()} skipped` : ', one after another'}`}</span></span>
+              <span><strong>Listen through</strong><span>{toHear.length === 0 ? 'Nothing left to hear' : unheard.length === 0 ? `${toHear.length.toLocaleString()} skipped, ready for another go` : `${unheard.length.toLocaleString()} ${heard.size > 0 ? 'new' : 'clips'}${toHear.length > unheard.length ? `, then ${(toHear.length - unheard.length).toLocaleString()} skipped` : ', in random order'}`}</span></span>
             </button>
           )}
           <input
@@ -404,7 +404,7 @@ export const Explorer: React.FC<{
 
       {listening && (
         <ExplorerListen
-          songs={listening}
+          {...listening}
           only={[...FILTERS.filter((f) => filters.includes(f.value) && f.value !== 'unsaved' && f.value !== 'unheard').map((f) => f.label), ...(term ? [`“${search.trim()}”`] : [])].join(', ') || undefined}
           unsaved={progress.unsaved}
           onHeard={markHeard}

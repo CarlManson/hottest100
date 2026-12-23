@@ -7,8 +7,10 @@ import { ExplorerStage, StageArt, StageSongText } from './ExplorerStage';
 import { Icon } from './icons/Icon';
 
 interface Props {
-  /** Songs to go through, in the order they're shown on the page. Taken once, when this opens */
+  /** Songs to go through, in the order they're shown on the page: new ones, then ones skipped before. Taken once, when this opens */
   songs: Song[];
+  /** How many of them are new */
+  newCount: number;
   /** e.g. "Aussie", when the page is filtered */
   only?: string;
   unsaved: boolean;
@@ -31,21 +33,28 @@ const shuffled = (songs: Song[]) => {
 };
 
 type Answer = 'skip' | 'add' | 'reject';
-const STAMPS: Record<Answer, string> = { skip: 'Later', add: 'Added', reject: 'Rejected' };
+const STAMPS: Record<Answer | 'back', string> = { skip: 'Later', add: 'Added', reject: 'Rejected', back: 'Back' };
 /** Taps on the cover this soon after an answer are left over from the last song (a double tap) */
 const TAP_GAP_MS = 350;
 
 /**
  * Plays the clips one after another. Swipe forward (left) to reject a song, tap its cover to add it, or skip
- * it for now, which brings it back later. A clip left to finish counts as a skip.
+ * it for now, which brings it back later. Swipe back (right) to undo the last answer. A clip left to finish counts as a skip.
  */
-export const ExplorerListen: React.FC<Props> = ({ songs, only, unsaved, onHeard, onUnheard, onAdd, onReject, onUndo, onClose }) => {
-  const [queue, setQueue] = useState(songs);
-  const [mixed, setMixed] = useState(false);
+export const ExplorerListen: React.FC<Props> = ({ songs, newCount, only, unsaved, onHeard, onUnheard, onAdd, onReject, onUndo, onClose }) => {
+  /** Skipped songs still come after the new ones */
+  const mixUp = (list: Song[]) => {
+    const skippedBefore = new Set(songs.slice(newCount).map((s) => s.id));
+    return [...shuffled(list.filter((s) => !skippedBefore.has(s.id))), ...shuffled(list.filter((s) => skippedBefore.has(s.id)))];
+  };
+  const [queue, setQueue] = useState(() => mixUp(songs));
+  const [mixed, setMixed] = useState(true);
   /** What happened to each song already gone past */
   const [answers, setAnswers] = useState<Answer[]>([]);
-  /** The song that was just answered, on its way off the screen */
-  const [leaving, setLeaving] = useState<{ song: Song; how: Answer; from: number; key: number } | null>(null);
+  /** The song that was just answered (or swiped back from), on its way off the screen */
+  const [leaving, setLeaving] = useState<{ song: Song; how: Answer | 'back'; from: number; key: number } | null>(null);
+  /** The song on show came back, so it slides in from where it went */
+  const [returned, setReturned] = useState(false);
   const answeredAt = useRef(0);
   const [autoPlay, setAutoPlay] = useAutoPlay();
   const at = answers.length;
@@ -61,23 +70,26 @@ export const ExplorerListen: React.FC<Props> = ({ songs, only, unsaved, onHeard,
     if (what === 'reject') onReject(song.id);
     answeredAt.current = Date.now();
     setLeaving({ song, how: what, from, key: answeredAt.current });
+    setReturned(false);
     setAnswers([...answers, what]);
   };
   const tapCover = () => { if (Date.now() - answeredAt.current > TAP_GAP_MS) answer('add'); };
-  const swipe = useSwipeAway((from) => answer('reject', from));
-  const back = () => {
+  const back = (from = 0) => {
     if (at === 0) return;
     if (answers[at - 1] !== 'skip') onUndo();
-    setLeaving(null);
+    answeredAt.current = Date.now();
+    setLeaving(song ? { song, how: 'back', from, key: answeredAt.current } : null);
+    setReturned(true);
     onUnheard(queue[at - 1].id);
     setAnswers(answers.slice(0, -1));
   };
-  const again = () => { setQueue(skipped); setAnswers([]); setMixed(false); setLeaving(null); };
+  const swipe = useSwipeAway({ onLeft: (from) => answer('reject', from), onRight: at > 0 ? back : undefined });
+  const again = () => { setQueue(skipped); setAnswers([]); setLeaving(null); setReturned(false); };
   const mix = () => {
     // Only what's still to come moves; turning it off goes back to the page's order
     const rest = queue.slice(at);
     const inOrder = new Map(songs.map((s, i) => [s.id, i]));
-    setQueue([...queue.slice(0, at), ...(mixed ? rest.sort((a, b) => inOrder.get(a.id)! - inOrder.get(b.id)!) : shuffled(rest))]);
+    setQueue([...queue.slice(0, at), ...(mixed ? rest.sort((a, b) => inOrder.get(a.id)! - inOrder.get(b.id)!) : mixUp(rest))]);
     setMixed(!mixed);
   };
 
@@ -93,7 +105,7 @@ export const ExplorerListen: React.FC<Props> = ({ songs, only, unsaved, onHeard,
       status={song ? `${(queue.length - at).toLocaleString()} to go${only ? ` · ${only}` : ''}${added ? ` · ${added} added` : ''}` : undefined}
       autoPlay={[autoPlay, setAutoPlay]}
       unsaved={unsaved}
-      keys={{ ArrowLeft: () => answer('reject'), ArrowDown: () => answer('skip'), ArrowRight: () => answer('add'), Backspace: back }}
+      keys={{ ArrowLeft: () => answer('reject'), ArrowDown: () => answer('skip'), ArrowRight: () => answer('add'), Backspace: () => back() }}
       backdrop={song?.thumbnail && <div className="explorer-listen-back" aria-hidden="true"><img key={song.id} src={song.thumbnail} alt="" /></div>}
       onClose={onClose}
     >
@@ -101,12 +113,13 @@ export const ExplorerListen: React.FC<Props> = ({ songs, only, unsaved, onHeard,
         <>
           <div className="explorer-stage-main">
             <div className="explorer-swipe" {...swipe}>
-              <div key={song.id} className="explorer-swipe-card">
+              <div key={song.id} className={`explorer-swipe-card${returned ? ' is-returned' : ''}`}>
                 <StageArt song={song} onAdd={tapCover} />
                 <StageSongText song={song} />
                 <span className="explorer-stamp is-reject" aria-hidden="true">{STAMPS.reject}</span>
+                <span className="explorer-stamp is-back" aria-hidden="true">{STAMPS.back}</span>
               </div>
-              {queue[at + 1]?.thumbnail && <img key={queue[at + 1].id} className="explorer-swipe-next" src={queue[at + 1].thumbnail} alt="" />}
+              {[queue[at - 1], queue[at + 1]].map((s, i) => s?.thumbnail && <img key={s.id} className={`explorer-swipe-behind ${i ? 'is-next' : 'is-last'}`} src={s.thumbnail} alt="" />)}
               {leaving && (
                 <div
                   key={leaving.key}
@@ -122,7 +135,7 @@ export const ExplorerListen: React.FC<Props> = ({ songs, only, unsaved, onHeard,
                 </div>
               )}
             </div>
-            <p className="explorer-swipe-hint"><span className="is-touch">Swipe left to reject. Tap the cover to add.</span><span className="is-keys">Arrow keys: left to reject, down to skip, right to add.</span></p>
+            <p className="explorer-swipe-hint"><span className="is-touch">Swipe left to reject, right to go back. Tap the cover to add.</span><span className="is-keys">Arrow keys: left to reject, down to skip, right to add.</span></p>
           </div>
           <div className="explorer-stage-actions is-three">
             <button type="button" className="explorer-answer is-reject" aria-label={`Reject ${song.title}`} title="Reject" onClick={() => answer('reject')}><Icon name="close" /></button>
@@ -130,8 +143,8 @@ export const ExplorerListen: React.FC<Props> = ({ songs, only, unsaved, onHeard,
             <button type="button" className="explorer-answer is-yes" aria-label={`Add ${song.title}`} title="Add" onClick={() => answer('add')}><Icon name="plus" /></button>
           </div>
           <div className="explorer-stage-foot">
-            <button type="button" className="explorer-secondary is-small" disabled={at === 0} onClick={back}><Icon name="undo" /> Back</button>
-            <button type="button" className="explorer-secondary is-small" aria-pressed={mixed} onClick={mix}>{mixed ? 'Back in order' : 'Shuffle'}</button>
+            <button type="button" className="explorer-secondary is-small" disabled={at === 0} onClick={() => back()}><Icon name="undo" /> Back</button>
+            <button type="button" className="explorer-secondary is-small" onClick={mix}>{mixed ? 'Play in order' : 'Shuffle'}</button>
           </div>
         </>
       ) : (
@@ -144,7 +157,7 @@ export const ExplorerListen: React.FC<Props> = ({ songs, only, unsaved, onHeard,
           </p>
           {skipped.length > 0 && <button type="button" className="explorer-cta" onClick={again}>Go through the {skipped.length === 1 ? 'one' : skipped.length} you skipped</button>}
           <button type="button" className={skipped.length > 0 ? 'explorer-secondary' : 'explorer-cta'} onClick={onClose}>Done</button>
-          {at > 0 && <button type="button" className="explorer-link" onClick={back}>Back to the last song</button>}
+          {at > 0 && <button type="button" className="explorer-link" onClick={() => back()}>Back to the last song</button>}
         </div>
       )}
     </ExplorerStage>

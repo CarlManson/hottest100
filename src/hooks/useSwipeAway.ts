@@ -1,17 +1,18 @@
 import { useRef, type MouseEvent, type PointerEvent } from 'react';
 
-/** How far left counts as a swipe (a share of the width, up to a limit), or how fast (px per ms) for a flick */
+/** How far counts as a swipe (a share of the width, up to a limit), or how fast (px per ms) for a flick */
 const far = (el: HTMLElement) => Math.min(el.offsetWidth * 0.28, 120);
 const FAST = 0.5;
 /** Less than this is a tap */
 const SLOP = 8;
 
 /**
- * Swipe an element's first child off to the left, by touch or by dragging with a mouse. Spread the result on
- * the element, which needs `touch-action: pan-y`. While it moves, the child gets the transform and
- * `--rejecting` (0 to 1). `onAway` gets how far it had moved when it was let go.
+ * Swipe an element's first child off to either side, by touch or by dragging with a mouse. Spread the result
+ * on the element, which needs `touch-action: pan-y`. While it moves, the child gets the transform, and
+ * `--left` or `--right` (0 to 1) for how close it is to counting. The handlers get how far it had moved when
+ * it was let go. Leave out `onRight` when there's nothing that way, and it only gives a little.
  */
-export function useSwipeAway(onAway: (from: number) => void) {
+export function useSwipeAway({ onLeft, onRight }: { onLeft: (from: number) => void; onRight?: (from: number) => void }) {
   const drag = useRef<{ id: number; x: number; y: number; dx: number; at: number; moving: boolean } | null>(null);
   /** A drag that ends over a button would otherwise press it */
   const blockClick = useRef(false);
@@ -20,9 +21,12 @@ export function useSwipeAway(onAway: (from: number) => void) {
     const card = el.firstElementChild as HTMLElement | null;
     if (!card) return;
     el.classList.toggle('is-dragging', dx !== null);
-    // Nothing is to the right, so it only gives a little that way
-    card.style.transform = dx === null ? '' : `translateX(${dx > 0 ? dx * 0.15 : dx}px) rotate(${Math.min(dx, 0) * 0.03}deg)`;
-    card.style.setProperty('--rejecting', dx === null ? '0' : String(Math.min(1, Math.max(0, -dx) / far(el))));
+    el.classList.toggle('is-right', dx !== null && dx > 0);
+    const stuck = dx !== null && dx > 0 && !onRight;
+    card.style.transform = dx === null ? '' : stuck ? `translateX(${dx * 0.15}px)` : `translateX(${dx}px) rotate(${dx * 0.03}deg)`;
+    const reach = dx === null || stuck ? 0 : Math.max(-1, Math.min(1, dx / far(el)));
+    card.style.setProperty('--left', String(Math.max(0, -reach)));
+    card.style.setProperty('--right', String(Math.max(0, reach)));
   };
 
   return {
@@ -49,8 +53,9 @@ export function useSwipeAway(onAway: (from: number) => void) {
       drag.current = null;
       if (!d.moving) return;
       draw(e.currentTarget, null);
-      const speed = -d.dx / Math.max(1, e.timeStamp - d.at);
-      if (-d.dx > far(e.currentTarget) || (-d.dx > SLOP * 4 && speed > FAST)) onAway(d.dx);
+      const moved = Math.abs(d.dx);
+      const speed = moved / Math.max(1, e.timeStamp - d.at);
+      if (moved > far(e.currentTarget) || (moved > SLOP * 4 && speed > FAST)) (d.dx < 0 ? onLeft : onRight)?.(d.dx);
     },
     onPointerCancel: (e: PointerEvent<HTMLElement>) => {
       if (drag.current?.moving) draw(e.currentTarget, null);
