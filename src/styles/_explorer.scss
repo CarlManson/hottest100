@@ -339,6 +339,21 @@ $green: #2fb36a;
         padding: calc(0.75rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
     }
     &-header { display: flex; align-items: center; gap: 0.5rem; }
+    &-asking {
+        pointer-events: none;
+        position: fixed;
+        left: 50%;
+        bottom: calc(1.5rem + env(safe-area-inset-bottom));
+        z-index: 5;
+        transform: translateX(-50%);
+        padding: 0.625rem 1.125rem;
+        border-radius: 2rem;
+        background: white;
+        color: $ink;
+        font-weight: 800;
+        white-space: nowrap;
+        box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+    }
     &-heading {
         flex: 1;
         min-width: 0;

@@ -84,6 +84,12 @@ export const ExplorerListen: React.FC<Props> = ({ songs, newCount, only, unsaved
     setAnswers(answers.slice(0, -1));
   };
   const swipe = useSwipeAway({ onLeft: (from) => answer('reject', from), onRight: at > 0 ? back : undefined });
+  /** The phone took the swipe, so do what it was meant for */
+  const edgeSwipe = (side: 'left' | 'right') => {
+    if (side === 'right' ? !song : at === 0) return false;
+    if (side === 'right') answer('reject'); else back();
+    return true;
+  };
   const again = () => { setQueue(skipped); setAnswers([]); setLeaving(null); setReturned(false); };
   const mix = () => {
     // Only what's still to come moves; turning it off goes back to the page's order
@@ -106,6 +112,7 @@ export const ExplorerListen: React.FC<Props> = ({ songs, newCount, only, unsaved
       autoPlay={[autoPlay, setAutoPlay]}
       unsaved={unsaved}
       keys={{ ArrowLeft: () => answer('reject'), ArrowDown: () => answer('skip'), ArrowRight: () => answer('add'), Backspace: () => back() }}
+      onEdgeSwipe={edgeSwipe}
       backdrop={song?.thumbnail && <div className="explorer-listen-back" aria-hidden="true"><img key={song.id} src={song.thumbnail} alt="" /></div>}
       onClose={onClose}
     >

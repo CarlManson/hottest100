@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useBackGuard } from '../hooks/useBackGuard';
 import type { Song } from '../types';
 import { stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
 import { Icon } from './icons/Icon';
@@ -11,6 +12,8 @@ interface StageProps {
   unsaved?: boolean;
   /** Arrow keys, on a computer */
   keys?: Partial<Record<'ArrowLeft' | 'ArrowRight' | 'ArrowDown' | 'Backspace', () => void>>;
+  /** The phone took a swipe from the side of the screen as "back". Returns whether it was used */
+  onEdgeSwipe?: (side: 'left' | 'right') => boolean;
   className?: string;
   /** Drawn behind everything */
   backdrop?: React.ReactNode;
@@ -19,13 +22,18 @@ interface StageProps {
 }
 
 /** The full-screen dark stage that Listen through and Face-off play on */
-export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, unsaved, keys, className, backdrop, onClose, children }) => {
+export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, unsaved, keys, onEdgeSwipe, className, backdrop, onClose, children }) => {
   const ref = useRef<HTMLDialogElement>(null);
+  const { asking, onBack } = useBackGuard(() => ref.current?.close(), onEdgeSwipe);
   useEffect(() => {
     const dialog = ref.current;
+    // Otherwise Android closes the dialog on back, before useBackGuard hears about it
+    dialog?.setAttribute('closedby', 'none');
     if (!dialog?.open) dialog?.showModal();
-    document.documentElement.style.overflow = 'hidden';
-    return () => { document.documentElement.style.overflow = ''; stopPreview(); };
+    const page = document.documentElement.style;
+    page.overflow = 'hidden';
+    page.overscrollBehaviorX = 'none';
+    return () => { page.overflow = ''; page.overscrollBehaviorX = ''; stopPreview(); };
   }, []);
 
   // On the window, because focus is lost each time an answer swaps the buttons for the next song's
@@ -33,6 +41,7 @@ export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, u
   useEffect(() => { keysRef.current = keys; });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); ref.current?.close(); return; }
       const run = keysRef.current?.[e.key as keyof NonNullable<StageProps['keys']>];
       // Not while a key is held down, or one long press would answer several
       if (!run || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -48,6 +57,7 @@ export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, u
       ref={ref}
       className={`explorer-stage${className ? ` ${className}` : ''}`}
       aria-labelledby="explorer-stage-title"
+      onCancel={(e) => { e.preventDefault(); onBack(); }}
       onClose={onClose}
     >
       {backdrop}
@@ -67,6 +77,7 @@ export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, u
         {unsaved && <p className="explorer-error" role="alert">Not saved yet. Your answers will save when you're back online.</p>}
         {children}
       </div>
+      {asking && <p className="explorer-stage-asking" role="status">Go back again to close</p>}
     </dialog>
   );
 };
