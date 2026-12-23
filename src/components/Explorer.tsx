@@ -27,14 +27,15 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'title', label: 'Song' },
   { value: 'popular', label: 'Most picked' },
 ];
-type Filter = 'aussie' | 'lav' | 'unsaved' | 'unheard' | 'open';
+type Filter = 'aussie' | 'lav' | 'unsaved' | 'unheard';
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'aussie', label: 'Aussie' },
   { value: 'lav', label: 'Like A Version' },
   { value: 'unsaved', label: 'Not in my list' },
   { value: 'unheard', label: 'Not heard yet' },
-  { value: 'open', label: 'Not rejected' },
 ];
+const HIDE_REJECTED_KEY = 'hottest100_explorer_hide_rejected';
+const savedHideRejected = () => { try { return localStorage.getItem(HIDE_REJECTED_KEY) === 'on'; } catch { return false; } };
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
 /**
@@ -66,6 +67,11 @@ export const Explorer: React.FC<{
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('artist');
   const [filters, setFilters] = useState<Filter[]>([]);
+  const [hideRejected, setHideRejectedState] = useState(savedHideRejected);
+  const setHideRejected = (hide: boolean) => {
+    setHideRejectedState(hide);
+    try { localStorage.setItem(HIDE_REJECTED_KEY, hide ? 'on' : 'off'); } catch { /* private browsing */ }
+  };
   const [pasting, setPasting] = useState(false);
   const [voting, setVoting] = useState(false);
   const [facingOff, setFacingOff] = useState(false);
@@ -104,7 +110,7 @@ export const Explorer: React.FC<{
     (!filters.includes('lav') || /like a version/i.test(s.title)) &&
     (!filters.includes('unsaved') || !inList.has(s.id)) &&
     (!filters.includes('unheard') || !heard.has(s.id)) &&
-    (!filters.includes('open') || !rejected.has(s.id)));
+    (!hideRejected || !rejected.has(s.id)));
 
   // Edits work on what's shown, so ranks match what the person sees
   const known = useCallback((l: typeof saved) => ({ songs: l.songs.filter((id) => songById.has(id)), cut: l.cut.filter((id) => songById.has(id)) }), [songById]);
@@ -260,6 +266,12 @@ export const Explorer: React.FC<{
                 );
               })}
             </div>
+            {rejected.size > 0 && (
+              <label className="explorer-hide">
+                <input type="checkbox" role="switch" checked={hideRejected} onChange={(e) => setHideRejected(e.target.checked)} />
+                Hide {rejected.size.toLocaleString()} rejected {rejected.size === 1 ? 'song' : 'songs'}
+              </label>
+            )}
           </div>
           <ul className="explorer-song-list">
             {shown.map((song) => {
@@ -298,7 +310,7 @@ export const Explorer: React.FC<{
           {shown.length === 0 && (
             <p className="explorer-empty">
               No songs match.{' '}
-              {(filters.length > 0 || term) && <button type="button" className="explorer-link" onClick={() => { setFilters([]); setSearch(''); }}>Show all songs</button>}
+              {(filters.length > 0 || term || hideRejected) && <button type="button" className="explorer-link" onClick={() => { setFilters([]); setSearch(''); setHideRejected(false); }}>Show all songs</button>}
             </p>
           )}
         </section>
@@ -381,7 +393,7 @@ export const Explorer: React.FC<{
       {listening && (
         <ExplorerListen
           songs={listening}
-          only={[...FILTERS.filter((f) => filters.includes(f.value) && !['unsaved', 'unheard', 'open'].includes(f.value)).map((f) => f.label), ...(term ? [`“${search.trim()}”`] : [])].join(', ') || undefined}
+          only={[...FILTERS.filter((f) => filters.includes(f.value) && f.value !== 'unsaved' && f.value !== 'unheard').map((f) => f.label), ...(term ? [`“${search.trim()}”`] : [])].join(', ') || undefined}
           unsaved={progress.unsaved}
           onHeard={markHeard}
           onUnheard={progress.forgetHeard}
