@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSongs, cutSong, cutSongs, listAsText, moveSong, removeSong, uncutSongs, voteChanges } from './explorerList';
+import { addSongs, cutSongs, listAsText, moveSong, removeSong, uncutSongs, voteChanges } from './explorerList';
 
 const list = { songs: ['a', 'b', 'c', 'd'], cut: ['x', 'y'] };
 
@@ -9,16 +9,15 @@ describe('explorer list', () => {
     expect(addSongs(list, ['a'])).toBe(list);
   });
 
-  it('cuts to the pile, or removes altogether', () => {
-    expect(cutSong(list, 'b')).toEqual({ songs: ['a', 'c', 'd'], cut: ['b', 'x', 'y'] });
-    expect(cutSong(list, 'z')).toEqual({ songs: list.songs, cut: ['z', 'x', 'y'] });
+  it('removes without rejecting', () => {
     expect(removeSong(list, 'b')).toEqual({ songs: ['a', 'c', 'd'], cut: ['x', 'y'] });
   });
 
-  it('cuts several at once, and takes them back out', () => {
-    const cut = cutSongs(list, ['b', 'z']);
-    expect(cut).toEqual({ songs: ['a', 'c', 'd'], cut: ['b', 'z', 'x', 'y'] });
-    expect(uncutSongs(cut, ['b', 'z'])).toEqual({ songs: ['a', 'c', 'd'], cut: ['x', 'y'] });
+  it('rejects to the top of the pile, but never songs in the list', () => {
+    const cut = cutSongs(list, ['z', 'b', 'y']);
+    expect(cut).toEqual({ songs: list.songs, cut: ['z', 'y', 'x'] });
+    expect(uncutSongs(cut, ['z', 'y'])).toEqual({ songs: list.songs, cut: ['x'] });
+    expect(cutSongs(list, ['b'])).toBe(list);
   });
 
   it('moves to a rank, up or down, and stops at the ends', () => {

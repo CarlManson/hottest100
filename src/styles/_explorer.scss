@@ -142,6 +142,8 @@ $green: #2fb36a;
         &[data-side=left]::before { justify-content: flex-end; padding-right: 0.875rem; }
         .explorer-song-row { transition: none; }
     }
+    // In the list, so it can't be rejected: it gives a little, then a message says why
+    &[data-swiping=stuck] { background: #2272b4; &::before { content: none; } }
     &[data-swiping=far], &[data-swiping=off] { background: #e02f4f; &::before { content: '✕  Let go to reject'; } }
     &[data-swiping=off] { &::before { content: '✕  Rejected'; } .explorer-song-row { transition: transform 0.2s ease-in; } }
     &.is-rejected[data-swiping] { background: #14638f; &::before { content: '↩  Bring back'; } }
@@ -157,8 +159,8 @@ $green: #2fb36a;
         &.is-rejected[data-swiping=far]::before { content: 'Let go to restore\a' attr(data-swipe-count); }
         &.is-rejected[data-swiping=off]::before { content: 'Brought back\a' attr(data-swipe-count); }
     }
-    &[data-swipe-with]:not(.is-saved) { background: #e02f4f; .explorer-song-row { transform: translateX(-0.75rem); } }
-    &.is-rejected[data-swipe-with]:not(.is-saved) { background: #1c82b8; }
+    &[data-swipe-with] { background: #e02f4f; .explorer-song-row { transform: translateX(-0.75rem); } }
+    &.is-rejected[data-swipe-with] { background: #1c82b8; }
 }
 .explorer-song-row { position: relative; display: flex; align-items: center; gap: 0.625rem; padding: 0.4375rem 0.5rem; border-radius: inherit; transition: transform 0.2s ease-out; @media (prefers-reduced-motion: reduce) { transition: none; } }
 .is-keys { display: none; }

@@ -12,7 +12,7 @@ interface Props {
   songById: Map<string, Song>;
   locked: boolean;
   onMove: (id: string, rank: number) => void;
-  onCut: (id: string) => void;
+  onRemove: (id: string) => void;
   /** Opens the Move popup for a song */
   onMoreFor: (id: string) => void;
   /** Goes right under number 10, when the list runs past it */
@@ -21,7 +21,7 @@ interface Props {
 
 const upAndDownOnly: Modifier = ({ transform }) => ({ ...transform, x: 0, scaleX: 1, scaleY: 1 });
 
-const RankedSong = memo<{ song: Song; locked: boolean; onCut: (id: string) => void; onMoreFor: (id: string) => void }>(({ song, locked, onCut, onMoreFor }) => {
+const RankedSong = memo<{ song: Song; locked: boolean; onRemove: (id: string) => void; onMoreFor: (id: string) => void }>(({ song, locked, onRemove, onMoreFor }) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, newIndex } = useSortable({ id: song.id, disabled: locked });
   // Where it would land if dropped now, so the numbers and the ten stay right during a drag
   const rank = newIndex + 1;
@@ -47,7 +47,7 @@ const RankedSong = memo<{ song: Song; locked: boolean; onCut: (id: string) => vo
           <button type="button" className="explorer-icon-button" onClick={() => onMoreFor(song.id)} aria-label={`Move ${song.title}`} title="Move">
             <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7 16V4M7 4L3.5 7.5M7 4l3.5 3.5M13 4v12M13 16l-3.5-3.5M13 16l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
-          <button type="button" className="explorer-icon-button is-cut" onClick={() => onCut(song.id)} aria-label={`Reject ${song.title}`} title="Reject">
+          <button type="button" className="explorer-icon-button is-cut" onClick={() => onRemove(song.id)} aria-label={`Take ${song.title} out of my list`} title="Take out">
             <Icon name="close" />
           </button>
         </>
@@ -57,7 +57,7 @@ const RankedSong = memo<{ song: Song; locked: boolean; onCut: (id: string) => vo
 });
 
 /** The ranked list, with a line under number 10. Songs drag by their handle only, so scrolling never moves one. */
-export const ExplorerRanking: React.FC<Props> = ({ ids, songById, locked, onMove, onCut, onMoreFor, underTen }) => {
+export const ExplorerRanking: React.FC<Props> = ({ ids, songById, locked, onMove, onRemove, onMoreFor, underTen }) => {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -97,7 +97,7 @@ export const ExplorerRanking: React.FC<Props> = ({ ids, songById, locked, onMove
               <React.Fragment key={id}>
                 {i === TEN && underTen && <li className="explorer-under-ten" key="under">{underTen}</li>}
                 {i === TEN && <li className="explorer-line" key="line"><span>Your ten are above this line</span></li>}
-                <RankedSong song={song} locked={locked} onCut={onCut} onMoreFor={onMoreFor} />
+                <RankedSong song={song} locked={locked} onRemove={onRemove} onMoreFor={onMoreFor} />
               </React.Fragment>
             );
           })}

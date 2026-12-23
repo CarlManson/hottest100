@@ -12,6 +12,7 @@ const OFF_MS = 260;
  * so 1,000 rows share one set of handlers. Rows need `data-swipe-id` and `touch-action: pan-y`, and their first
  * child is what slides. A row gets `data-swiping`: "yes" while it moves, "far" once letting go would count,
  * "off" as it leaves, and `data-side` says which way. Only distance counts, not speed, so a flick while scrolling does nothing.
+ * Rows with `data-swipe-stuck` only give a little and spring back, but still call `onSwipe` so it can say why.
  * Rows with the same `data-swipe-group` go together to the left: the others get `data-swipe-with` once it would count.
  */
 export function useSwipeRows(onSwipe: (id: string, side: 'left' | 'right') => void) {
@@ -48,6 +49,7 @@ export function useSwipeRows(onSwipe: (id: string, side: 'left' | 'right') => vo
         blockClick.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
       }
+      if (d.row.dataset.swipeStuck !== undefined) { d.row.dataset.swiping = 'stuck'; slide(d.row, `translateX(${d.dx * 0.12}px)`); return; }
       d.row.dataset.swiping = Math.abs(d.dx) > far(d.row) ? 'far' : 'yes';
       d.row.dataset.side = d.dx < 0 ? 'left' : 'right';
       markOthers(d.row, d.dx < -far(d.row));
@@ -59,9 +61,11 @@ export function useSwipeRows(onSwipe: (id: string, side: 'left' | 'right') => vo
       drag.current = null;
       if (!d.moving) return;
       if (Math.abs(d.dx) <= far(d.row)) { settle(d.row); return; }
+      const side = d.dx < 0 ? 'left' : 'right';
+      if (d.row.dataset.swipeStuck !== undefined) { settle(d.row); onSwipe(d.row.dataset.swipeId!, side); return; }
       d.row.dataset.swiping = 'off';
       slide(d.row, `translateX(${d.dx < 0 ? -100 : 100}%)`);
-      window.setTimeout(() => { settle(d.row); onSwipe(d.row.dataset.swipeId!, d.dx < 0 ? 'left' : 'right'); }, OFF_MS);
+      window.setTimeout(() => { settle(d.row); onSwipe(d.row.dataset.swipeId!, side); }, OFF_MS);
     },
     onPointerCancel: () => {
       if (drag.current?.moving) settle(drag.current.row);

@@ -7,7 +7,7 @@ import { useExplorerProgress } from '../hooks/useExplorerProgress';
 import { useMyMate } from '../hooks/useMyMate';
 import { useSwipeRows } from '../hooks/useSwipeRows';
 import type { Song } from '../types';
-import { addSongs, cutSong, cutSongs, EMPTY_LIST, moveSong, removeSong, TEN, topTen, uncutSongs, voteChanges } from '../utils/explorerList';
+import { addSongs, cutSongs, EMPTY_LIST, moveSong, removeSong, TEN, topTen, uncutSongs, voteChanges } from '../utils/explorerList';
 import { isWaiting, setWaiting } from '../utils/explorerGuest';
 import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
 import { onPreviewHeard } from '../utils/previewPlayer';
@@ -132,10 +132,10 @@ export const Explorer: React.FC<{
     // Moving a song by hand beats its old face-off results: it starts again from its new spot
     stopCounting((d) => d.winner === id || d.loser === id);
   }, [change, known, stopCounting]);
-  const onCut = useCallback((id: string) => change((l) => cutSong(known(l), id)), [change, known]);
+  const onRemove = useCallback((id: string) => change((l) => removeSong(known(l), id)), [change, known]);
 
-  /** What the last swipe under All songs did, with where the song was, so it can be put back */
-  const [swiped, setSwiped] = useState<{ song: Song; ids: string[]; did: 'reject' | 'restore'; rank?: number } | null>(null);
+  /** What the last swipe under All songs did, or that it couldn't because the song is in the list */
+  const [swiped, setSwiped] = useState<{ song: Song; ids: string[]; did: 'reject' | 'restore' | 'nothing' } | null>(null);
   useEffect(() => {
     if (!swiped) return;
     const timer = window.setTimeout(() => setSwiped(null), SWIPED_MS);
@@ -148,26 +148,23 @@ export const Explorer: React.FC<{
   }, [songs]);
   /**
    * What swiping a song left takes with it when they're sorted by artist: the artist's other songs in the same
-   * state. Ones saved to the list stay there, unless that's the one swiped
+   * state, so never ones in the list
    */
   const artistSwipe = (song: Song) => (sort !== 'artist' ? [song.id] : songsByArtist.get(song.artist)!
     .filter((s) => s.id === song.id || (!inList.has(s.id) && rejected.has(s.id) === rejected.has(song.id))).map((s) => s.id));
   const swipeRows = useSwipeRows((id, side) => {
     const song = songById.get(id);
     if (!song || locked) return;
+    if (inList.has(id)) { setSwiped({ song, ids: [], did: 'nothing' }); return; }
     const did = rejected.has(id) ? 'restore' : 'reject';
     const ids = side === 'left' ? artistSwipe(song) : [id];
-    setSwiped({ song, ids, did, rank: inList.get(id) });
+    setSwiped({ song, ids, did });
     change((l) => (did === 'restore' ? uncutSongs : cutSongs)(known(l), ids));
   });
   const undoSwipe = () => {
     if (!swiped) return;
-    const { song: { id }, ids, did, rank } = swiped;
-    change((l) => {
-      if (did === 'restore') return cutSongs(known(l), ids);
-      const back = uncutSongs(known(l), ids);
-      return rank ? moveSong(addSongs(back, [id]), id, rank) : back;
-    });
+    const { ids, did } = swiped;
+    change((l) => (did === 'restore' ? cutSongs : uncutSongs)(known(l), ids));
     setSwiped(null);
   };
 
@@ -332,9 +329,9 @@ export const Explorer: React.FC<{
             {shown.map((song) => {
               const rank = inList.get(song.id);
               const isRejected = rejected.has(song.id);
-              const together = locked ? 1 : artistSwipe(song).length;
+              const together = locked || rank ? 1 : artistSwipe(song).length;
               return (
-                <li key={song.id} data-swipe-id={song.id} data-swipe-group={together > 1 ? `${song.artist}${isRejected ? ' (rejected)' : ''}` : undefined} data-swipe-count={together > 1 ? `${together} songs` : undefined} className={`explorer-song${rank ? ' is-saved' : isRejected ? ' is-rejected' : ''}`}>
+                <li key={song.id} data-swipe-id={song.id} data-swipe-stuck={rank ? '' : undefined} data-swipe-group={together > 1 ? `${song.artist}${isRejected ? ' (rejected)' : ''}` : undefined} data-swipe-count={together > 1 ? `${together} songs` : undefined} className={`explorer-song${rank ? ' is-saved' : isRejected ? ' is-rejected' : ''}`}>
                   <div className="explorer-song-row">
                     <SongArtwork song={song} className="w-11 h-11 rounded" />
                     <span className="explorer-song-text">
@@ -412,7 +409,7 @@ export const Explorer: React.FC<{
                   </span>
                 </button>
               )}
-              <ExplorerRanking ids={list.songs} songById={songById} locked={locked} onMove={onMove} onCut={onCut} onMoreFor={setMovingId} underTen={sendVotes} />
+              <ExplorerRanking ids={list.songs} songById={songById} locked={locked} onMove={onMove} onRemove={onRemove} onMoreFor={setMovingId} underTen={sendVotes} />
               {list.songs.length < TEN && !locked && <p className="explorer-togo">{TEN - list.songs.length} more to fill your ten</p>}
               <div className="explorer-list-end">
                 {list.songs.length <= TEN && sendVotes}
@@ -451,9 +448,11 @@ export const Explorer: React.FC<{
       {swiped && (
         <div className="explorer-swiped" role="status">
           <span className="explorer-swiped-text">
-            <strong>{swiped.did === 'reject' ? 'Rejected' : 'Brought back'}</strong> {swiped.ids.length > 1 ? `${swiped.ids.length} songs by ${swiped.song.artist}` : swiped.song.title}{swiped.rank && `, and took ${swiped.ids.length > 1 ? swiped.song.title : 'it'} out of your list`}
+            {swiped.did === 'nothing'
+              ? <><strong>{swiped.song.title}</strong> is in your list. Take it out first if you want to reject it.</>
+              : <><strong>{swiped.did === 'reject' ? 'Rejected' : 'Brought back'}</strong> {swiped.ids.length > 1 ? `${swiped.ids.length} songs by ${swiped.song.artist}` : swiped.song.title}</>}
           </span>
-          <button type="button" onClick={undoSwipe}><Icon name="undo" /> Undo</button>
+          {swiped.did !== 'nothing' && <button type="button" onClick={undoSwipe}><Icon name="undo" /> Undo</button>}
         </div>
       )}
       {listening && (
@@ -464,7 +463,7 @@ export const Explorer: React.FC<{
           onHeard={markHeard}
           onUnheard={progress.forgetHeard}
           onAdd={(id) => change((l) => addSongs(known(l), [id]))}
-          onReject={(id) => change((l) => cutSong(known(l), id))}
+          onReject={(id) => change((l) => cutSongs(known(l), [id]))}
           onUndo={undo}
           onClose={() => setListening(null)}
         />

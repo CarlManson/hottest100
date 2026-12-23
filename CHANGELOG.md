@@ -13,11 +13,12 @@
 - A swipe that starts at the side of the screen, which phones treat as "back", now rejects or undoes like any other swipe instead of leaving Listen through. In Face-off, and with a phone's back button, you have to go back twice to close it
 - A **How it works** screen with swipe pictures comes up the first time you open Listen through on a device. The info button at the bottom brings it back
 - In All songs, swipe a song either way to reject it too. The row uncovers what's about to happen, then a message says what changed, with an Undo button. Swiping a rejected song brings it back
-- With All songs sorted by artist, swiping left rejects every song by that artist, and swiping right rejects just the one. Their songs already in your list stay there, unless it's the one you swiped
+- With All songs sorted by artist, swiping left rejects every song by that artist, and swiping right rejects just the one. Their songs already in your list stay there
+- Songs in your list can't be rejected. Take them out first
 - Songs play in random order unless you tap **Play in order**
 - Rejected songs are crossed out and marked in All songs, with a **Hide rejected songs** switch that your device remembers. Adding one brings it back
 - Skipped songs, and clips left to run out, come round again after the new ones. At the end you can go straight back through them
-- Taking a song off your list with the cross counts as rejecting it too, so there's one Rejected songs pile
+- The cross in My list just takes a song out, without rejecting it
 - Songs rejected without logging in now move to your account as well
 
 ### Changed — New heading font
