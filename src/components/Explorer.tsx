@@ -27,12 +27,13 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'title', label: 'Song' },
   { value: 'popular', label: 'Most picked' },
 ];
-type Filter = 'aussie' | 'lav' | 'unsaved' | 'unheard';
+type Filter = 'aussie' | 'lav' | 'unsaved' | 'unheard' | 'open';
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'aussie', label: 'Aussie' },
   { value: 'lav', label: 'Like A Version' },
   { value: 'unsaved', label: 'Not in my list' },
   { value: 'unheard', label: 'Not heard yet' },
+  { value: 'open', label: 'Not rejected' },
 ];
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
@@ -79,6 +80,7 @@ export const Explorer: React.FC<{
     cut: saved.cut.filter((id) => songById.has(id)),
   }), [saved, songById]);
   const inList = useMemo(() => new Map(list.songs.map((id, i) => [id, i + 1])), [list.songs]);
+  const rejected = useMemo(() => new Set(list.cut), [list.cut]);
   const ten = topTen(list);
   const rankedSongs = list.songs.flatMap((id) => songById.get(id) ?? []);
 
@@ -101,7 +103,8 @@ export const Explorer: React.FC<{
     (!filters.includes('aussie') || s.isAustralian) &&
     (!filters.includes('lav') || /like a version/i.test(s.title)) &&
     (!filters.includes('unsaved') || !inList.has(s.id)) &&
-    (!filters.includes('unheard') || !heard.has(s.id)));
+    (!filters.includes('unheard') || !heard.has(s.id)) &&
+    (!filters.includes('open') || !rejected.has(s.id)));
 
   // Edits work on what's shown, so ranks match what the person sees
   const known = useCallback((l: typeof saved) => ({ songs: l.songs.filter((id) => songById.has(id)), cut: l.cut.filter((id) => songById.has(id)) }), [songById]);
@@ -139,8 +142,11 @@ export const Explorer: React.FC<{
   const changes = voteChanges(ten, myVotes);
   const differs = changes.goingIn.length + changes.comingOut.length > 0;
 
-  // What Listen through plays: the songs on show that have a clip and haven't been heard or saved
-  const toHear = shown.filter((s) => s.previewUrl && !heard.has(s.id) && !inList.has(s.id));
+  // What Listen through plays: the songs on show that have a clip and haven't been saved or rejected. Ones already
+  // heard were skipped for now, so they come round again after the new ones
+  const undecided = shown.filter((s) => s.previewUrl && !inList.has(s.id) && !rejected.has(s.id));
+  const unheard = undecided.filter((s) => !heard.has(s.id));
+  const toHear = [...unheard, ...undecided.filter((s) => heard.has(s.id))];
 
   const showView = (next: 'songs' | 'list') => {
     setView(next);
@@ -223,7 +229,7 @@ export const Explorer: React.FC<{
           {canPlay && (
             <button type="button" className="explorer-listen" onClick={() => setListening(toHear)}>
               <Icon name="play" />
-              <span><strong>Listen through</strong><span>{toHear.length === 0 ? 'Nothing left to hear' : `${toHear.length.toLocaleString()} ${heard.size > 0 ? 'left' : 'clips'}, one after another`}</span></span>
+              <span><strong>Listen through</strong><span>{toHear.length === 0 ? 'Nothing left to hear' : unheard.length === 0 ? `${toHear.length.toLocaleString()} skipped, ready for another go` : `${unheard.length.toLocaleString()} ${heard.size > 0 ? 'new' : 'clips'}${toHear.length > unheard.length ? `, then ${(toHear.length - unheard.length).toLocaleString()} skipped` : ', one after another'}`}</span></span>
             </button>
           )}
           <input
@@ -258,8 +264,9 @@ export const Explorer: React.FC<{
           <ul className="explorer-song-list">
             {shown.map((song) => {
               const rank = inList.get(song.id);
+              const isRejected = rejected.has(song.id);
               return (
-                <li key={song.id} className={`explorer-song${rank ? ' is-saved' : ''}`}>
+                <li key={song.id} className={`explorer-song${rank ? ' is-saved' : isRejected ? ' is-rejected' : ''}`}>
                   <SongArtwork song={song} className="w-11 h-11 rounded" />
                   <span className="explorer-song-text">
                     <span className="explorer-song-title">{song.title}</span>
@@ -272,6 +279,7 @@ export const Explorer: React.FC<{
                     <span className="song-pick-count">{pickCounts.get(song.id)} {pickCounts.get(song.id) === 1 ? 'pick' : 'picks'}</span>
                   )}
                   {rank && <span className="explorer-song-rank">#{rank}</span>}
+                  {isRejected && <span className="explorer-song-rejected">Rejected</span>}
                   {!locked && (
                     <button
                       type="button"
@@ -348,7 +356,7 @@ export const Explorer: React.FC<{
 
           {list.cut.length > 0 && (
             <details className="explorer-cut">
-              <summary>Cut songs ({list.cut.length})</summary>
+              <summary>Rejected songs ({list.cut.length})</summary>
               <ul>
                 {list.cut.map((id) => {
                   const song = songById.get(id)!;
@@ -364,7 +372,7 @@ export const Explorer: React.FC<{
                   );
                 })}
               </ul>
-              {!locked && <button type="button" className="explorer-link" onClick={() => change((l) => ({ ...known(l), cut: EMPTY_LIST.cut }))}>Clear cut songs</button>}
+              {!locked && <button type="button" className="explorer-link" onClick={() => change((l) => ({ ...known(l), cut: EMPTY_LIST.cut }))}>Clear rejected songs</button>}
             </details>
           )}
         </section>
@@ -373,12 +381,13 @@ export const Explorer: React.FC<{
       {listening && (
         <ExplorerListen
           songs={listening}
-          only={[...FILTERS.filter((f) => filters.includes(f.value) && f.value !== 'unsaved' && f.value !== 'unheard').map((f) => f.label), ...(term ? [`“${search.trim()}”`] : [])].join(', ') || undefined}
+          only={[...FILTERS.filter((f) => filters.includes(f.value) && !['unsaved', 'unheard', 'open'].includes(f.value)).map((f) => f.label), ...(term ? [`“${search.trim()}”`] : [])].join(', ') || undefined}
           unsaved={progress.unsaved}
           onHeard={markHeard}
           onUnheard={progress.forgetHeard}
           onAdd={(id) => change((l) => addSongs(known(l), [id]))}
-          onUndoAdd={undo}
+          onReject={(id) => change((l) => cutSong(known(l), id))}
+          onUndo={undo}
           onClose={() => setListening(null)}
         />
       )}

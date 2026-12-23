@@ -28,9 +28,13 @@ export const writeGuestDuels = (duels: Duel[]) => write(KEYS.duels, duels);
 export const forgetGuest = (part: keyof typeof KEYS) => { try { localStorage.removeItem(KEYS[part]); } catch { /* private browsing */ } };
 export const hasGuestData = () => { try { return Object.values(KEYS).some((key) => localStorage.getItem(key) !== null); } catch { return false; } };
 
-/** The account's list once this browser's is added: as it is if the account has none, otherwise new songs go to the bottom */
+/** The account's list once this browser's is added: as it is if the account has none, otherwise new songs go to the bottom. Songs rejected here stay rejected unless the account has saved them */
 export function joinLists(account: ExplorerList, guest: ExplorerList): ExplorerList {
-  return account.songs.length + account.cut.length === 0 ? guest : addSongs(account, guest.songs);
+  if (account.songs.length + account.cut.length === 0) return guest;
+  const joined = addSongs(account, guest.songs);
+  const have = new Set([...joined.songs, ...joined.cut]);
+  const rejected = guest.cut.filter((id) => !have.has(id));
+  return rejected.length === 0 ? joined : { songs: joined.songs, cut: [...rejected, ...joined.cut] };
 }
 
 // Set while there are Face-off picks the list's order doesn't show yet, in case the page is closed before it does

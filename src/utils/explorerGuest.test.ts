@@ -29,9 +29,9 @@ describe('Explorer without a login', () => {
   });
 
   it('joins an account list without reordering or doubling it', () => {
-    const guest = { songs: ['b', 'c'], cut: ['x'] };
+    const guest = { songs: ['b', 'c'], cut: ['x', 'a'] };
     expect(joinLists({ songs: [], cut: [] }, guest)).toBe(guest);
-    expect(joinLists({ songs: ['a', 'b'], cut: ['y'] }, guest)).toEqual({ songs: ['a', 'b', 'c'], cut: ['y'] });
+    expect(joinLists({ songs: ['a', 'b'], cut: ['y'] }, guest)).toEqual({ songs: ['a', 'b', 'c'], cut: ['x', 'y'] });
   });
 
   it('keeps waiting Face-off picks apart for each login', () => {

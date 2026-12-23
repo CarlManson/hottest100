@@ -5,6 +5,13 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Changed — Listen through in Song Explorer
+- Swipe a song forward (to the left) to reject it, tap the cover to add it, or tap **Skip for now** to leave it for later. There are buttons and arrow keys for the same three things
+- Rejected songs are crossed out and marked in All songs, with a **Not rejected** filter to hide them. Adding one brings it back
+- Skipped songs, and clips left to run out, come round again after the new ones. At the end you can go straight back through them
+- Taking a song off your list with the cross counts as rejecting it too, so there's one Rejected songs pile
+- Songs rejected without logging in now move to your account as well
+
 ### Changed — New heading font
 - Headings and big numbers now use **Protest Strike**, a gig-poster font that suits the logo better than Archivo did. It's on every page, TV mode, mate avatars and the saved top 10 picture
 - The font comes from the site itself instead of Google, so visitors' browsers no longer contact Google Fonts. The privacy policy says so too

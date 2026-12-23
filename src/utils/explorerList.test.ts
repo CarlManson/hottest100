@@ -11,6 +11,7 @@ describe('explorer list', () => {
 
   it('cuts to the pile, or removes altogether', () => {
     expect(cutSong(list, 'b')).toEqual({ songs: ['a', 'c', 'd'], cut: ['b', 'x', 'y'] });
+    expect(cutSong(list, 'z')).toEqual({ songs: list.songs, cut: ['z', 'x', 'y'] });
     expect(removeSong(list, 'b')).toEqual({ songs: ['a', 'c', 'd'], cut: ['x', 'y'] });
   });
 
