@@ -20,17 +20,18 @@ export function addSongs(list: ExplorerList, ids: string[]): ExplorerList {
   return { songs: [...list.songs, ...fresh], cut: list.cut.filter((id) => !added.has(id)) };
 }
 
-/** Takes a song out altogether (it doesn't go to the cut pile) */
+/** Takes a song out of the list (it doesn't go to the cut pile) */
 export const removeSong = (list: ExplorerList, id: string): ExplorerList => ({ songs: without(list.songs, id), cut: list.cut });
 
-/** Rejects a song: it goes to the cut pile, newest first, whether or not it was in the list */
-export const cutSong = (list: ExplorerList, id: string): ExplorerList => ({
-  songs: without(list.songs, id),
-  cut: [id, ...without(list.cut, id)],
-});
-
-/** Rejects several songs at once, keeping their order at the top of the pile */
-export const cutSongs = (list: ExplorerList, ids: string[]): ExplorerList => ids.reduceRight(cutSong, list);
+/**
+ * Rejects songs: they go to the cut pile, newest first. Songs in the list can't be rejected (Carl's rule):
+ * they have to be taken out of it first
+ */
+export function cutSongs(list: ExplorerList, ids: string[]): ExplorerList {
+  const fresh = ids.filter((id) => !list.songs.includes(id));
+  if (fresh.length === 0) return list;
+  return { songs: list.songs, cut: [...fresh, ...list.cut.filter((id) => !fresh.includes(id))] };
+}
 
 /** Takes songs back out of the rejected pile, without adding them to the list */
 export const uncutSongs = (list: ExplorerList, ids: string[]): ExplorerList => ({ songs: list.songs, cut: list.cut.filter((id) => !ids.includes(id)) });
