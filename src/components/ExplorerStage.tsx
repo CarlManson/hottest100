@@ -17,12 +17,14 @@ interface StageProps {
   className?: string;
   /** Drawn behind everything */
   backdrop?: React.ReactNode;
+  /** Covers the stage, which can't be used until it goes */
+  cover?: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
 }
 
 /** The full-screen dark stage that Listen through and Face-off play on */
-export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, unsaved, keys, onEdgeSwipe, className, backdrop, onClose, children }) => {
+export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, unsaved, keys, onEdgeSwipe, className, backdrop, cover, onClose, children }) => {
   const ref = useRef<HTMLDialogElement>(null);
   const { asking, onBack } = useBackGuard(() => ref.current?.close(), onEdgeSwipe);
   useEffect(() => {
@@ -61,7 +63,7 @@ export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, u
       onClose={onClose}
     >
       {backdrop}
-      <div className="explorer-stage-body">
+      <div className="explorer-stage-body" inert={!!cover}>
         <header className="explorer-stage-header">
           <div className="explorer-stage-heading">
             <h3 id="explorer-stage-title">{title}</h3>
@@ -77,6 +79,7 @@ export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, u
         {unsaved && <p className="explorer-error" role="alert">Not saved yet. Your answers will save when you're back online.</p>}
         {children}
       </div>
+      {cover}
       {asking && <p className="explorer-stage-asking" role="status">Go back again to close</p>}
     </dialog>
   );

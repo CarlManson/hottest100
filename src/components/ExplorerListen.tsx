@@ -3,6 +3,7 @@ import { useAutoPlay } from '../hooks/useAutoPlay';
 import { useSwipeAway } from '../hooks/useSwipeAway';
 import type { Song } from '../types';
 import { onPreviewEnded, playPreview, stopPreview } from '../utils/previewPlayer';
+import { ExplorerHowTo } from './ExplorerHowTo';
 import { ExplorerStage, StageArt, StageSongText } from './ExplorerStage';
 import { Icon } from './icons/Icon';
 
@@ -32,6 +33,9 @@ const shuffled = (songs: Song[]) => {
   return next;
 };
 
+const HOW_TO_KEY = 'hottest100_explorer_listen_howto';
+const seenHowTo = () => { try { return localStorage.getItem(HOW_TO_KEY) === 'seen'; } catch { return false; } };
+
 type Answer = 'skip' | 'add' | 'reject';
 const STAMPS: Record<Answer | 'back', string> = { skip: 'Later', add: 'Added', reject: 'Rejected', back: 'Back' };
 /** Taps on the cover this soon after an answer are left over from the last song (a double tap) */
@@ -57,6 +61,8 @@ export const ExplorerListen: React.FC<Props> = ({ songs, newCount, only, unsaved
   const [returned, setReturned] = useState(false);
   const answeredAt = useRef(0);
   const [autoPlay, setAutoPlay] = useAutoPlay();
+  /** Shown the first time on each device, and from the button at the bottom */
+  const [howTo, setHowTo] = useState(() => songs.length > 0 && !seenHowTo());
   const at = answers.length;
   const song: Song | undefined = queue[at];
   const added = answers.filter((a) => a === 'add').length;
@@ -90,6 +96,10 @@ export const ExplorerListen: React.FC<Props> = ({ songs, newCount, only, unsaved
     if (side === 'right') answer('reject'); else back();
     return true;
   };
+  const closeHowTo = () => {
+    setHowTo(false);
+    try { localStorage.setItem(HOW_TO_KEY, 'seen'); } catch { /* private browsing */ }
+  };
   const again = () => { setQueue(skipped); setAnswers([]); setLeaving(null); setReturned(false); };
   const mix = () => {
     // Only what's still to come moves; turning it off goes back to the page's order
@@ -101,8 +111,8 @@ export const ExplorerListen: React.FC<Props> = ({ songs, newCount, only, unsaved
 
   const url = song?.previewUrl;
   useEffect(() => {
-    if (url && autoPlay) playPreview(url); else stopPreview();
-  }, [url, autoPlay]);
+    if (url && autoPlay && !howTo) playPreview(url); else stopPreview();
+  }, [url, autoPlay, howTo]);
   useEffect(() => onPreviewEnded((ended) => { if (autoPlay && ended === url) answer('skip'); }));
 
   return (
@@ -111,8 +121,9 @@ export const ExplorerListen: React.FC<Props> = ({ songs, newCount, only, unsaved
       status={song ? `${(queue.length - at).toLocaleString()} to go${only ? ` · ${only}` : ''}${added ? ` · ${added} added` : ''}` : undefined}
       autoPlay={[autoPlay, setAutoPlay]}
       unsaved={unsaved}
-      keys={{ ArrowLeft: () => answer('reject'), ArrowDown: () => answer('skip'), ArrowRight: () => answer('add'), Backspace: () => back() }}
-      onEdgeSwipe={edgeSwipe}
+      keys={howTo ? undefined : { ArrowLeft: () => answer('reject'), ArrowDown: () => answer('skip'), ArrowRight: () => answer('add'), Backspace: () => back() }}
+      onEdgeSwipe={howTo ? undefined : edgeSwipe}
+      cover={howTo && <ExplorerHowTo started={at > 0} onStart={closeHowTo} />}
       backdrop={song?.thumbnail && <div className="explorer-listen-back" aria-hidden="true"><img key={song.id} src={song.thumbnail} alt="" /></div>}
       onClose={onClose}
     >
@@ -152,6 +163,7 @@ export const ExplorerListen: React.FC<Props> = ({ songs, newCount, only, unsaved
           <div className="explorer-stage-foot">
             <button type="button" className="explorer-secondary is-small" disabled={at === 0} onClick={() => back()}><Icon name="undo" /> Back</button>
             <button type="button" className="explorer-secondary is-small" onClick={mix}>{mixed ? 'Play in order' : 'Shuffle'}</button>
+            <button type="button" className="explorer-secondary is-small" aria-label="How it works" title="How it works" onClick={() => setHowTo(true)}><Icon name="info" /></button>
           </div>
         </>
       ) : (
