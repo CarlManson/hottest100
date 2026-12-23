@@ -9,7 +9,8 @@
 - Song Explorer now looks like a gig poster at night: a slanted plum and teal backdrop, a big yellow title, a pink All songs side and a blue My list side, and yellow buttons. Listen through and Face-off match, and so does its section on Home
 
 ### Changed — Listen through in Song Explorer
-- Swipe a song forward (to the left) to reject it, tap the cover to add it, or tap **Skip for now** to leave it for later. There are buttons and arrow keys for the same three things
+- Swipe a song forward (to the left) to reject it, tap the cover to add it, or tap **Skip for now** to leave it for later. Swipe the other way to go back and undo your last answer. There are buttons and keys for all of them
+- Songs play in random order unless you tap **Play in order**
 - Rejected songs are crossed out and marked in All songs, with a **Hide rejected songs** switch that your device remembers. Adding one brings it back
 - Skipped songs, and clips left to run out, come round again after the new ones. At the end you can go straight back through them
 - Taking a song off your list with the cross counts as rejecting it too, so there's one Rejected songs pile
