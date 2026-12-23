@@ -59,7 +59,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           <ul className="list-disc pl-5 space-y-2">
             <li><strong>Your login:</strong> the username you choose and a scrambled (hashed) copy of your password. Nobody here can read your password, only reset it.</li>
             <li><strong>Your game:</strong> the name you go by, your votes, your winner tip, your parties, any mates you add, and any missing songs you add to the list.</li>
-            <li><strong>Your Song Explorer list, if you're logged in:</strong> the songs you've saved, their order, the ones you've cut, which clips you've listened to and your Face-off picks. The site only ever shows it to you, though whoever runs the database could look it up.</li>
+            <li><strong>Your Song Explorer list, if you're logged in:</strong> the songs you've saved, their order, the ones you've rejected, which clips you've listened to and your Face-off picks. The site only ever shows it to you, though whoever runs the database could look it up.</li>
             <li><strong>A picture, if you add one:</strong> a photo or a cartoon. Totally optional.</li>
             <li><strong>Song alerts, if you turn them on:</strong> the address your phone gives us to send alerts to, and which mate you said you are. Turning alerts off deletes it.</li>
             <li><strong>Wrong join codes:</strong> if you enter one, we note your IP address and the time, so nobody can sit there guessing codes.</li>

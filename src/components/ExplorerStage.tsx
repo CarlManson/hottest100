@@ -71,16 +71,18 @@ export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, u
   );
 };
 
-/** Big album art with a play button and how far through the clip it is */
-export const StageArt: React.FC<{ song: Song }> = ({ song }) => {
+/** Big album art that adds the song when tapped, with a play button in the corner and how far through the clip it is */
+export const StageArt: React.FC<{ song: Song; onAdd: () => void }> = ({ song, onAdd }) => {
   const playing = usePreviewPlaying(song.previewUrl);
   const progress = usePreviewProgress(song.previewUrl);
   const [broken, setBroken] = useState(false);
   return (
     <div className="explorer-art">
-      {song.thumbnail && !broken
-        ? <img src={song.thumbnail} alt="" onError={() => setBroken(true)} />
-        : <span className="explorer-art-blank"><Icon name="music" /></span>}
+      <button type="button" className="explorer-art-add" aria-label={`Add ${song.title} to my list`} onClick={onAdd}>
+        {song.thumbnail && !broken
+          ? <img src={song.thumbnail} alt="" draggable={false} onError={() => setBroken(true)} />
+          : <span className="explorer-art-blank"><Icon name="music" /></span>}
+      </button>
       {song.previewUrl && (
         <>
           <button type="button" className="explorer-art-play" aria-label={`${playing ? 'Pause' : 'Play'} ${song.title}`} onClick={() => togglePreview(song.previewUrl!)}>

@@ -1,6 +1,6 @@
 import type { Song } from '../types';
 
-/** Someone's Explorer list: ranked songs, best first (the first ten are their ten), and the ones they cut */
+/** Someone's Explorer list: ranked songs, best first (the first ten are their ten), and the ones they rejected (`cut`) */
 export interface ExplorerList {
   songs: string[];
   cut: string[];
@@ -23,7 +23,7 @@ export function addSongs(list: ExplorerList, ids: string[]): ExplorerList {
 /** Takes a song out altogether (it doesn't go to the cut pile) */
 export const removeSong = (list: ExplorerList, id: string): ExplorerList => ({ songs: without(list.songs, id), cut: list.cut });
 
-/** Moves a song to the cut pile, newest first */
+/** Rejects a song: it goes to the cut pile, newest first, whether or not it was in the list */
 export const cutSong = (list: ExplorerList, id: string): ExplorerList => ({
   songs: without(list.songs, id),
   cut: [id, ...without(list.cut, id)],
