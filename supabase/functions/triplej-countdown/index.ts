@@ -48,6 +48,20 @@ function findSongCountdowns(node: any, found: any[] = []): any[] {
   return found;
 }
 
+// The live homepage may use a different component, so also take any list of
+// { position, title, artist } objects anywhere in the page data.
+// deno-lint-ignore no-explicit-any
+function findSongLists(node: any, found: any[][] = []): any[][] {
+  if (!node || typeof node !== 'object') return found;
+  if (Array.isArray(node)) {
+    // deno-lint-ignore no-explicit-any
+    const songs = node.filter((s: any) => s && typeof s === 'object' && Number.isFinite(Number(s.position)) && typeof s.title === 'string' && typeof (s.artist ?? s.artistName) === 'string');
+    if (songs.length > 0 && songs.length >= node.length / 2) found.push(songs);
+  }
+  for (const value of Object.values(node)) findSongLists(value, found);
+  return found;
+}
+
 async function readPage(path: string, year: string) {
   const url = `${ABC_BASE}${path}`;
   const res = await fetch(url, {
@@ -66,14 +80,17 @@ async function readPage(path: string, year: string) {
   const raw = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)?.[1];
   if (!raw) return { url, status: res.status, songs: [], note: 'no page data' };
 
+  const data = JSON.parse(raw);
   const songs: TriplejSong[] = [];
-  for (const props of findSongCountdowns(JSON.parse(raw))) {
-    // deno-lint-ignore no-explicit-any
-    for (const s of (props.songsPrepared ?? []) as any[]) {
-      if (typeof s?.position !== 'number' || !s.title || !s.artist) continue;
-      songs.push({ position: s.position, artist: String(s.artist), title: String(s.title), image: s.cardImagePrepared?.imgSrc });
-    }
-  }
+  // deno-lint-ignore no-explicit-any
+  const add = (s: any) => {
+    const position = Number(s?.position);
+    const artist = s?.artist ?? s?.artistName;
+    if (!Number.isInteger(position) || !s.title || !artist) return;
+    songs.push({ position, artist: String(artist), title: String(s.title), image: s.cardImagePrepared?.imgSrc });
+  };
+  for (const props of findSongCountdowns(data)) (props.songsPrepared ?? []).forEach(add);
+  if (songs.length === 0) for (const list of findSongLists(data)) list.forEach(add);
   return { url, status: res.status, songs };
 }
 
@@ -89,8 +106,9 @@ serve(async (req) => {
     if (!/^\d{2}$/.test(year)) return json({ error: 'year must be two digits, e.g. "26"' }, 400);
 
     const [min, max] = list === '1-100' ? [1, 100] : [101, 200];
-    // Year page first, then the year's landing page and the main page (which may carry the live list)
-    const paths = [`/${year}/${list}`, `/${year}`, ''];
+    // The main Hottest 100 page first (triple j lists songs there as they play, Carl's tip),
+    // then the year's results page and landing page
+    const paths = ['', `/${year}/${list}`, `/${year}`];
     const tried: { url: string; status: number; count: number; note?: string }[] = [];
 
     for (const path of paths) {
