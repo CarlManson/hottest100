@@ -38,7 +38,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             <Icon name="close" />
           </button>
         </div>
-        <p className="mt-1 text-sm text-gray-600">Last updated 22 December 2026</p>
+        <p className="mt-1 text-sm text-gray-600">Last updated 24 December 2026</p>
 
         <p className="mt-4 text-gray-700">
           The short version: we want your votes, not your life story. You pick a username and a password, you pick
@@ -92,7 +92,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         <Section title="Who else is involved">
           <ul className="list-disc pl-5 space-y-2">
             <li><strong>Supabase</strong> stores the logins and game data, and <strong>GitHub</strong> hosts the site.</li>
-            <li><strong>Anthropic</strong> makes the AI nicknames and write-ups. When someone taps generate, it gets that mate's name and song picks.</li>
+            <li><strong>Anthropic</strong> makes the AI nicknames and write-ups. When someone taps generate, it gets that mate's name and song picks. It also stores our private backups, made with its Claude app.</li>
             <li><strong>Google</strong> supplies TV casting, and <strong>the ABC</strong> supplies the album art and song clips.</li>
             <li><strong>Your phone or browser maker</strong> (such as Apple or Google) delivers song alerts, if you turn them on.</li>
           </ul>
@@ -112,6 +112,10 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             rights last forever. Logins stay so you can come back next year. Some join links remove your login and
             mates if you haven't made at least two picks within 6 hours, or 48 hours if you've saved 10 or more songs in
             Song Explorer. Song Explorer lists aren't archived. They're wiped when the season wraps up, or when your login is deleted.
+          </p>
+          <p>
+            We take a private backup every week, with usernames, mates, picks and Song Explorer lists but never
+            passwords. Something you delete can stay in older backups.
           </p>
           <p>
             On Mates &amp; Picks you can delete the mates you added, and change your votes until the countdown starts.
