@@ -245,6 +245,9 @@ export const ICONS = {
   "arrow-left": {
     line: "<path d=\"M20 12H4M10 5.5 3.5 12l6.5 6.5\"/>",
   },
+  "arrow-up": {
+    line: "<path d=\"M12 20V4M5.5 10 12 3.5l6.5 6.5\"/>",
+  },
   "arrow-right": {
     line: "<path d=\"M4 12h16M14 5.5l6.5 6.5-6.5 6.5\"/>",
   },
