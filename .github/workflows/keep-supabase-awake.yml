@@ -1,0 +1,39 @@
+name: Keep Supabase awake
+
+# Supabase pauses free projects that get too few database requests over a week.
+# This reads a few rows several times a day so the site stays up all year.
+# If the database stops answering, the run fails and GitHub emails the owner.
+
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read from the database
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          for query in 'songs?select=id&limit=5' 'app_settings?select=key&limit=5' 'archives?select=year&limit=5'; do
+            curl --fail --silent --show-error --retry 4 --retry-delay 20 --retry-all-errors \
+              --max-time 30 --output /dev/null \
+              -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              "${SUPABASE_URL%/}/rest/v1/$query"
+            echo "Read ${query%%\?*}"
+          done
+
+      # GitHub switches off scheduled workflows in public repos after 60 days without
+      # activity in the repo. Switching this one on again is meant to restart that clock.
+      - name: Keep this schedule switched on
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keep-supabase-awake.yml/enable"

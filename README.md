@@ -140,6 +140,7 @@ npm test         # Vitest: scoring, awards, matching, alerts, Song Explorer
 ## Data & privacy
 
 - Everything lives in your own Supabase project (Postgres). The free plan has no automatic backups, so export regularly (below), or use `supabase db dump` for a fuller copy
+- The free plan also pauses a project that's quiet for a week. The **Keep Supabase awake** workflow (`.github/workflows/keep-supabase-awake.yml`) reads from the database every four hours to stop that
 - No emails for players, no analytics, no ads
 - Which mate is "You" is saved on that device only, and so is a Song Explorer list made without logging in
 - The privacy policy is a popup in the footer (`src/components/PrivacyModal.tsx`). Change it to suit if you run your own copy
