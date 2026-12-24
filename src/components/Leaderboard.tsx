@@ -252,8 +252,14 @@ export const Leaderboard: React.FC = () => {
       <div className="mt-4 sm:mt-6 bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4">
         <h4 className="font-semibold text-sm sm:text-base mb-2">Scoring Rules:</h4>
         <ul className="text-xs sm:text-sm text-gray-700 space-y-1">
-          <li>• <strong>Before Hottest 200 is revealed:</strong> Hottest 100 songs score 1-100 points (Position #100 = 1 pt, #1 = 100 pts)</li>
-          <li>• <strong>After Hottest 200 is revealed:</strong> Hottest 100 scores 101-200 points (Position #100 = 101 pts, #1 = 200 pts), Hottest 200 scores 1-100 points (Position #200 = 1 pt, #101 = 100 pts)</li>
+          {hottest200Results.length === 0 ? (
+            <li>• A pick at #100 is worth 1 point, all the way up to 100 for #1. Then the game continues with the Hottest 200</li>
+          ) : (
+            <>
+              <li>• <strong>Hottest 200:</strong> a pick at #200 is worth 1 point, all the way up to 100 for #101</li>
+              <li>• <strong>Hottest 100:</strong> every pick that made it is now worth 100 points more, so 101 for #100, up to 200 for #1</li>
+            </>
+          )}
           <li>• Only songs that appear in the countdown earn points</li>
           <li>• <strong>Winner pick:</strong> +{WINNER_PICK_BONUS} points if the song you picked to win finishes #1 (it doesn't have to be in your top 10){consolationRevealed(countdownResults) && <>. Consolation prize: {CONSOLATION_RULE}</>}</li>
           <li>• Efficiency % = Your score vs the max possible score from top 10 songs currently in the countdown</li>

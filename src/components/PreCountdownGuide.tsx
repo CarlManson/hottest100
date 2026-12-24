@@ -68,7 +68,7 @@ export const PreCountdownGuide: React.FC<PreCountdownGuideProps> = ({
           ))}
         </ol>
         <p className="guide-scoring">
-          <strong>Scoring:</strong> a pick at #100 is worth 101 points, all the way up to 200 for #1. Songs that land in the Hottest 200 score 1 to 100.
+          <strong>Scoring:</strong> a pick at #100 is worth 1 point, all the way up to 100 for #1. Then the game continues with the Hottest 200.
         </p>
       </section>
 

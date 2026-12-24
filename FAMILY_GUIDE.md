@@ -47,8 +47,8 @@ Picks lock when the countdown starts.
 
 ## Scoring
 
-- A song in the Hottest 100 scores 101 points at #100, up to 200 points at #1
-- A song in the Hottest 200 (#101 to #200) scores 100 points at #101, down to 1 point at #200
+- A pick at #100 is worth 1 point, all the way up to 100 for #1
+- Then the game continues with the Hottest 200: those songs score 1 point at #200, up to 100 at #101, and every Hottest 100 pick goes up by 100 points to stay ahead
 - Tip the #1 and get +50
 - Songs that don't make the countdown score nothing. The order of your top 10 doesn't change your points
 

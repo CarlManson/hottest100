@@ -5,6 +5,9 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Changed — Simpler scoring explanation
+- The scoring text on Home, the Leaderboard page and in the family guide now explains just the Hottest 100 (1 point at #100, up to 100 for #1), then says the game continues with the Hottest 200. The Leaderboard page explains the Hottest 200 points once it starts. The points haven't changed
+
 ### Changed — Song Explorer gets its own look
 - Song Explorer now looks like a gig poster at night: a slanted plum and teal backdrop, a big yellow title, a pink All songs side and a blue My list side, and yellow buttons. Listen through and Face-off match, and so does its section on Home
 
