@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (checked on the live database on 24 Dec 2026), and the edge functions are up to date
 
+### Added — The database stays awake all year
+- Supabase pauses free projects that go quiet for a week. A scheduled GitHub job now reads from the database every four hours so that doesn't happen between countdowns, and GitHub emails the repo owner if the database stops answering
+
 ### Changed — docs brought up to date
 - README and CLAUDE.md give the right points (1 to 100 during the Hottest 100, then 100 more each once the Hottest 200 starts), and cover hidden parties, limited join links, choosing several parties and what to update each season
 - The player guide covers Song Explorer, limited join links and the **This is me** tick box
