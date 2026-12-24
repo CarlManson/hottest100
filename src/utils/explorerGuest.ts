@@ -14,7 +14,7 @@ const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((
 
 export const readGuestList = (): ExplorerList => {
   const saved = read(KEYS.list) as Partial<ExplorerList> | null;
-  return saved ? { songs: ids(saved.songs), cut: ids(saved.cut) } : EMPTY_LIST;
+  return saved ? { songs: ids(saved.songs), cut: ids(saved.cut), locked: ids(saved.locked) } : EMPTY_LIST;
 };
 export const writeGuestList = (list: ExplorerList) => write(KEYS.list, list);
 export const readGuestHeard = () => ids(read(KEYS.heard));
@@ -34,7 +34,7 @@ export function joinLists(account: ExplorerList, guest: ExplorerList): ExplorerL
   const joined = addSongs(account, guest.songs);
   const have = new Set([...joined.songs, ...joined.cut]);
   const rejected = guest.cut.filter((id) => !have.has(id));
-  return rejected.length === 0 ? joined : { songs: joined.songs, cut: [...rejected, ...joined.cut] };
+  return rejected.length === 0 ? joined : { ...joined, cut: [...rejected, ...joined.cut] };
 }
 
 // Set while there are Face-off picks the list's order doesn't show yet, in case the page is closed before it does

@@ -17,23 +17,23 @@ export interface Duel {
 /** Fewest songs worth comparing */
 export const MIN_FACE_OFF = 4;
 
-/** How far apart the starting order puts the top and bottom song, and how firmly it holds them there */
-const SPREAD = 3;
+/** How firmly a song is held to the middle until its results say otherwise, so one lucky win isn't everything */
 const HOLD = 0.35;
+const NONE: ReadonlySet<string> = new Set();
 
 const pairKey = (a: string, b: string) => (a < b ? `${a} ${b}` : `${b} ${a}`);
 
 /**
- * Each song's weight: where it starts, pushed up by wins and down by losses. A win over a song with more weight
- * pushes harder than one over a song with less. (A Bradley-Terry fit with the starting order as the prior.)
+ * Each song's weight: they all start level, pushed up by wins and down by losses. A win over a song with more weight
+ * pushes harder than one over a song with less. (A Bradley-Terry fit.) Where a song sits in the list has no say:
+ * that's mostly the order they were added in, and it used to cost a song that started last up to 20 places.
  */
 export function weights(ids: string[], duels: Duel[]): Map<string, number> {
   const place = new Map(ids.map((id, i) => [id, i]));
-  const start = ids.map((_, i) => (ids.length < 2 ? 0 : SPREAD * (0.5 - i / (ids.length - 1))));
   const games = duels
     .filter((d) => d.counts && place.has(d.winner) && place.has(d.loser))
     .map((d) => ({ a: place.get(d.winner)!, b: place.get(d.loser)!, score: d.draw ? 0.5 : 1 }));
-  const w = [...start];
+  const w = ids.map(() => 0);
   // One song at a time (Newton steps), a few passes over the list; it settles quickly
   const mine: { other: number; score: number }[][] = ids.map(() => []);
   for (const { a, b, score } of games) {
@@ -42,7 +42,7 @@ export function weights(ids: string[], duels: Duel[]): Map<string, number> {
   }
   for (let pass = 0; pass < 30; pass++) {
     for (let i = 0; i < w.length; i++) {
-      let slope = -HOLD * (w[i] - start[i]);
+      let slope = -HOLD * w[i];
       let curve = HOLD;
       for (const { other, score } of mine[i]) {
         const expected = 1 / (1 + Math.exp(w[other] - w[i]));
@@ -55,10 +55,17 @@ export function weights(ids: string[], duels: Duel[]): Map<string, number> {
   return new Map(ids.map((id, i) => [id, w[i]]));
 }
 
-/** The order the results point to. Songs level on weight keep the order they were in. */
-export function rankByDuels(ids: string[], duels: Duel[]): string[] {
+/**
+ * The order the results point to. Locked songs, and ones with no results yet, stay at the number they're at, and the
+ * rest are sorted around them. Songs level on weight keep the order they were in.
+ */
+export function rankByDuels(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE): string[] {
   const w = weights(ids, duels);
-  return [...ids].sort((a, b) => w.get(b)! - w.get(a)!);
+  const played = new Set(countingDuels(ids, duels).flatMap((d) => [d.winner, d.loser]));
+  const moves = (id: string) => played.has(id) && !locked.has(id);
+  const sorted = ids.filter(moves).sort((a, b) => w.get(b)! - w.get(a)!);
+  let next = 0;
+  return ids.map((id) => (moves(id) ? sorted[next++] : id));
 }
 
 /**
@@ -74,6 +81,14 @@ export function countingDuels(ids: string[], duels: Duel[]): Duel[] {
   return duels.filter((d) => d.counts && inList.has(d.winner) && inList.has(d.loser));
 }
 
+/** A number from 0 to 1 that's always the same for the same text: a coin toss that doesn't change when the page redraws */
+function toss(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+
 /** Every song plays this often before the close calls take over */
 const PLAY_ALL = 2;
 
@@ -81,12 +96,15 @@ const PLAY_ALL = 2;
  * Who meets next, for as long as they want to keep going. First every song gets a couple of games (songs added
  * later go to the front of the queue). After that it favours songs close to the line under number 10 and ones
  * that have played least, since that's where another answer tells us most. The opponent is whoever has the
- * closest weight, leaning away from pairs that have met before.
+ * closest weight, leaning away from pairs that have met before. Locked songs sit out, and level ones are drawn at
+ * random, so neighbours in the list don't keep meeting.
  */
-export function nextPair(ids: string[], duels: Duel[]): [string, string] | null {
-  if (ids.length < 2) return null;
+export function nextPair(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE): [string, string] | null {
+  const open = ids.filter((id) => !locked.has(id));
+  if (open.length < 2) return null;
   const w = weights(ids, duels);
-  const order = rankByDuels(ids, duels);
+  const draw = new Map(open.map((id) => [id, toss(`${id} ${duels.length}`)]));
+  const order = [...open].sort((a, b) => draw.get(a)! - draw.get(b)!);
   const weight = (id: string) => w.get(id)!;
 
   const games = new Map<string, number>();
@@ -97,14 +115,17 @@ export function nextPair(ids: string[], duels: Duel[]): [string, string] | null 
   const met = new Map<string, number>();
   for (const d of duels) met.set(pairKey(d.winner, d.loser), (met.get(pairKey(d.winner, d.loser)) ?? 0) + 1);
   // Not the same song several times in a row
-  const recent = new Set(duels.slice(-Math.min(3, Math.floor(ids.length / 4))).flatMap((d) => [d.winner, d.loser]));
+  const recent = new Set(duels.slice(-Math.min(3, Math.floor(open.length / 4))).flatMap((d) => [d.winner, d.loser]));
 
   const fewest = Math.min(...order.map(played));
   let first: string;
   if (fewest < PLAY_ALL) {
     first = order.find((id) => played(id) === fewest)!;
   } else {
-    const line = order.length > TEN ? (weight(order[TEN - 1]) + weight(order[TEN])) / 2 : null;
+    // Spots in the ten that aren't taken by a locked song
+    const spots = ids.slice(0, TEN).filter((id) => !locked.has(id)).length;
+    const best = [...order].sort((a, b) => weight(b) - weight(a));
+    const line = spots > 0 && best.length > spots ? (weight(best[spots - 1]) + weight(best[spots])) / 2 : null;
     const interest = (id: string) => -(line === null ? 0 : Math.abs(weight(id) - line)) - Math.log(1 + played(id));
     const rested = order.filter((id) => !recent.has(id));
     first = (rested.length > 0 ? rested : order).reduce((best, id) => (interest(id) > interest(best) ? id : best));
@@ -113,7 +134,8 @@ export function nextPair(ids: string[], duels: Duel[]): [string, string] | null 
     Math.abs(weight(id) - weight(first))
     + 3 * (met.get(pairKey(first, id)) ?? 0)
     + (fewest < PLAY_ALL && played(id) > fewest ? 1.5 : 0)
-    + (recent.has(id) ? 1 : 0);
+    + (recent.has(id) ? 1 : 0)
+    + 0.2 * draw.get(id)!;
   const second = order.filter((id) => id !== first).reduce((best, id) => (cost(id) < cost(best) ? id : best));
   // Swap sides now and then, so the higher song isn't always on the same one
   return duels.length % 2 ? [second, first] : [first, second];
@@ -143,16 +165,17 @@ export interface PickOutcome {
 }
 
 /** What one pick did, for the moment after it's made. `duels` includes the new one, last. */
-export function pickOutcome(ids: string[], duels: Duel[]): PickOutcome {
+export function pickOutcome(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE): PickOutcome {
   const duel = duels[duels.length - 1];
-  const before = rankByDuels(ids, duels.slice(0, -1));
-  const after = rankByDuels(ids, duels);
+  const before = rankByDuels(ids, duels.slice(0, -1), locked);
+  const after = rankByDuels(ids, duels, locked);
   const ranks = (id: string): [number, number] => [before.indexOf(id) + 1, after.indexOf(id) + 1];
   const winner = ranks(duel.winner);
   const loser = ranks(duel.loser);
 
-  const needed = picksNeeded(ids);
-  const done = countingDuels(ids, duels).length;
+  const open = ids.filter((id) => !locked.has(id));
+  const needed = picksNeeded(open);
+  const done = countingDuels(open, duels).length;
   const level = faceOffLevel(done, needed);
   let streak = 0;
   for (const d of [...duels].reverse()) {

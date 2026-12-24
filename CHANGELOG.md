@@ -1,9 +1,16 @@
 # Changelog
 
-## [Unreleased] - 2026-12-24
+## [Unreleased] - 2026-12-25
 
 ### Action needed
-- Nothing right now. Every SQL file this version needs has been run (checked on the live database on 24 Dec 2026), and the edge functions are up to date
+- Run `supabase-add-explorer-locks.sql` once in the Supabase SQL Editor. Until then, people who are logged in can't lock songs in My list (visitors can). Everything else works without it
+
+### Added — Lock songs in place in My list
+- In Song Explorer's My list, swipe a song left to take it out, or right to lock it at its number (drag with a mouse on a computer). Both have an Undo
+- A locked song has a gold outline and a padlock. Everything else moves around it, and it sits out Face-off. Tap the padlock or swipe right again to unlock it
+
+### Changed — Face-off ignores the order you started with
+- Every song now starts level, so only your picks decide the order. Before, songs that happened to start at the top had a big head start. Songs you haven't compared yet stay where they are
 
 ### Added — The database stays awake all year
 - Supabase pauses free projects that go quiet for a week. A scheduled GitHub job now reads from the database every four hours so that doesn't happen between countdowns, and GitHub emails the repo owner if the database stops answering

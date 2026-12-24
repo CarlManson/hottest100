@@ -7,7 +7,7 @@ import { useExplorerProgress } from '../hooks/useExplorerProgress';
 import { useMyMate } from '../hooks/useMyMate';
 import { useSwipeRows } from '../hooks/useSwipeRows';
 import type { FamilyMember, Song } from '../types';
-import { addSongs, bringIn, type BringInWay, cutSongs, EMPTY_LIST, moveSong, removeSong, sameList, TEN, topTen, uncutSongs, voteChanges } from '../utils/explorerList';
+import { addSongs, bringIn, type BringInWay, cutSongs, EMPTY_LIST, holdLocks, locksOf, moveSong, removeSong, sameList, TEN, toggleLock, topTen, uncutSongs, voteChanges } from '../utils/explorerList';
 import { isWaiting, setWaiting } from '../utils/explorerGuest';
 import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
 import { onPreviewHeard } from '../utils/previewPlayer';
@@ -45,7 +45,9 @@ const HIDE_REJECTED_KEY = 'hottest100_explorer_hide_rejected';
 const savedHideRejected = () => { try { return localStorage.getItem(HIDE_REJECTED_KEY) === 'on'; } catch { return false; } };
 /** Set once a swipe has worked on this device, so the tip above the songs doesn't come back */
 const SWIPED_KEY = 'hottest100_explorer_swiped';
-const savedSwiped = () => { try { return localStorage.getItem(SWIPED_KEY) === 'on'; } catch { return false; } };
+/** The same, for My list */
+const SWIPED_MINE_KEY = 'hottest100_explorer_swiped_mine';
+const savedSwiped = (key: string) => { try { return localStorage.getItem(key) === 'on'; } catch { return false; } };
 /** How long the message about a swiped song stays */
 const SWIPED_MS = 6000;
 const WIPED_MS = 12000;
@@ -85,7 +87,7 @@ export const Explorer: React.FC<{
   // A saved list can hold someone's spot on a limited join link for longer, so show the new deadline
   const isGuest = !userId;
   const limited = isPlayer && maxMates < 10;
-  const { list: saved, loadState, saveState, saveError, notice, change, undo, canUndo, retrySave, retryLoad } =
+  const { list: saved, loadState, saveState, saveError, notice, change: save, undo, canUndo, canLock, retrySave, retryLoad } =
     useExplorerList(limited ? refreshAccess : undefined);
 
   const progress = useExplorerProgress();
@@ -103,7 +105,8 @@ export const Explorer: React.FC<{
   };
   const [filtering, setFiltering] = useState(false);
   // Only read when the page opens, so the songs don't jump up straight after the first swipe
-  const [knowsSwipe] = useState(savedSwiped);
+  const [knowsSwipe] = useState(() => savedSwiped(SWIPED_KEY));
+  const [knowsMySwipe] = useState(() => savedSwiped(SWIPED_MINE_KEY));
   const [pasting, setPasting] = useState(false);
   /** Whose picks the send or bring in popup opens on; '' is their own mate */
   const [voting, setVoting] = useState<string | null>(job?.kind === 'send' ? job.mateId : null);
@@ -119,7 +122,10 @@ export const Explorer: React.FC<{
   const list = useMemo(() => ({
     songs: saved.songs.filter((id) => songById.has(id)),
     cut: saved.cut.filter((id) => songById.has(id)),
+    locked: locksOf(saved).filter((id) => songById.has(id)),
   }), [saved, songById]);
+  const held = useMemo(() => new Set(list.locked), [list.locked]);
+  const openCount = list.songs.length - held.size;
   const inList = useMemo(() => new Map(list.songs.map((id, i) => [id, i + 1])), [list.songs]);
   const rejected = useMemo(() => new Set(list.cut), [list.cut]);
   const ten = topTen(list);
@@ -148,14 +154,18 @@ export const Explorer: React.FC<{
     (!hideRejected || !rejected.has(s.id)));
 
   // Edits work on what's shown, so ranks match what the person sees
-  const known = useCallback((l: typeof saved) => ({ songs: l.songs.filter((id) => songById.has(id)), cut: l.cut.filter((id) => songById.has(id)) }), [songById]);
+  const known = useCallback((l: typeof saved) => ({ songs: l.songs.filter((id) => songById.has(id)), cut: l.cut.filter((id) => songById.has(id)), locked: locksOf(l).filter((id) => songById.has(id)) }), [songById]);
+  // Every edit goes through here, so nothing can shift a locked song
+  const change = useCallback((edit: (l: typeof saved) => typeof saved) => save((l) => { const before = known(l); return holdLocks(before, edit(before)); }), [save, known]);
   const onMove = useCallback((id: string, rank: number) => {
-    change((l) => moveSong(known(l), id, rank));
+    change((l) => moveSong(l, id, rank));
     // Moving a song by hand beats its old face-off results: it starts again from its new spot
     stopCounting((d) => d.winner === id || d.loser === id);
-  }, [change, known, stopCounting]);
-  const onRemove = useCallback((id: string) => change((l) => removeSong(known(l), id)), [change, known]);
+  }, [change, stopCounting]);
+  const onRemove = useCallback((id: string) => change((l) => removeSong(l, id)), [change]);
 
+  /** What the last swipe under All songs did, or that it couldn't because the song is in the list */
+  const [swiped, setSwiped] = useState<{ song: Song; ids: string[]; did: 'reject' | 'restore' | 'nothing' } | null>(null);
   const [resetting, setResetting] = useState(false);
   /** The list as it was before a reset, while the message offers to put it back */
   const [wiped, setWiped] = useState<typeof saved | null>(null);
@@ -170,25 +180,37 @@ export const Explorer: React.FC<{
     change(() => EMPTY_LIST);
     setResetting(false);
   };
-  /** Picks just copied into the list. The message goes as soon as the list changes again, so Undo is always about this */
-  const [brought, setBrought] = useState<{ name: string; after: typeof saved } | null>(null);
+  /** What was just done to My list (picks brought in, or a song swiped). The message goes as soon as the list changes again, so Undo is always about this */
+  const [done, setDone] = useState<{ text: React.ReactNode; after: typeof saved } | null>(null);
   useEffect(() => {
-    if (!brought) return;
-    const timer = window.setTimeout(() => setBrought(null), WIPED_MS);
+    if (!done) return;
+    const timer = window.setTimeout(() => setDone(null), WIPED_MS);
     return () => window.clearTimeout(timer);
-  }, [brought]);
-  const onBringIn = (mate: FamilyMember, ids: string[], way: BringInWay) => {
+  }, [done]);
+  const changeAndSay = (edit: (l: typeof saved) => typeof saved, text: React.ReactNode) => {
     setSwiped(null);
     setWiped(null);
-    setBrought({ name: mate.name, after: bringIn(list, ids, way) });
-    change((l) => bringIn(known(l), ids, way));
+    setDone({ text, after: holdLocks(list, edit(list)) });
+    change(edit);
+  };
+  const onLock = useCallback((id: string) => change((l) => toggleLock(l, id)), [change]);
+  const swipeMine = useSwipeRows((id, side) => {
+    const song = songById.get(id);
+    if (!song || locked) return;
+    try { localStorage.setItem(SWIPED_MINE_KEY, 'on'); } catch { /* private browsing */ }
+    const rank = inList.get(id);
+    if (side === 'left') changeAndSay((l) => removeSong(l, id), <><strong>{song.title}</strong> is out of your list</>);
+    else changeAndSay((l) => toggleLock(l, id), held.has(id)
+      ? <><strong>{song.title}</strong> is unlocked</>
+      : <><strong>{song.title}</strong> is locked at number {rank}. It sits out Face-off.</>);
+  });
+  const onBringIn = (mate: FamilyMember, ids: string[], way: BringInWay) => {
+    changeAndSay((l) => bringIn(l, ids, way), <><strong>{mate.name}'s picks are in My list.</strong> {mate.name}'s own picks haven't changed.</>);
     // Their new places are on purpose, like a move by hand, so old face-off results don't pull them back
     if (way !== 'bottom') stopCounting((d) => ids.includes(d.winner) || ids.includes(d.loser));
     setBringing(null);
     showView('list');
   };
-  /** What the last swipe under All songs did, or that it couldn't because the song is in the list */
-  const [swiped, setSwiped] = useState<{ song: Song; ids: string[]; did: 'reject' | 'restore' | 'nothing' } | null>(null);
   useEffect(() => {
     if (!swiped) return;
     const timer = window.setTimeout(() => setSwiped(null), SWIPED_MS);
@@ -214,12 +236,12 @@ export const Explorer: React.FC<{
     const ids = side === 'left' ? artistSwipe(song) : [id];
     setSwiped({ song, ids, did });
     try { localStorage.setItem(SWIPED_KEY, 'on'); } catch { /* private browsing */ }
-    change((l) => (did === 'restore' ? uncutSongs : cutSongs)(known(l), ids));
+    change((l) => (did === 'restore' ? uncutSongs : cutSongs)(l, ids));
   });
   const undoSwipe = () => {
     if (!swiped) return;
     const { ids, did } = swiped;
-    change((l) => (did === 'restore' ? cutSongs : uncutSongs)(known(l), ids));
+    change((l) => (did === 'restore' ? cutSongs : uncutSongs)(l, ids));
     setSwiped(null);
   };
 
@@ -228,7 +250,7 @@ export const Explorer: React.FC<{
   useEffect(() => {
     if (!canPlay || loadState !== 'ready' || facingOff || !isWaiting(userId)) return;
     setWaiting(userId, false);
-    change((l) => ({ ...known(l), songs: rankByDuels(known(l).songs, duels) }));
+    change((l) => ({ ...l, songs: rankByDuels(l.songs, duels, new Set(l.locked)) }));
   }, [canPlay, loadState, facingOff, userId, duels, change, known]);
 
   // Clips played from the list count as heard too. Listen through waits for an answer, so closing it part way
@@ -275,7 +297,10 @@ export const Explorer: React.FC<{
   }
 
   // The two songs either side of the line, where it's hardest to choose
-  const contenders = rankedSongs.length > TEN ? rankedSongs.slice(TEN - 1, TEN + 1) : rankedSongs.slice(-2);
+  const open = rankedSongs.filter((s) => !held.has(s.id));
+  const openInTen = open.filter((s) => inList.get(s.id)! <= TEN).length;
+  const lineAt = Math.min(Math.max(openInTen - 1, 0), Math.max(open.length - 2, 0));
+  const contenders = open.slice(lineAt, lineAt + 2);
   const canBringIn = !locked && !isGuest && editableMates.some((m) => m.votes.length > 0);
   const bringInButton = (look: string) => canBringIn && (
     <button type="button" className={look} onClick={() => setBringing('')}>Bring in {editableMates.length > 1 ? "a mate's" : `${editableMates[0].name}'s`} picks</button>
@@ -399,7 +424,7 @@ export const Explorer: React.FC<{
                         className={`song-add-button explorer-add${rank ? ' is-added' : ''}`}
                         aria-pressed={!!rank}
                         aria-label={rank ? `Take ${song.title} out of my list` : `Add ${song.title} to my list`}
-                        onClick={() => change((l) => (rank ? removeSong(known(l), song.id) : addSongs(known(l), [song.id])))}
+                        onClick={() => change((l) => (rank ? removeSong(l, song.id) : addSongs(l, [song.id])))}
                       >
                         <Icon name={rank ? 'check' : 'plus'} />
                       </button>
@@ -449,7 +474,7 @@ export const Explorer: React.FC<{
             </div>
           ) : (
             <>
-              {canPlay && list.songs.length >= MIN_FACE_OFF && (
+              {canPlay && openCount >= MIN_FACE_OFF && (
                 <button type="button" className="explorer-decide" onClick={() => setFacingOff(true)}>
                   <span className="explorer-decide-text"><strong>Can't decide?</strong><span>Face-off <Icon name="arrow-right" /></span></span>
                   <span className="explorer-decide-art">
@@ -458,7 +483,10 @@ export const Explorer: React.FC<{
                   </span>
                 </button>
               )}
-              <ExplorerRanking ids={list.songs} songById={songById} locked={locked} onMove={onMove} onRemove={onRemove} onMoreFor={setMovingId} underTen={sendVotes} />
+              {!locked && !knowsMySwipe && (
+                <p className="explorer-swipe-tip"><Icon name="swipe-either" /> <span><span className="is-touch">Swipe</span><span className="is-keys">Drag</span> left to take out{canLock && ', right to lock in place'}</span></p>
+              )}
+              <ExplorerRanking ids={list.songs} songById={songById} locked={locked} held={held} canLock={canLock} onLock={onLock} swipe={locked ? undefined : swipeMine} onMove={onMove} onRemove={onRemove} onMoreFor={setMovingId} underTen={sendVotes} />
               {list.songs.length < TEN && !locked && <p className="explorer-togo">{TEN - list.songs.length} more to fill your ten</p>}
               <div className="explorer-list-end">
                 {list.songs.length <= TEN && sendVotes}
@@ -483,12 +511,12 @@ export const Explorer: React.FC<{
                         <span className="explorer-song-title">{song.title}</span>
                         <span className="explorer-song-artist">{song.artist}</span>
                       </span>
-                      {!locked && <button type="button" className="explorer-secondary is-small" aria-label={`Put ${song.title} back`} onClick={() => change((l) => addSongs(known(l), [id]))}>Put back</button>}
+                      {!locked && <button type="button" className="explorer-secondary is-small" aria-label={`Put ${song.title} back`} onClick={() => change((l) => addSongs(l, [id]))}>Put back</button>}
                     </li>
                   );
                 })}
               </ul>
-              {!locked && <button type="button" className="explorer-link" onClick={() => change((l) => ({ ...known(l), cut: EMPTY_LIST.cut }))}>Clear rejected songs</button>}
+              {!locked && <button type="button" className="explorer-link" onClick={() => change((l) => ({ ...l, cut: EMPTY_LIST.cut }))}>Clear rejected songs</button>}
             </details>
           )}
           <ExplorerToTop label="Back to the top of My list" />
@@ -498,7 +526,7 @@ export const Explorer: React.FC<{
       {wiped && (
         <div className="explorer-swiped" role="status">
           <span className="explorer-swiped-text"><strong>All reset.</strong> Every song is back and your list is empty.</span>
-          <button type="button" onClick={() => { change((l) => addSongs(wiped, known(l).songs)); setWiped(null); }}><Icon name="undo" /> Undo</button>
+          <button type="button" onClick={() => { change((l) => addSongs(wiped, l.songs)); setWiped(null); }}><Icon name="undo" /> Undo</button>
         </div>
       )}
       {filtering && (
@@ -541,10 +569,10 @@ export const Explorer: React.FC<{
           </div>
         </ExplorerSheet>
       )}
-      {brought && sameList(list, brought.after) && (
+      {done && sameList(list, done.after) && (
         <div className="explorer-swiped" role="status">
-          <span className="explorer-swiped-text"><strong>{brought.name}'s picks are in My list.</strong> {brought.name}'s own picks haven't changed.</span>
-          <button type="button" onClick={() => { undo(); setBrought(null); }}><Icon name="undo" /> Undo</button>
+          <span className="explorer-swiped-text">{done.text}</span>
+          <button type="button" onClick={() => { undo(); setDone(null); }}><Icon name="undo" /> Undo</button>
         </div>
       )}
       {resetting && (
@@ -578,8 +606,8 @@ export const Explorer: React.FC<{
           unsaved={progress.unsaved}
           onHeard={markHeard}
           onUnheard={progress.forgetHeard}
-          onAdd={(id) => change((l) => addSongs(known(l), [id]))}
-          onReject={(id) => change((l) => cutSongs(known(l), [id]))}
+          onAdd={(id) => change((l) => addSongs(l, [id]))}
+          onReject={(id) => change((l) => cutSongs(l, [id]))}
           onUndo={undo}
           onClose={() => setListening(null)}
         />
@@ -587,14 +615,15 @@ export const Explorer: React.FC<{
       {facingOff && (
         <ExplorerFaceOff
           ids={list.songs}
+          held={held}
           songById={songById}
           progress={progress}
-          onReorder={(ids) => change((l) => ({ ...known(l), songs: ids }))}
+          onReorder={(ids) => change((l) => ({ ...l, songs: ids }))}
           onWaiting={(waiting) => setWaiting(userId, waiting)}
           onClose={() => setFacingOff(false)}
         />
       )}
-      {pasting && <ExplorerPaste songs={songs} have={list.songs} onAdd={(ids) => { change((l) => addSongs(known(l), ids)); setView('list'); }} onClose={() => setPasting(false)} />}
+      {pasting && <ExplorerPaste songs={songs} have={list.songs} onAdd={(ids) => { change((l) => addSongs(l, ids)); setView('list'); }} onClose={() => setPasting(false)} />}
       {voting !== null && !isGuest && !locked && <ExplorerVotes ten={ten} ranked={list.songs} songById={songById} mates={editableMates} startOn={voting || me?.id} onClose={() => { setVoting(null); if (ten.length === 0) showView('songs'); }} />}
       {bringing !== null && canBringIn && (
         <ExplorerBringIn
@@ -611,6 +640,7 @@ export const Explorer: React.FC<{
           <p className="explorer-paste-hint"><strong>{moving.title}</strong> by {moving.artist} is number {movingRank} of {list.songs.length}.</p>
           <div className="explorer-move-options">
             <button type="button" className="explorer-secondary" disabled={movingRank === 1} onClick={() => moveTo(1)}>To the top</button>
+            {canLock && <button type="button" className="explorer-secondary" onClick={() => { onLock(moving.id); setMovingId(null); }}><Icon name="lock" /> Lock it at number {movingRank}</button>}
             {movingRank > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN)}>Into my ten, at number 10</button>}
             {movingRank <= TEN && list.songs.length > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN + 1)}>Just under the line</button>}
             <button type="button" className="explorer-secondary" disabled={movingRank === list.songs.length} onClick={() => moveTo(list.songs.length)}>To the bottom</button>

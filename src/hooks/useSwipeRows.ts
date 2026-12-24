@@ -13,6 +13,8 @@ const OFF_MS = 260;
  * child is what slides. A row gets `data-swiping`: "yes" while it moves, "far" once letting go would count,
  * "off" as it leaves, and `data-side` says which way. Only distance counts, not speed, so a flick while scrolling does nothing.
  * Rows with `data-swipe-stuck` only give a little and spring back, but still call `onSwipe` so it can say why.
+ * `data-swipe-stays` names a side that springs back once it has counted, for rows that don't leave that way, and
+ * `data-swipe-only` the one side a row can go. Anything inside `data-swipe-ignore` never starts a swipe.
  * Rows with the same `data-swipe-group` go together to the left: the others get `data-swipe-with` once it would count.
  */
 export function useSwipeRows(onSwipe: (id: string, side: 'left' | 'right') => void) {
@@ -35,7 +37,7 @@ export function useSwipeRows(onSwipe: (id: string, side: 'left' | 'right') => vo
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       blockClick.current = false;
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-swipe-id]');
-      if (!row || row.dataset.swiping || !e.isPrimary || e.button !== 0) return;
+      if (!row || row.dataset.swiping || (e.target as HTMLElement).closest('[data-swipe-ignore]') || !e.isPrimary || e.button !== 0) return;
       drag.current = { id: e.pointerId, row, x: e.clientX, y: e.clientY, dx: 0, moving: false };
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
@@ -49,6 +51,7 @@ export function useSwipeRows(onSwipe: (id: string, side: 'left' | 'right') => vo
         blockClick.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
       }
+      if (d.row.dataset.swipeOnly === 'left') d.dx = Math.min(d.dx, 0);
       if (d.row.dataset.swipeStuck !== undefined) { d.row.dataset.swiping = 'stuck'; slide(d.row, `translateX(${d.dx * 0.12}px)`); return; }
       d.row.dataset.swiping = Math.abs(d.dx) > far(d.row) ? 'far' : 'yes';
       d.row.dataset.side = d.dx < 0 ? 'left' : 'right';
@@ -62,7 +65,7 @@ export function useSwipeRows(onSwipe: (id: string, side: 'left' | 'right') => vo
       if (!d.moving) return;
       if (Math.abs(d.dx) <= far(d.row)) { settle(d.row); return; }
       const side = d.dx < 0 ? 'left' : 'right';
-      if (d.row.dataset.swipeStuck !== undefined) { settle(d.row); onSwipe(d.row.dataset.swipeId!, side); return; }
+      if (d.row.dataset.swipeStuck !== undefined || d.row.dataset.swipeStays === side) { settle(d.row); onSwipe(d.row.dataset.swipeId!, side); return; }
       d.row.dataset.swiping = 'off';
       slide(d.row, `translateX(${d.dx < 0 ? -100 : 100}%)`);
       window.setTimeout(() => { settle(d.row); onSwipe(d.row.dataset.swipeId!, side); }, OFF_MS);
