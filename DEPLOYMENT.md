@@ -1,6 +1,8 @@
 # Deployment Guide
 
-This guide will help you deploy your Hottest 100 tracker so your family can access it from anywhere!
+How to put your own copy of Fairest 100 online.
+
+**The live site** (fairest100.au) uses Option 4: merging to `main` publishes it to GitHub Pages in a few minutes. Merging doesn't run SQL files, and only some edge functions deploy with it (see [supabase/functions/README.md](supabase/functions/README.md)).
 
 ---
 
@@ -21,7 +23,7 @@ Before deploying, make sure you have:
 
 ### Method A: Drag & Drop (Easiest)
 
-1. **Build your app:**
+1. **Build your app** with your Supabase details in `.env` (they're baked in at build time):
    ```bash
    npm run build
    ```
@@ -37,16 +39,7 @@ Before deploying, make sure you have:
    - Wait ~30 seconds for deployment
    - You'll get a URL like `random-name-123.netlify.app`
 
-4. **Add environment variables:**
-   - Click "Site settings" → "Environment variables"
-   - Add these two variables:
-     ```
-     VITE_SUPABASE_URL = your-supabase-url
-     VITE_SUPABASE_ANON_KEY = your-anon-key
-     ```
-   - Click "Trigger deploy" to rebuild with new variables
-
-5. **Test and share:**
+4. **Test and share:**
    - Visit your Netlify URL
    - Test adding a song or family member
    - Share the URL with your family!
@@ -172,50 +165,17 @@ Before deploying, make sure you have:
 
 ---
 
-## Option 4: GitHub Pages
+## Option 4: GitHub Pages (what fairest100.au uses)
 
 **Time:** 10 minutes | **Difficulty:** ⭐⭐ Medium | **Cost:** Free
 
-1. **Install gh-pages:**
-   ```bash
-   npm install -D gh-pages
-   ```
+The workflow is already in the repo (`.github/workflows/deploy.yml`): every push to `main` builds the site and publishes it.
 
-2. **Update package.json:**
-   ```json
-   {
-     "homepage": "https://YOUR-USERNAME.github.io/hottest100",
-     "scripts": {
-       "predeploy": "npm run build",
-       "deploy": "gh-pages -d dist"
-     }
-   }
-   ```
-
-3. **Update vite.config.ts:**
-   ```typescript
-   export default defineConfig({
-     base: '/hottest100/',
-     plugins: [react()],
-   })
-   ```
-
-4. **Important: Environment Variables**
-   - GitHub Pages doesn't support build-time env vars easily
-   - **Option A:** Hardcode your Supabase values in `src/lib/supabase.ts` (not recommended for public repos)
-   - **Option B:** Use GitHub Actions to inject env vars during build
-   - **Recommendation:** Use Netlify or Vercel instead for easier env var support
-
-5. **Deploy:**
-   ```bash
-   npm run deploy
-   ```
-
-6. **Enable GitHub Pages:**
-   - Go to your repo → Settings → Pages
-   - Source: `gh-pages` branch
-   - Wait a few minutes
-   - Visit `https://YOUR-USERNAME.github.io/hottest100`
+1. Fork or push the repo to your GitHub account
+2. **Settings → Secrets and variables → Actions**: add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as repository secrets. For the optional variables below, add them to the workflow's Build step too
+3. **Settings → Pages**: set Source to **GitHub Actions**
+4. Change `public/CNAME` to your own domain. Without a domain, delete it and set `base: '/your-repo-name/'` in `vite.config.ts`; the service worker, app manifest and `/tv` links expect the site at the top of a domain, so a domain is the smoother choice
+5. Push to `main` and watch the **Actions** tab
 
 ---
 
@@ -236,9 +196,7 @@ If you have your own web hosting (cPanel, shared hosting, VPS):
    - Place in your public directory (e.g., `public_html`)
 
 3. **Environment variables:**
-   - **Problem:** Can't use build-time env vars after building
-   - **Solution:** Edit `dist/assets/*.js` to replace env var references (not recommended)
-   - **Better solution:** Use Netlify/Vercel instead
+   - They're baked in when you build, so have them in `.env` before step 1. To change one, build and upload again
 
 4. **Configure server:**
    - Ensure server serves `index.html` for all routes
@@ -274,8 +232,12 @@ Your app needs these environment variables to work:
 VITE_SUPABASE_URL=https://xxxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-public-key
 
-# Optional
-# NODE_ENV=production (usually set automatically)
+# Optional: "Listen live" button (hidden if unset)
+VITE_STREAM_URL=
+# Optional: Cast receiver for TV mode (overrides brand.castAppId)
+VITE_CAST_APP_ID=
+# Optional: "off" stops song alerts while the app is closed
+# VITE_PUSH=off
 ```
 
 **Where to get these:**
@@ -283,7 +245,7 @@ VITE_SUPABASE_ANON_KEY=your-anon-public-key
 2. Click Settings → API
 3. Copy "Project URL" and "anon public" key
 
-**Security note:** The anon key is safe to expose publicly. It's designed for client-side use and protected by Row Level Security policies.
+**Security note:** The anon key is safe to expose publicly. It's designed for client-side use and protected by Row Level Security policies, so run `supabase-lock-writes.sql` before you share the site.
 
 ---
 
@@ -292,9 +254,10 @@ VITE_SUPABASE_ANON_KEY=your-anon-public-key
 After deploying, verify everything works:
 
 - [ ] App loads without errors
+- [ ] Can log in as the Admin
 - [ ] Can add a song
-- [ ] Can add a family member
-- [ ] Can cast votes
+- [ ] Can add a mate and make their picks
+- [ ] A join link works (`/?join=CODE`)
 - [ ] Can enter countdown results
 - [ ] Leaderboard updates
 - [ ] Works on mobile devices
@@ -393,11 +356,11 @@ Your app is already optimized, but here are some tips:
 ✅ Lazy loading for images
 ✅ Minified production builds
 ✅ Tree-shaking (removes unused code)
+✅ Service worker (installable app, faster repeat visits)
 
 ### Optional improvements:
 - Enable gzip/brotli compression (usually automatic on hosts)
 - Use CDN (Netlify/Vercel/Cloudflare include this)
-- Add service worker for offline support (advanced)
 
 ---
 
@@ -446,12 +409,11 @@ Your app is already optimized, but here are some tips:
    - Required for Supabase connections
 
 3. **Row Level Security**
-   - Already configured in `supabase-schema.sql`
-   - Adjust policies if you add authentication
+   - `supabase-schema.sql` starts open so you can set up. `supabase-lock-writes.sql` and the player files lock it down (order in the [README](README.md#set-up-your-own))
 
 4. **Backup your database**
-   - Supabase does daily backups automatically
-   - Export data via app's export feature periodically
+   - The Supabase free plan has no automatic backups
+   - Export from Settings → Data regularly, or see [SUPABASE_SETUP.md](SUPABASE_SETUP.md#backup-your-data)
 
 ---
 

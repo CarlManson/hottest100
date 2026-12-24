@@ -4,12 +4,14 @@ This directory contains the app's Supabase Edge Functions:
 
 | Function | What it does | Deploy |
 |---|---|---|
-| `players` | Join links: makes player logins from a join code; Admin actions for join links, password resets, deleting logins, moving mates | `supabase functions deploy players --no-verify-jwt` |
+| `players` | Join links: makes player logins from a join code; Admin actions for join links and their limits, password resets, deleting logins, moving mates | `supabase functions deploy players --no-verify-jwt` |
 | `generate-profile` | AI nicknames and music-taste write-ups (Admin/Host any mate, players their own); needs `ANTHROPIC_API_KEY` | `supabase functions deploy generate-profile` |
 | `send-push` | Song alerts to phones while the app is closed (web push) | `supabase functions deploy send-push` |
-| `triplej-countdown` | Reads triple j's countdown page for auto-fill (Admin/Host only) | `supabase functions deploy triplej-countdown` |
+| `triplej-countdown` | Reads triple j's countdown for auto-fill, main Hottest 100 page first, then the year's results pages (Admin/Host only) | `supabase functions deploy triplej-countdown` |
 
 `_shared/` holds code used by more than one function (and by the app's tests): `fetchAllRows.ts` (pages past the 1,000-row API cap) and `pushPlan.ts` (which alerts to send).
+
+On the live project, `generate-profile` and `send-push` (the functions in `supabase/config.toml`) also deploy when a change is merged to `main`, through Supabase's GitHub link. `players` and `triplej-countdown` don't, so deploy those by hand after changing them.
 
 ## Prerequisites
 

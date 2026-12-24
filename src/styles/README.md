@@ -1,90 +1,27 @@
-# SCSS Style Library
+# SCSS files
 
-Modular SCSS structure for the Hottest 100 Tracker application.
+One file per part of the site, all pulled in by `index.scss`, which `src/main.tsx` imports. Vite compiles it in dev and in the build, so there's no checked-in CSS. How the styling fits together is in [CSS_DOCUMENTATION.md](../../CSS_DOCUMENTATION.md).
 
-## Structure
+| File | What it styles |
+|---|---|
+| `_variables.scss` | Heading font, colours (brand ones point at `--brand-*`), podium sizes, breakpoints |
+| `_fonts.scss` | Protest Strike `@font-face` |
+| `_colors.scss` | The heat colours (`--accent-col-*`) worked out from `--current-song` |
+| `_mixins.scss` | `sine-rotate`, the tilt on the current song in TV mode |
+| `_theme.scss` | The underwater theme: page background, headings, call-to-action buttons |
+| `_header.scss`, `_menu.scss` | Header and logo; the one menu (dropdown below 1024px, bar above) |
+| `_home.scss` | Home: album-art wall, timer, live stage, see-through header |
+| `_countdown.scss`, `_banner.scss`, `_messages.scss` | Countdown timer, banner backgrounds, welcome message |
+| `_podium.scss`, `_leaderboard.scss`, `_song-cards.scss`, `_commentary.scss` | Podium, ranked songs, current song card, quip speech bubbles ([how to change them](COMMENTARY_CUSTOMIZATION.md)) |
+| `_picks.scss` | Home's guide before the countdown, and Mates & Picks |
+| `_explorer.scss`, `_explorer-look.scss` | Song Explorer: layout in the first, colours and type in the second |
+| `_avatars.scss`, `_you.scss` | Mate avatars; the "You" highlight, rank arrows and picker chips |
+| `_tv.scss` | TV mode, plus the pieces it shares with Home's live stage |
+| `_motion.scss` | Song arrivals, score bumps, TV mode heating up |
+| `_loading.scss` | First-load splash (keep in step with `index.html`) |
+| `_utilities.scss` | Small shared helpers and mixins |
 
-```
-src/styles/
-├── _variables.scss      # Color palette, dimensions, breakpoints
-├── _header.scss         # Header and logo styles
-├── _podium.scss         # Podium visualization styles
-├── _song-cards.scss     # Song card background styles
-├── _banner.scss         # Full-page banner backgrounds
-├── _utilities.scss      # Common mixins and utilities
-└── index.scss           # Main entry point (imports all modules)
-```
+## Adding a file
 
-## Usage
-
-### Variables
-
-All design tokens (colors, sizes, breakpoints) are defined in `_variables.scss`. Update these to change the app's theme globally.
-
-```scss
-// Example: Change podium colors
-$podium-gold-start: #facc15;
-$podium-gold-end: #eab308;
-```
-
-### Mixins
-
-Common patterns are available as mixins in `_utilities.scss`:
-
-```scss
-// Progress bar
-@include progress-bar($height, $border-radius);
-@include progress-fill($start-color, $end-color);
-
-// Responsive text
-@include text-responsive($mobile-size, $desktop-size);
-
-// Hover effects
-@include hover-scale($scale);
-```
-
-### Song Cards
-
-Song card mixins in `_song-cards.scss`:
-
-```scss
-// Overlay gradient
-@include song-card-overlay($opacity-top, $opacity-bottom);
-
-// Fallback gradient (no thumbnail)
-@include song-card-fallback($start-color, $end-color);
-```
-
-### Banner
-
-Banner overlay mixins in `_banner.scss`:
-
-```scss
-// Darken banner
-@include banner-overlay($color, $opacity);
-
-// Gradient overlay
-@include banner-gradient-overlay($start, $end, $direction);
-```
-
-## Importing
-
-The entire style library is imported via `index.scss`:
-
-```css
-/* In src/index.css */
-@import "./styles/index.scss";
-```
-
-## Adding New Components
-
-1. Create a new `_component-name.scss` file
-2. Use `@use 'variables' as *;` to access variables
-3. Import it in `index.scss`: `@use 'component-name';`
-
-## Notes
-
-- Files starting with `_` are partials (won't compile standalone)
-- `index.scss` is the main entry point
-- Variables must be imported in each file that uses them
-- Inline styles are still needed for dynamic values (widths, URLs, etc.)
+1. Create `_name.scss`, with `@use 'variables' as *;` at the top if it needs the variables
+2. Add `@use 'name';` to `index.scss`. Order matters: later files win ties
