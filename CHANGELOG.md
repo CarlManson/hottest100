@@ -5,6 +5,9 @@
 ### Action needed
 - Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
 
+### Changed — Auto-fill checks triple j's main page first
+- On countdown day, the Countdown page's auto-fill now looks at triple j's main Hottest 100 page first, where songs are expected to appear as they play, then the year's results pages. It also copes if triple j lists the songs in a different part of the page than last year
+
 ### Changed — Simpler scoring explanation
 - The scoring text on Home, the Leaderboard page and in the family guide now explains just the Hottest 100 (1 point at #100, up to 100 for #1), then says the game continues with the Hottest 200. The Leaderboard page explains the Hottest 200 points once it starts. The points haven't changed
 
