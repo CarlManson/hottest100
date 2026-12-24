@@ -16,6 +16,7 @@
 - With All songs sorted by artist, swiping left rejects every song by that artist, and swiping right rejects just the one. Their songs already in your list stay there
 - Songs in your list can't be rejected. Take them out first
 - All songs is tidier: sorting, filters, the Hide rejected songs switch and Reset now sit behind one **Filter** button beside the search. "Only show" filters you've switched on show under the search, and a tap switches one off. The swiping tip goes away once you've done it
+- A small **Top** button appears once you're a screen or so down All songs or My list, and takes you back up to the search
 - **Reset** (under Filter) brings back every rejected song and empties My list. It says what will go before you confirm, and you can undo it
 - Songs play in random order unless you tap **Play in order**
 - Rejected songs are crossed out and marked in All songs, with a **Hide rejected songs** switch (under **Filter**) that your device remembers. Adding one brings it back

@@ -74,7 +74,7 @@ $green: #2fb36a;
     gap: 1.5rem;
     scroll-margin-top: 4.5rem; // clear of the tabs, which stay on screen
     @media (min-width: 1024px) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; margin-top: 1.25rem; }
-    > section { min-width: 0; border-radius: 1rem; padding: 0.875rem; box-shadow: 0 6px 20px rgb(24 35 92 / 0.12); @media (min-width: 640px) { padding: 1.25rem; } }
+    > section { scroll-margin-top: 4.5rem; min-width: 0; border-radius: 1rem; padding: 0.875rem; box-shadow: 0 6px 20px rgb(24 35 92 / 0.12); @media (min-width: 640px) { padding: 1.25rem; } }
     @media (max-width: 1023px) { > .is-hidden-phone { display: none; } }
 }
 .explorer-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; min-height: 2.25rem; }
@@ -114,6 +114,34 @@ $green: #2fb36a;
     &-tip { font-size: 0.875rem; color: var(--color-gray-700); }
 }
 .explorer-reset { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding-top: 0.625rem; border-top: 1px solid var(--color-gray-200); color: #b3243a; font-size: 0.9375rem; font-weight: 700; text-align: left; &:focus-visible { outline: 3px solid $primary; outline-offset: 2px; } }
+// In the middle, clear of the add and cross buttons down the right
+.explorer-to-top {
+    position: sticky;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    &.is-far { padding-top: 0.75rem; }
+    // The songs scroll inside their panel here, so it sits over the end of them
+    @media (min-width: 1024px) { .explorer-songs &.is-far { height: 0; padding: 0; align-items: flex-end; bottom: 1.75rem; } }
+    button {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 2.75rem;
+        padding: 0 1.125rem;
+        border-radius: 999px;
+        background: white;
+        color: $ink;
+        font-size: 0.9375rem;
+        font-weight: 800;
+        box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+        cursor: pointer;
+        &:focus-visible { outline: 3px solid $highlight; outline-offset: 2px; }
+    }
+}
 .explorer-reset-list { display: grid; gap: 0.375rem; margin: 0.5rem 0 0.75rem; padding-left: 1.25rem; list-style: disc; }
 // A switch, remembered on this device
 .explorer-hide {

@@ -18,6 +18,7 @@ import { ExplorerListen } from './ExplorerListen';
 import { ExplorerPaste } from './ExplorerPaste';
 import { ExplorerRanking } from './ExplorerRanking';
 import { ExplorerSheet } from './ExplorerSheet';
+import { ExplorerToTop } from './ExplorerToTop';
 import { ExplorerVotes } from './ExplorerVotes';
 import { Icon } from './icons/Icon';
 import { StripCover } from './HomeExplorer';
@@ -380,6 +381,7 @@ export const Explorer: React.FC<{
               {(filters.length > 0 || term || hideRejected) && <button type="button" className="explorer-link" onClick={() => { setFilters([]); setSearch(''); setHideRejected(false); }}>Show all songs</button>}
             </p>
           )}
+          <ExplorerToTop label="Back to the top of All songs" />
         </section>
 
         <section className={`explorer-mine${view === 'list' ? '' : ' is-hidden-phone'}`} aria-label="My list">
@@ -454,6 +456,7 @@ export const Explorer: React.FC<{
               {!locked && <button type="button" className="explorer-link" onClick={() => change((l) => ({ ...known(l), cut: EMPTY_LIST.cut }))}>Clear rejected songs</button>}
             </details>
           )}
+          <ExplorerToTop label="Back to the top of My list" />
         </section>
       </div>
 
