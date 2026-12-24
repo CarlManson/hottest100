@@ -40,6 +40,7 @@ const HIDE_REJECTED_KEY = 'hottest100_explorer_hide_rejected';
 const savedHideRejected = () => { try { return localStorage.getItem(HIDE_REJECTED_KEY) === 'on'; } catch { return false; } };
 /** How long the message about a swiped song stays */
 const SWIPED_MS = 6000;
+const WIPED_MS = 12000;
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 
 /** The poster title, with a few covers beside it on a computer */
@@ -134,6 +135,20 @@ export const Explorer: React.FC<{
   }, [change, known, stopCounting]);
   const onRemove = useCallback((id: string) => change((l) => removeSong(known(l), id)), [change, known]);
 
+  const [resetting, setResetting] = useState(false);
+  /** The list as it was before a reset, while the message offers to put it back */
+  const [wiped, setWiped] = useState<typeof saved | null>(null);
+  useEffect(() => {
+    if (!wiped) return;
+    const timer = window.setTimeout(() => setWiped(null), WIPED_MS);
+    return () => window.clearTimeout(timer);
+  }, [wiped]);
+  const reset = () => {
+    setWiped(list);
+    setSwiped(null);
+    change(() => EMPTY_LIST);
+    setResetting(false);
+  };
   /** What the last swipe under All songs did, or that it couldn't because the song is in the list */
   const [swiped, setSwiped] = useState<{ song: Song; ids: string[]; did: 'reject' | 'restore' | 'nothing' } | null>(null);
   useEffect(() => {
@@ -155,6 +170,7 @@ export const Explorer: React.FC<{
   const swipeRows = useSwipeRows((id, side) => {
     const song = songById.get(id);
     if (!song || locked) return;
+    setWiped(null);
     if (inList.has(id)) { setSwiped({ song, ids: [], did: 'nothing' }); return; }
     const did = rejected.has(id) ? 'restore' : 'reject';
     const ids = side === 'left' ? artistSwipe(song) : [id];
@@ -315,11 +331,16 @@ export const Explorer: React.FC<{
                 );
               })}
             </div>
-            {rejected.size > 0 && (
-              <label className="explorer-hide">
-                <input type="checkbox" role="switch" checked={hideRejected} onChange={(e) => setHideRejected(e.target.checked)} />
-                Hide {rejected.size.toLocaleString()} rejected {rejected.size === 1 ? 'song' : 'songs'}
-              </label>
+            {(rejected.size > 0 || (!locked && list.songs.length > 0)) && (
+              <div className="explorer-tidy">
+                {rejected.size > 0 && (
+                  <label className="explorer-hide">
+                    <input type="checkbox" role="switch" checked={hideRejected} onChange={(e) => setHideRejected(e.target.checked)} />
+                    Hide {rejected.size.toLocaleString()} rejected {rejected.size === 1 ? 'song' : 'songs'}
+                  </label>
+                )}
+                {!locked && <button type="button" className="explorer-secondary is-small" onClick={() => setResetting(true)}><Icon name="refresh" /> Reset</button>}
+              </div>
             )}
           </div>
           {!locked && shown.length > 0 && (
@@ -445,6 +466,26 @@ export const Explorer: React.FC<{
         </section>
       </div>
 
+      {wiped && (
+        <div className="explorer-swiped" role="status">
+          <span className="explorer-swiped-text"><strong>All reset.</strong> Every song is back and your list is empty.</span>
+          <button type="button" onClick={() => { change((l) => addSongs(wiped, known(l).songs)); setWiped(null); }}><Icon name="undo" /> Undo</button>
+        </div>
+      )}
+      {resetting && (
+        <ExplorerSheet title="Reset everything?" onClose={() => setResetting(false)}>
+          <p>This will:</p>
+          <ul className="explorer-reset-list">
+            {list.songs.length > 0 && <li><strong>Wipe My list</strong> ({list.songs.length.toLocaleString()} {list.songs.length === 1 ? 'song' : 'songs'}, and their order)</li>}
+            {list.cut.length > 0 && <li><strong>Bring back {list.cut.length === 1 ? 'the song' : `all ${list.cut.length.toLocaleString()} songs`}</strong> you've rejected</li>}
+          </ul>
+          {!isGuest && <p>Votes you've already made on Mates &amp; Picks won't change.</p>}
+          <div className="explorer-sheet-actions">
+            <button type="button" className="explorer-secondary" onClick={() => setResetting(false)}>Cancel</button>
+            <button type="button" className="explorer-cta is-danger" onClick={reset}>Reset</button>
+          </div>
+        </ExplorerSheet>
+      )}
       {swiped && (
         <div className="explorer-swiped" role="status">
           <span className="explorer-swiped-text">
