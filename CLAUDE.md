@@ -19,6 +19,7 @@ npm run dev       # Start dev server at http://localhost:5173
 npm run build     # TypeScript compile + production build
 npm run preview   # Preview production build locally
 npm run lint      # Run ESLint
+npm test          # Run the Vitest tests
 ```
 
 ### Environment Setup
@@ -32,11 +33,11 @@ npm run lint      # Run ESLint
 ### Logins & Roles
 - Real Supabase Auth logins (email + password, sign-ups off, users created by hand in the dashboard). The login box takes a username; a bare `host` becomes `host@fairest100.au` (`LOGIN_EMAIL_DOMAIN` in `src/context/AuthContext.tsx`), or a full email works too.
 - Roles live in `user_roles` (`admin` | `host`); `app_role()` returns the signed-in user's role. `useAuth()` exposes `role`, `isAdmin`, `isSignedIn`.
-- **Admin**: everything. **Host** (one shared login): Mates & Picks (add, edit, delete mates, picks, AI nicknames/profiles), Parties, Countdown results, Leaderboard, Archive viewing, and Settings → Event (countdown date) only.
+- **Admin**: everything. **Host** (one shared login): Mates & Picks (add, edit, delete mates, picks, AI nicknames/profiles), Parties, Countdown results, Leaderboard, Archive viewing, and Settings → Event (countdown date) and Parties only.
 - Enforced by RLS (`supabase-lock-writes.sql`): everyone can read every table (Home, TV, /tv polling, realtime) except hidden parties and mates only in them; writes need a role. Songs, archives and other settings are Admin only; Host may write `app_settings` only for `countdown_date`. `supabase-unlock-writes.sql` is the emergency undo.
 - The `generate-profile` edge function checks `app_role()` from the caller's token, so only a signed-in Admin/Host can spend API credit. `profileGenerator.ts` sends the session token via `authHeader()`.
 - One menu for every screen size: `menuItems` in `App.tsx` is the single list of labels and visibility rules, rendered once as `.site-menu` (a dropdown column below 1024px / `lg`, a bar above it; `_menu.scss`). Change labels there, never per layout.
-- The menu button shows for everyone below 1024px: visitors get Home, TV Mode and Log in; Admin/Host also get their pages, Settings and Log out (also on the desktop nav bar). Desktop visitors have no menu, so the footer keeps a Log in link for them; the hero's Log in button stays.
+- The menu button shows for everyone below 1024px: visitors get Home, Song Explorer (once available), TV Mode and Log in; Admin/Host also get their pages, Settings and Log out (also on the desktop nav bar). Desktop visitors have no menu, so the footer keeps a Log in link for them; the hero's Log in button stays.
 - Countdown and Leaderboard are always in the Admin's menu. For the Host they stay hidden until the countdown starts (date reached or first result); `#countdown` / `#leaderboard` still open, Settings → Event links to them, and `PreCountdownNotice` explains.
 - First load: `AppLoading` (also inlined in `index.html`'s `#root`) covers the page until `useFirstScreenReady` says the login is checked, AppContext's first load is done, the countdown date is fetched and the heading font is in (6s cap). It only applies once, never on later reloads.
 - **Player** logins (one per person, `supabase-add-players.sql`): made on the Join screen (`JoinModal.tsx`) with the group's join code, by the `players` edge function. No emails: username `sam` is `sam@players.fairest100.au` (`PLAYER_EMAIL_DOMAIN` in `src/utils/auth.ts`, kept in step with the function). A join link is `/?join=CODE`. Players own the mates they add (`family_members.owner_id`; their own mate also has `user_id`), themselves plus at most 10 others (or fewer from a restricted link: `maxMates` from `useAuth()`, `guard_player_mates`), and can change those mates' picks and winner pick until the countdown starts (`countdown_started()` in the database). They can make parties with anyone's mates in them (`groups.owner_id`) and change only their own. They can also put their own mates into any party that isn't closed (`groups.closed`, `group_open()`), and take them out of any party (Join button in `PartyManager.tsx`, `setMateInGroup`, `supabase-add-party-joining.sql`). The Closed switch hides until the column exists (`groupsClosedAvailable`). No Settings or Countdown entry. `generate-profile` lets a player generate only for a mate they own.
@@ -82,7 +83,9 @@ Single-page app with tab navigation:
 
 ### Scoring System
 Implemented in `src/utils/scoring.ts`:
-- **Hottest 100**: Position 100 = 101 points, Position 1 = 200 points
+- **Hottest 100, before any Hottest 200 result**: Position 100 = 1 point, Position 1 = 100 points
+  - Formula: `1 + (100 - position)`
+- **Hottest 100, once the first Hottest 200 result is in**: every pick goes up by 100 (Position 100 = 101 points, Position 1 = 200 points)
   - Formula: `101 + (100 - position)`
 - **Hottest 200**: Position 200 = 1 point, Position 101 = 100 points
   - Formula: `201 - position`
@@ -92,10 +95,11 @@ Implemented in `src/utils/scoring.ts`:
 ### Type Definitions
 Core types in `src/types.ts`:
 - `Song` - id, title, artist, thumbnail?, isAustralian?, previewUrl?
-- `FamilyMember` - id, name, votes[]
+- `FamilyMember` - id, name, votes[], winnerSongId?, ownerId?, userId?, avatarPath?
 - `Vote` - songId, rank (1-10)
-- `CountdownResult` - songId, position (1-100 or 101-200)
-- `AppState` - songs[], familyMembers[], countdownResults[], hottest200Results[]
+- `CountdownResult` - songId, position (1-100 or 101-200), quip?
+- `Group` - id, name, emoji?, memberIds[], ownerId?, closed?, hidden?
+- `AppState` - songs[], familyMembers[], countdownResults[], hottest200Results[], profiles[]
 
 ### Data Layer Pattern
 `AppContext.tsx` handles all database operations:
@@ -111,7 +115,7 @@ Data mapping: Snake_case in DB (PostgreSQL) → camelCase in app (JavaScript/Typ
 
 ### Styling
 - Tailwind CSS v4 with PostCSS
-- Gradient theme: orange → red → pink
+- Underwater theme: colours, artwork and the event name come from `src/config/brand.ts` (`--brand-*`, `bg-primary-500` and friends in `src/index.css`), so don't hard-code brand colours. More in `CSS_DOCUMENTATION.md`
 - Responsive design with sticky navigation
 - Heading font: Protest Strike (`$display-font` in `_variables.scss`, `@font-face` in `_fonts.scss`), served from `src/assets/fonts/`. One weight, sized up with `size-adjust`. `scripts/build-heading-font.py` adds equal-width digits, so use `tabular-nums` only on numbers that tick; leave it off big static numbers, where it makes gaps around a 1. `tv/index.html` keeps Helvetica
 - Album artwork thumbnails displayed via Song.thumbnail URLs
@@ -152,17 +156,16 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 - View/remove current songs
 
 **AI Prompts Tab** - Configure AI profile generation:
-- Customize nickname/label generation prompt
-- Customize music taste analysis prompt
-- Save prompts locally for reference
+- Shows the nickname and music taste prompts, saved in the browser for reference only. Changing what the AI is asked means editing and redeploying `generate-profile`
 - Reset rate limits
 
 **Data Tab** - Export and manage all data:
 - View statistics (songs, members, results counts)
-- Export all data as JSON
+- Export songs, mates (with picks and tips) and results as JSON; no parties, AI profiles or logins. The free plan has no automatic backups
+- Export the countdown as a playlist (copy, or CSV)
 - Archive & Reset: Available once the Hottest 100 is complete (100 results); the Hottest 200 is archived as it stands
   - Configurable year input
-  - Archives all data (songs, members, votes, results, profiles) to database
+  - Archives all data (songs, members, votes, results, profiles, parties) to database
   - Clears all current data for fresh start
   - Two-click confirmation with warning
 - Clear all data (with confirmation)
@@ -312,6 +315,8 @@ supabase secrets set ANTHROPIC_API_KEY=your_key_here
 supabase functions deploy generate-profile
 ```
 
+Merging to `main` also redeploys `generate-profile` and `send-push` (the functions in `supabase/config.toml`, through Supabase's GitHub link). `players` and `triplej-countdown` have to be deployed by hand, and SQL files are always run by hand.
+
 **Cost Considerations:**
 - Only runs on-demand (per-member button clicks)
 - ~$0.01-0.05 per generation
@@ -372,7 +377,7 @@ Dynamic, humorous commentary displayed on the home page during the countdown.
 - `startAppIconSync()` (called in `main.tsx`) swaps the `icon` and `apple-touch-icon` links for everyone. The manifest (Android/desktop install icon) stays on `public/icons/`
 
 ### Member Groups ("Parties" in the UI)
-- Shown to users as **Parties** (code, tables and the `?group=` param keep the name "group"). Admin-only management on the Mates & Picks page (`voting` tab) below the mates card (`PartyManager.tsx`, rendered by `VotingInterface.tsx` always for Admin/Host, who can make empty parties, and for players only when there are more than two mates or a party already exists; a player's party needs at least 3 mates, `MIN_PARTY_MATES`); data loaded/saved in `AppContext` (`groups`, `saveGroup`, `removeGroup`, `groupsAvailable`)
+- Shown to users as **Parties** (code, tables and the `?group=` param keep the name "group"). Managed on the Mates & Picks page (`voting` tab) below the mates card (`PartyManager.tsx`, rendered by `VotingInterface.tsx` always for Admin/Host, who can make empty parties, and for players only when there are more than two mates or a party already exists; a player's party needs at least 3 mates, `MIN_PARTY_MATES`); data loaded/saved in `AppContext` (`groups`, `saveGroup`, `removeGroup`, `groupsAvailable`)
 - `useGroupView()` (`src/hooks/useGroupView.ts`) is the single source for the selected group and `visibleMembers`; public views build their leaderboard from `visibleMembers`
 - Several parties can be ticked at once (`GroupMenu.tsx` checkboxes): `selectedGroups`, with `visibleMembers` = anyone in any of them, once (`membersInGroups`). `selectedGroup` is only set when exactly one is ticked, so Mates & Picks treats several as no party (Who's playing on All parties, and the add form asks for a party)
 - Home hides `GroupMenu` from logged-out visitors until the countdown starts (`showPartyMenu` in `PublicHome.tsx`)
@@ -398,7 +403,7 @@ Preserves completed years' data and allows viewing historical results.
 **Functionality:**
 - **Archive & Reset Button**: Appears in Settings > Data tab once the Hottest 100 is complete (the Hottest 200 can be partial or empty)
 - **Year Configuration**: User specifies which year to archive (defaults to previous year)
-- **Data Preserved**: Songs, members, votes, countdown results, profiles
+- **Data Preserved**: Songs, members, votes, countdown results, profiles, parties
 - **Archive Page**: New tab appears in navigation when archives exist
   - Year selector dropdown
   - Full leaderboard with rankings

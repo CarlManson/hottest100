@@ -14,7 +14,7 @@ The commentary uses BEM (Block Element Modifier) naming convention:
   .commentary-quip__tail            // Triangle pointing to the widget above
   .commentary-quip__bubble          // Main speech bubble background
   .commentary-quip__content         // Inner content wrapper
-  .commentary-quip__icon            // Commentator emoji circle
+  .commentary-quip__icon            // Commentator icon circle
   .commentary-quip__text-wrapper    // Text container
   .commentary-quip__text            // The actual quote text
 .commentary-quip--animated          // Modifier for slide-in animation
@@ -25,8 +25,8 @@ The commentary uses BEM (Block Element Modifier) naming convention:
 ### Change Bubble Color
 ```scss
 .commentary-quip__bubble {
-  // Current: Orange gradient
-  background: linear-gradient(to bottom right, #fed7aa, #ffedd5);
+  // Current: follows the countdown's heat colour (--commentary-quip-bg, set at the top of the file)
+  background: var(--commentary-quip-bg);
 
   // Example: Blue gradient
   background: linear-gradient(to bottom right, #bfdbfe, #dbeafe);
@@ -35,16 +35,14 @@ The commentary uses BEM (Block Element Modifier) naming convention:
 // Don't forget to update the tail color too!
 .commentary-quip__tail {
   background: linear-gradient(to bottom right, #bfdbfe, #dbeafe);
-  border-top-color: #bfdbfe;
-  border-left-color: #bfdbfe;
 }
 ```
 
 ### Change Icon Colors
 ```scss
 .commentary-quip__icon {
-  // Current: Orange to red gradient
-  background: linear-gradient(to bottom right, #f97316, #ef4444);
+  // Current: the brand colours from src/config/brand.ts
+  background: linear-gradient(to bottom right, var(--brand-primary), var(--brand-tertiary));
 
   // Example: Purple gradient
   background: linear-gradient(to bottom right, #a855f7, #ec4899);
@@ -56,7 +54,7 @@ The commentary uses BEM (Block Element Modifier) naming convention:
 .commentary-quip__icon {
   width: 3rem;      // Icon size
   height: 3rem;
-  font-size: 1.75rem; // Emoji size
+  font-size: 1.75rem; // Icon size inside the circle
 }
 
 .commentary-quip__text {

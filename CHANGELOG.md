@@ -1,9 +1,15 @@
 # Changelog
 
-## [Unreleased] - 2026-12-01
+## [Unreleased] - 2026-12-24
 
 ### Action needed
-- Run `supabase-add-hidden-parties.sql` to switch on hidden parties. Every other SQL file has been run (`supabase-add-explorer.sql`, `supabase-add-explorer-games.sql` and `supabase-require-party.sql` on 22 Dec 2026), and the `send-push` and `players` functions are up to date
+- Nothing right now. Every SQL file this version needs has been run (checked on the live database on 24 Dec 2026), and the edge functions are up to date
+
+### Changed — docs brought up to date
+- README and CLAUDE.md give the right points (1 to 100 during the Hottest 100, then 100 more each once the Hottest 200 starts), and cover hidden parties, limited join links, choosing several parties and what to update each season
+- The player guide covers Song Explorer, limited join links and the **This is me** tick box
+- SUPABASE_SETUP no longer says the database is open to anyone: an old copy of its second half is gone. It and the README said the free plan has daily backups, which it doesn't
+- DEPLOYMENT describes how the live site deploys, and the CSS docs describe the current styles instead of the January 2026 ones
 
 ### Changed — Auto-fill checks triple j's main page first
 - On countdown day, the Countdown page's auto-fill now looks at triple j's main Hottest 100 page first, where songs are expected to appear as they play, then the year's results pages. It also copes if triple j lists the songs in a different part of the page than last year
@@ -378,7 +384,7 @@
 
 ## 2026-11-30
 
-### Action needed before the countdown
+### Action needed before the countdown (done, kept for reference)
 - **Run the SQL scripts** in the Supabase SQL Editor, if not done yet (new projects get most of these from `supabase-schema.sql`):
   - `supabase-add-app-settings.sql`: shares the countdown date (and uploaded app icon) with every visitor
   - `supabase-add-groups.sql`: turns on Parties (hidden until then)
