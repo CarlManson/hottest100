@@ -21,6 +21,13 @@
 ### Changed — Simpler scoring explanation
 - The scoring text on Home, the Leaderboard page and in the family guide now explains just the Hottest 100 (1 point at #100, up to 100 for #1), then says the game continues with the Hottest 200. The Leaderboard page explains the Hottest 200 points once it starts. The points haven't changed
 
+### Added — Copy songs between My list and a mate's picks
+- In Song Explorer, **Send my ten to a mate's picks** can now replace their picks or add to them. Adding shows both sets of songs with tick boxes, fills any empty spots for you, and never goes past ten
+- **Bring in a mate's picks** copies them into My list: at the bottom, at the top, or instead of what's there. Songs you already have aren't doubled up, rejected ones come back, and you can undo it. Their picks don't change
+- If you look after more than one mate, the popup shows whose picks you're using, with a dropdown to switch, and the button that changes someone's picks has their name on it
+- Mates & Picks has **Get from My list** and **Copy to My list** under each mate's top 10
+- All of this is for people who are logged in, until the countdown starts
+
 ### Changed — Song Explorer gets its own look
 - Song Explorer now looks like a gig poster at night: a slanted plum and teal backdrop, a big yellow title, a pink All songs side and a blue My list side, and yellow buttons. Listen through and Face-off match, and so does its section on Home
 

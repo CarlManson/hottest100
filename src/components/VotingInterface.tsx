@@ -18,6 +18,7 @@ import { AvatarEditor } from './AvatarEditor';
 import { useGroupView } from '../hooks/useGroupView';
 import { WINNER_PICK_BONUS } from '../utils/scoring';
 import { MAX_MATE_NAME_LENGTH } from '../utils/mateName';
+import type { ExplorerJob } from './Explorer';
 import { useExplorerAvailable } from '../hooks/useExplorerList';
 import { hasFullTopTen } from '../utils/fullTopTen';
 
@@ -43,7 +44,9 @@ const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { se
 export const VotingInterface: React.FC<{
   /** Songs that just came over from an Explorer list made before logging in */
   explorerCarried?: number;
-}> = ({ explorerCarried = 0 }) => {
+  /** Opens Song Explorer to copy songs to or from one mate's picks */
+  onExplorer?: (job: ExplorerJob) => void;
+}> = ({ explorerCarried = 0, onExplorer }) => {
   const {
     songs,
     familyMembers,
@@ -992,6 +995,13 @@ export const VotingInterface: React.FC<{
                     {i === 0 ? 'Tap + on a song to add it here' : 'Empty'}
                   </div>
                 ))}
+              </div>
+            )}
+            {onExplorer && explorerAvailable && !votesLocked && !countdownUnderway && canEdit(selectedMember) && (
+              <div className="picks-explorer">
+                <p>Song Explorer</p>
+                <button type="button" onClick={() => onExplorer({ kind: 'send', mateId: selectedMember.id })}>Get from My list</button>
+                {selectedMember.votes.length > 0 && <button type="button" onClick={() => onExplorer({ kind: 'bring', mateId: selectedMember.id })}>Copy to My list</button>}
               </div>
             )}
             {winnerPickAvailable && (

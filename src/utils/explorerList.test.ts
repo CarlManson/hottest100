@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSongs, cutSongs, listAsText, moveSong, removeSong, uncutSongs, voteChanges } from './explorerList';
+import { addSongs, bringIn, cutSongs, listAsText, mergeChoices, moveSong, removeSong, uncutSongs, voteChanges } from './explorerList';
 
 const list = { songs: ['a', 'b', 'c', 'd'], cut: ['x', 'y'] };
 
@@ -38,5 +38,25 @@ describe('explorer list', () => {
     const lines = listAsText(songs).split('\n');
     expect([lines[0], lines[9], lines[10], lines[11]]).toEqual(['1. A1 - T1', '10. A10 - T10', '', '11. A11 - T11']);
     expect(listAsText(songs.slice(0, 2))).toBe('1. A1 - T1\n2. A2 - T2');
+  });
+});
+
+describe('copying to and from a mate', () => {
+  const list = { songs: ['a', 'b', 'c'], cut: ['x', 'y'] };
+  it('brings picks in at the bottom, the top or instead, without doubling up', () => {
+    expect(bringIn(list, ['c', 'x', 'd'], 'bottom')).toEqual({ songs: ['a', 'b', 'c', 'x', 'd'], cut: ['y'] });
+    expect(bringIn(list, ['c', 'x', 'd'], 'top')).toEqual({ songs: ['c', 'x', 'd', 'a', 'b'], cut: ['y'] });
+    expect(bringIn(list, ['c', 'x', 'd'], 'replace')).toEqual({ songs: ['c', 'x', 'd'], cut: ['y'] });
+  });
+  it('hands back the same list when nothing changes', () => {
+    expect(bringIn(list, ['b'], 'bottom')).toBe(list);
+    expect(bringIn(list, ['a', 'b'], 'top')).toBe(list);
+    expect(bringIn(list, ['a', 'b', 'c'], 'replace')).toBe(list);
+  });
+  it('fills only the empty spots when adding to picks', () => {
+    const votes = ['1', '2', '3', '4', '5', '6', '7', '8'];
+    expect(mergeChoices(['1', 'a', 'b', 'c'], votes)).toEqual({ choices: [...votes, 'a', 'b', 'c'], start: [...votes, 'a', 'b'] });
+    const full = [...votes, '9', '10'];
+    expect(mergeChoices(['a'], full)).toEqual({ choices: [...full, 'a'], start: full });
   });
 });

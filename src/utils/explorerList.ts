@@ -1,4 +1,4 @@
-import type { Song } from '../types';
+import type { FamilyMember, Song } from '../types';
 
 /** Someone's Explorer list: ranked songs, best first (the first ten are their ten), and the ones they rejected (`cut`) */
 export interface ExplorerList {
@@ -58,6 +58,28 @@ export function voteChanges(ten: string[], votes: string[]) {
     comingOut: votes.filter((id) => !ten.includes(id)),
     staying: ten.filter((id) => votes.includes(id)),
   };
+}
+
+/** A mate's picks in rank order */
+export const picksOf = (mate: FamilyMember | undefined) => (mate ? [...mate.votes].sort((a, b) => a.rank - b.rank).map((v) => v.songId) : []);
+
+/** The songs to choose between when adding to someone's picks: theirs, then up to ten more from the list, best first */
+export function mergeChoices(songs: string[], votes: string[]) {
+  const extra = songs.filter((id) => !votes.includes(id)).slice(0, TEN);
+  return { choices: [...votes, ...extra], start: [...votes, ...extra].slice(0, Math.max(TEN, votes.length)) };
+}
+
+export type BringInWay = 'bottom' | 'top' | 'replace';
+
+/** Copies someone's picks into the list. No song ends up in it twice, and rejected ones come back. */
+export function bringIn(list: ExplorerList, picks: string[], way: BringInWay): ExplorerList {
+  if (way === 'bottom') return addSongs(list, picks);
+  const top = [...new Set(picks)];
+  const next = {
+    songs: way === 'replace' ? top : [...top, ...list.songs.filter((id) => !top.includes(id))],
+    cut: list.cut.filter((id) => !top.includes(id)),
+  };
+  return sameList(next, list) ? list : next;
 }
 
 /** The list as plain text, one "1. Artist - Song" per line, with a gap under number 10. Paste a list can read it back */
