@@ -95,6 +95,10 @@ export const ICONS = {
     ink: "<circle cx=\"6\" cy=\"9.5\" r=\".9\"/><circle cx=\"6.4\" cy=\"13.5\" r=\".9\"/><circle cx=\"18\" cy=\"9.5\" r=\".9\"/><circle cx=\"17.6\" cy=\"13.5\" r=\".9\"/><circle cx=\"8.6\" cy=\"17.2\" r=\".9\"/><circle cx=\"15.4\" cy=\"17.2\" r=\".9\"/>",
     tint: [[null, "<path d=\"M3.5 3h5v2.6h-5zM15.5 3h5v2.6h-5z\"/>"]],
   },
+  "sliders": {
+    body: "<circle cx=\"15.5\" cy=\"7\" r=\"3\"/><circle cx=\"8.5\" cy=\"17\" r=\"3\"/>",
+    line: "<path d=\"M2.5 7h10M18.5 7h3M2.5 17h3M11.5 17h10\"/>",
+  },
   "music": {
     body: "<circle cx=\"6.5\" cy=\"18\" r=\"3.2\"/><circle cx=\"17.5\" cy=\"16\" r=\"3.2\"/><path d=\"M8.2 18V6.2L21.2 3v13h-2.2V8.3l-8.6 2.2V18z\"/>",
     tint: [[null, "<path d=\"M10.4 6.6l8.6-2.1v1.6l-8.6 2.1z\"/>"]],

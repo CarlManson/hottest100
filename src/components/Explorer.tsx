@@ -38,10 +38,17 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 const HIDE_REJECTED_KEY = 'hottest100_explorer_hide_rejected';
 const savedHideRejected = () => { try { return localStorage.getItem(HIDE_REJECTED_KEY) === 'on'; } catch { return false; } };
+/** Set once a swipe has worked on this device, so the tip above the songs doesn't come back */
+const SWIPED_KEY = 'hottest100_explorer_swiped';
+const savedSwiped = () => { try { return localStorage.getItem(SWIPED_KEY) === 'on'; } catch { return false; } };
 /** How long the message about a swiped song stays */
 const SWIPED_MS = 6000;
 const WIPED_MS = 12000;
 const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+
+const SwipeTip: React.FC<{ byArtist: boolean }> = ({ byArtist }) => (
+  <span><span className="is-touch">Swipe</span><span className="is-keys">Drag</span> {byArtist ? 'right to reject a song, left for the artist' : 'a song either way to reject it'}</span>
+);
 
 /** The poster title, with a few covers beside it on a computer */
 const Masthead: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -86,6 +93,9 @@ export const Explorer: React.FC<{
     setHideRejectedState(hide);
     try { localStorage.setItem(HIDE_REJECTED_KEY, hide ? 'on' : 'off'); } catch { /* private browsing */ }
   };
+  const [filtering, setFiltering] = useState(false);
+  // Only read when the page opens, so the songs don't jump up straight after the first swipe
+  const [knowsSwipe] = useState(savedSwiped);
   const [pasting, setPasting] = useState(false);
   const [voting, setVoting] = useState(false);
   const [facingOff, setFacingOff] = useState(false);
@@ -125,6 +135,8 @@ export const Explorer: React.FC<{
     (!filters.includes('unsaved') || !inList.has(s.id)) &&
     (!filters.includes('unheard') || !heard.has(s.id)) &&
     (!hideRejected || !rejected.has(s.id)));
+
+  const hidingRejected = hideRejected && rejected.size > 0;
 
   // Edits work on what's shown, so ranks match what the person sees
   const known = useCallback((l: typeof saved) => ({ songs: l.songs.filter((id) => songById.has(id)), cut: l.cut.filter((id) => songById.has(id)) }), [songById]);
@@ -175,6 +187,7 @@ export const Explorer: React.FC<{
     const did = rejected.has(id) ? 'restore' : 'reject';
     const ids = side === 'left' ? artistSwipe(song) : [id];
     setSwiped({ song, ids, did });
+    try { localStorage.setItem(SWIPED_KEY, 'on'); } catch { /* private browsing */ }
     change((l) => (did === 'restore' ? uncutSongs : cutSongs)(known(l), ids));
   });
   const undoSwipe = () => {
@@ -294,7 +307,7 @@ export const Explorer: React.FC<{
       <div ref={panelsRef} className="explorer-panels">
         <section className={`explorer-songs${view === 'songs' ? '' : ' is-hidden-phone'}`} aria-label="All songs">
           <div className="explorer-panel-head">
-            <h3 className="explorer-panel-title">All songs <span>{shown.length === songs.length ? songs.length.toLocaleString() : `${shown.length.toLocaleString()} of ${songs.length.toLocaleString()}`}</span></h3>
+            <h3 className="explorer-panel-title">All songs <span>{shown.length.toLocaleString()}</span></h3>
             {!locked && <button type="button" className="explorer-secondary is-small" onClick={() => setPasting(true)}>Paste a list</button>}
           </div>
           {canPlay && (
@@ -303,48 +316,29 @@ export const Explorer: React.FC<{
               <span><strong>Listen through</strong><span>{toHear.length === 0 ? 'Nothing left to hear' : heard.size === 0 ? `${toHear.length.toLocaleString()} clips, in random order` : `${toHear.length.toLocaleString()} to go`}</span></span>
             </button>
           )}
-          <input
-            type="search"
-            className="explorer-search"
-            placeholder="Search by song or artist"
-            aria-label="Search songs"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <div className="explorer-filters">
-            <div className="song-sort" role="radiogroup" aria-label="Sort songs by">
-              <span className="song-sort-label" aria-hidden="true">Sort</span>
-              {SORTS.map(({ value, label }) => (
-                <button key={value} type="button" role="radio" aria-checked={sort === value} className={`song-sort-option${sort === value ? ' is-active' : ''}`} onClick={() => setSort(value)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="song-sort" role="group" aria-label="Only show">
-              <span className="song-sort-label" aria-hidden="true">Only</span>
-              {FILTERS.filter((f) => f.value !== 'unheard' || progress.available).map(({ value, label }) => {
-                const on = filters.includes(value);
-                return (
-                  <button key={value} type="button" aria-pressed={on} className={`song-sort-option${on ? ' is-active' : ''}`} onClick={() => setFilters(on ? filters.filter((f) => f !== value) : [...filters, value])}>
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-            {(rejected.size > 0 || (!locked && list.songs.length > 0)) && (
-              <div className="explorer-tidy">
-                {rejected.size > 0 && (
-                  <label className="explorer-hide">
-                    <input type="checkbox" role="switch" checked={hideRejected} onChange={(e) => setHideRejected(e.target.checked)} />
-                    Hide {rejected.size.toLocaleString()} rejected {rejected.size === 1 ? 'song' : 'songs'}
-                  </label>
-                )}
-                {!locked && <button type="button" className="explorer-secondary is-small" onClick={() => setResetting(true)}><Icon name="refresh" /> Reset</button>}
-              </div>
-            )}
+          <div className="explorer-find">
+            <input
+              type="search"
+              className="explorer-search"
+              placeholder="Search songs"
+              aria-label="Search by song or artist"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <button type="button" className="explorer-secondary explorer-filter-button" aria-haspopup="dialog" onClick={() => setFiltering(true)}>
+              <Icon name="sliders" /> Filter
+            </button>
           </div>
-          {!locked && shown.length > 0 && (
-            <p className="explorer-swipe-tip"><Icon name="swipe-either" /> <span><span className="is-touch">Swipe</span><span className="is-keys">Drag</span> {sort === 'artist' ? 'right to reject a song, left for the artist' : 'a song either way to reject it'}</span></p>
+          {(filters.length > 0 || hidingRejected) && (
+            <div className="explorer-on" role="group" aria-label="Filters that are on">
+              {FILTERS.filter((f) => filters.includes(f.value)).map(({ value, label }) => (
+                <button key={value} type="button" aria-label={`Turn off ${label}`} onClick={() => setFilters(filters.filter((f) => f !== value))}>{label} <Icon name="close" /></button>
+              ))}
+              {hidingRejected && <button type="button" aria-label="Show rejected songs" onClick={() => setHideRejected(false)}>Rejected hidden <Icon name="close" /></button>}
+            </div>
+          )}
+          {!locked && !knowsSwipe && shown.length > 0 && (
+            <p className="explorer-swipe-tip"><Icon name="swipe-either" /> <SwipeTip byArtist={sort === 'artist'} /></p>
           )}
           <ul className="explorer-song-list" {...(locked ? undefined : swipeRows)}>
             {shown.map((song) => {
@@ -471,6 +465,46 @@ export const Explorer: React.FC<{
           <span className="explorer-swiped-text"><strong>All reset.</strong> Every song is back and your list is empty.</span>
           <button type="button" onClick={() => { change((l) => addSongs(wiped, known(l).songs)); setWiped(null); }}><Icon name="undo" /> Undo</button>
         </div>
+      )}
+      {filtering && (
+        <ExplorerSheet title="Sort and filter" onClose={() => setFiltering(false)}>
+          <div className="explorer-filters">
+            <h4 id="explorer-sort-by">Sort by</h4>
+            <div className="song-sort" role="radiogroup" aria-labelledby="explorer-sort-by">
+              {SORTS.map(({ value, label }) => (
+                <button key={value} type="button" role="radio" aria-checked={sort === value} className={`song-sort-option${sort === value ? ' is-active' : ''}`} onClick={() => setSort(value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {!locked && <p className="explorer-filters-tip"><SwipeTip byArtist={sort === 'artist'} />.</p>}
+            <h4 id="explorer-only-show">Only show</h4>
+            <div className="song-sort" role="group" aria-labelledby="explorer-only-show">
+              {FILTERS.filter((f) => f.value !== 'unheard' || progress.available).map(({ value, label }) => {
+                const on = filters.includes(value);
+                return (
+                  <button key={value} type="button" aria-pressed={on} className={`song-sort-option${on ? ' is-active' : ''}`} onClick={() => setFilters(on ? filters.filter((f) => f !== value) : [...filters, value])}>
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            {rejected.size > 0 && (
+              <label className="explorer-hide">
+                Hide {rejected.size.toLocaleString()} rejected {rejected.size === 1 ? 'song' : 'songs'}
+                <input type="checkbox" role="switch" checked={hideRejected} onChange={(e) => setHideRejected(e.target.checked)} />
+              </label>
+            )}
+            {!locked && (rejected.size > 0 || list.songs.length > 0) && (
+              <button type="button" className="explorer-reset" onClick={() => { setFiltering(false); setResetting(true); }}><Icon name="refresh" /> Reset My list and rejected songs</button>
+            )}
+          </div>
+          <div className="explorer-sheet-actions">
+            <button type="button" className="explorer-cta" onClick={() => setFiltering(false)}>
+              {shown.length === 0 ? 'No songs match' : `Show ${shown.length.toLocaleString()} ${shown.length === 1 ? 'song' : 'songs'}`}
+            </button>
+          </div>
+        </ExplorerSheet>
       )}
       {resetting && (
         <ExplorerSheet title="Reset everything?" onClose={() => setResetting(false)}>

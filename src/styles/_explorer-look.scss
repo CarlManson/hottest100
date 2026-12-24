@@ -91,11 +91,7 @@ $cyan: #4fd2ff;
 .is-explorer .explorer-sheet { border-top: 6px solid $yellow; &-title { font-size: 1.5rem; text-transform: uppercase; } }
 
 .is-explorer .explorer-search { border: 2px solid rgb(255 255 255 / 0.35); background: rgb(13 20 56 / 0.5); color: white; &::placeholder { color: rgb(255 255 255 / 0.7); } &:focus { outline: none; border-color: $pink; } }
-.is-explorer .explorer-filters {
-    .song-sort-label { color: rgb(255 255 255 / 0.8); }
-    .song-sort-option { background: transparent; border-color: rgb(255 255 255 / 0.4); color: white; &:hover { background: rgb(255 255 255 / 0.1); } &.is-active { background: $pink; border-color: $pink; color: $ink; } }
-}
-.is-explorer .explorer-hide input { &:checked { background: $pink; } &:focus-visible { outline-color: white; } }
+.is-explorer .explorer-filters .song-sort-option.is-active { background: $pink; border-color: $pink; color: $ink; }
 .is-explorer .explorer-song {
     // Solid, to cover what's behind it when swiped
     .explorer-song-row { background: #2c1546; }
