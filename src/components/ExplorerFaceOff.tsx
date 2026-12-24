@@ -13,6 +13,8 @@ import { VsBadge } from './VsBadge';
 interface Props {
   /** My list. It only changes when they stop or look at their order, never part way through a run of picks */
   ids: string[];
+  /** Songs held at their number, which sit out */
+  held: ReadonlySet<string>;
   songById: Map<string, Song>;
   progress: ExplorerProgress;
   onReorder: (ids: string[]) => void;
@@ -67,7 +69,7 @@ const Fighter: React.FC<{ song: Song; side: 'left' | 'right'; result?: 'win' | '
 };
 
 /** Face-off: two songs at a time, pick the one you like more, for as long as you like (src/utils/faceOff.ts) */
-export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onReorder, onWaiting, onClose }) => {
+export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress, onReorder, onWaiting, onClose }) => {
   const { duels, addDuel, removeDuel, forgetDuels, unsaved } = progress;
   const [autoPlay, setAutoPlay] = useAutoPlay();
   /** Picks since the list was last put in order */
@@ -75,9 +77,10 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onRe
   const [result, setResult] = useState<{ before: string[]; after: string[]  } | null>(null);
   const [wentBack, setWentBack] = useState(false);
 
-  const pair = useMemo(() => nextPair(ids, duels), [ids, duels]);
-  const done = useMemo(() => countingDuels(ids, duels).length, [ids, duels]);
-  const needed = picksNeeded(ids);
+  const pair = useMemo(() => nextPair(ids, duels, held), [ids, duels, held]);
+  const open = useMemo(() => ids.filter((id) => !held.has(id)), [ids, held]);
+  const done = useMemo(() => countingDuels(open, duels).length, [open, duels]);
+  const needed = picksNeeded(open);
   const ready = done >= needed;
   const level = faceOffLevel(done, needed);
   const [reveal, setReveal] = useState<Reveal | null>(null);
@@ -96,7 +99,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onRe
     addDuel(duel);
     setRecent([...recent, duel.id]);
     onWaiting(true);
-    setReveal({ left, right, winner: draw ? null : winner.id, outcome: pickOutcome(ids, [...duels, duel]) });
+    setReveal({ left, right, winner: draw ? null : winner.id, outcome: pickOutcome(ids, [...duels, duel], held) });
     navigator.vibrate?.(draw ? 10 : 20);
   };
   const back = () => {
@@ -109,7 +112,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onRe
 
   /** Puts My list in the order the picks point to. Nothing moves without a new pick. */
   const reorder = () => {
-    const after = recent.length > 0 ? rankByDuels(ids, duels) : ids;
+    const after = recent.length > 0 ? rankByDuels(ids, duels, held) : ids;
     if (!sameIds(after, ids)) onReorder(after);
     onWaiting(false);
     setRecent([]);
@@ -168,6 +171,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, songById, progress, onRe
                     <span className="explorer-song-title">{song.title}</span>
                     <span className="explorer-song-artist">{song.artist}</span>
                   </span>
+                  {held.has(id) && <span className="explorer-held"><Icon name="lock" /> Locked</span>}
                   {crossed && <span className={`explorer-crossed is-${crossed}`}>{crossed === 'in' ? 'Into your ten' : 'Out of your ten'}</span>}
                   {from !== rank && (
                     <span className={`explorer-move ${from > rank ? 'is-up' : 'is-down'}`}>

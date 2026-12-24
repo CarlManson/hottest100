@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSongs, bringIn, cutSongs, listAsText, mergeChoices, moveSong, removeSong, uncutSongs, voteChanges } from './explorerList';
+import { addSongs, bringIn, cutSongs, holdLocks, listAsText, mergeChoices, moveSong, removeSong, toggleLock, uncutSongs, voteChanges } from './explorerList';
 
 const list = { songs: ['a', 'b', 'c', 'd'], cut: ['x', 'y'] };
 
@@ -58,5 +58,24 @@ describe('copying to and from a mate', () => {
     expect(mergeChoices(['1', 'a', 'b', 'c'], votes)).toEqual({ choices: [...votes, 'a', 'b', 'c'], start: [...votes, 'a', 'b'] });
     const full = [...votes, '9', '10'];
     expect(mergeChoices(['a'], full)).toEqual({ choices: [...full, 'a'], start: full });
+  });
+});
+
+describe('locked songs', () => {
+  const list = { songs: ['a', 'b', 'c', 'd', 'e'], cut: [], locked: ['c'] };
+  const after = (next: typeof list) => holdLocks(list, next).songs.join('');
+  it('stay at their number while the rest move around them', () => {
+    expect(after(moveSong(list, 'e', 1) as typeof list)).toBe('eacbd');
+    expect(after(moveSong(list, 'a', 3) as typeof list)).toBe('bacde');
+    expect(after(removeSong(list, 'a') as typeof list)).toBe('bdce');
+    expect(after(bringIn(list, ['x', 'y'], 'top') as typeof list)).toBe('xycabde');
+  });
+  it('only move up when the list gets too short', () => {
+    expect(holdLocks({ ...list, locked: ['e'] }, removeSong({ ...list, locked: ['e'] }, 'a')).songs).toEqual(['b', 'c', 'd', 'e']);
+  });
+  it('lock, unlock, and go with their song', () => {
+    expect(toggleLock(list, 'a').locked).toEqual(['c', 'a']);
+    expect(toggleLock(list, 'c').locked).toEqual([]);
+    expect(holdLocks(list, removeSong(list, 'c'))).toEqual({ songs: ['a', 'b', 'd', 'e'], cut: [], locked: [] });
   });
 });

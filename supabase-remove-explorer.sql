@@ -38,6 +38,7 @@ END;
 $$;
 
 DROP FUNCTION IF EXISTS public.save_explorer_list(UUID[], UUID[], INT);
+DROP FUNCTION IF EXISTS public.save_explorer_list(UUID[], UUID[], INT, UUID[]);
 DROP FUNCTION IF EXISTS public.set_mate_votes(UUID, UUID[]);
 DROP FUNCTION IF EXISTS public.clear_explorer_lists();
 DROP TABLE IF EXISTS explorer_lists;

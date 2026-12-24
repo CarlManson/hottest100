@@ -2,21 +2,32 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { readGuestList, writeGuestList } from '../utils/explorerGuest';
-import { EMPTY_LIST, sameIds, sameList, type ExplorerList } from '../utils/explorerList';
+import { EMPTY_LIST, locksOf, sameIds, sameList, type ExplorerList } from '../utils/explorerList';
 
 // explorer_lists isn't in the generated types (supabase-add-explorer.sql)
-type Row = { song_ids: string[]; cut_ids: string[]; version: number };
+type Row = { song_ids: string[]; cut_ids: string[]; locked_ids?: string[]; version: number };
 type DbError = { code?: string; message: string } | null;
 // Both are async functions because Supabase's queries can be awaited but aren't real promises (no .catch)
-export const readRow = async () =>
+const readColumns = async (columns: string) =>
   (supabase.from('explorer_lists' as never) as unknown as {
     select: (columns: string) => { maybeSingle: () => Promise<{ data: Row | null; error: DbError }> };
-  }).select('song_ids, cut_ids, version').maybeSingle();
+  }).select(columns).maybeSingle();
 
-type SaveReply = { saved: boolean; version: number; songs: string[]; cut: string[] };
+/** Whether the database can keep locked songs yet (supabase-add-explorer-locks.sql). Known once a list has been read */
+let keepsLocks = true;
+export const readRow = async () => {
+  if (keepsLocks) {
+    const reply = await readColumns('song_ids, cut_ids, locked_ids, version');
+    if (reply.error?.code !== '42703') return reply;
+    keepsLocks = false;
+  }
+  return readColumns('song_ids, cut_ids, version');
+};
+
+type SaveReply = { saved: boolean; version: number; songs: string[]; cut: string[]; locked?: string[] };
 export const saveRow = async (list: ExplorerList, version: number) =>
   (supabase.rpc as unknown as (fn: string, args: object) => Promise<{ data: SaveReply | null; error: DbError }>)(
-    'save_explorer_list', { p_songs: list.songs, p_cut: list.cut, p_version: version });
+    'save_explorer_list', { p_songs: list.songs, p_cut: list.cut, p_version: version, ...(keepsLocks && { p_locked: locksOf(list) }) });
 
 // Whether the database has Explorer yet. Asked once per visit, and shared by the menu and Mates & Picks
 let available: boolean | null = null;
@@ -89,9 +100,9 @@ export function useExplorerList(onSaved?: () => void) {
         }
         version.current = data.version;
         // Refused, but the saved copy is what we just sent: the last reply got lost on the way back
-        if (!data.saved && !(sameIds(data.songs, sent.songs) && sameIds(data.cut, sent.cut))) {
+        if (!data.saved && !(sameIds(data.songs, sent.songs) && sameIds(data.cut, sent.cut) && (!keepsLocks || sameIds(data.locked ?? [], locksOf(sent))))) {
           dirty.current = false;
-          show({ songs: data.songs, cut: data.cut });
+          show({ songs: data.songs, cut: data.cut, locked: data.locked });
           setHistory([]);
           setNotice('Your list was changed on another device, so this shows the newer one. Your last change here wasn\'t kept.');
         }
@@ -121,7 +132,7 @@ export function useExplorerList(onSaved?: () => void) {
     // Something changed here while it was loading: the save sorts out which copy is newer
     if (!dirty.current && !saving.current && (data?.version ?? 0) !== version.current) {
       version.current = data?.version ?? 0;
-      show(data ? { songs: data.song_ids, cut: data.cut_ids } : EMPTY_LIST);
+      show(data ? { songs: data.song_ids, cut: data.cut_ids, locked: data.locked_ids } : EMPTY_LIST);
       setHistory([]);
     }
     setLoadState('ready');
@@ -179,5 +190,5 @@ export function useExplorerList(onSaved?: () => void) {
     put(last);
   }, [history, put]);
 
-  return { list, loadState, saveState, saveError, notice, change, undo, canUndo: history.length > 0, retrySave: save, retryLoad: load };
+  return { list, loadState, saveState, saveError, notice, change, undo, canUndo: history.length > 0, canLock: !userId || (loadState === 'ready' && keepsLocks), retrySave: save, retryLoad: load };
 }

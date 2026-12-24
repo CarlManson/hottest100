@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { forgetGuest, hasGuestData, isWaiting, joinLists, readGuestDuels, readGuestHeard, readGuestList, setWaiting } from '../utils/explorerGuest';
-import { sameIds, sameList } from '../utils/explorerList';
+import { locksOf, sameIds, sameList } from '../utils/explorerList';
 import { readRow, saveRow } from './useExplorerList';
 
 /** Adds the list to the account's own. Returns how many songs it brought, or null if it couldn't be saved */
 async function carryList(known: ReadonlySet<string>): Promise<number | null> {
   const kept = readGuestList();
-  const guest = { songs: kept.songs.filter((id) => known.has(id)), cut: kept.cut.filter((id) => known.has(id)) };
+  const guest = { songs: kept.songs.filter((id) => known.has(id)), cut: kept.cut.filter((id) => known.has(id)), locked: locksOf(kept).filter((id) => known.has(id)) };
   // More than one go, in case another device saves in between
   for (let tries = 0; tries < 3; tries++) {
     const { data: row, error } = await readRow();
     if (error) return null;
-    const account = { songs: row?.song_ids ?? [], cut: row?.cut_ids ?? [] };
+    const account = { songs: row?.song_ids ?? [], cut: row?.cut_ids ?? [], locked: row?.locked_ids ?? [] };
     const next = joinLists(account, guest);
     const added = next.songs.filter((id) => !account.songs.includes(id)).length;
     if (sameList(next, account)) return added;

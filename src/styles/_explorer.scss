@@ -313,10 +313,39 @@ $green: #2fb36a;
     height: 3.5rem;
     padding: 0 0.25rem;
     border-radius: 0.625rem;
-    background: rgb(255 255 255 / 0.07);
-    &.is-in { background: #2c3f91; }
-    &.is-dragging { z-index: 5; box-shadow: 0 10px 24px rgb(0 0 0 / 0.45); outline: 2px solid $highlight; background: #3a4fae; }
+    --row: rgb(255 255 255 / 0.07);
+    background: var(--row);
+    &.is-in { --row: #2c3f91; }
+    &.is-dragging { z-index: 5; box-shadow: 0 10px 24px rgb(0 0 0 / 0.45); outline: 2px solid $highlight; --row: #3a4fae; }
+
+    // In My list the row slides, over what the swipe is about to do (useSwipeRows)
+    &.is-mine {
+        padding: 0;
+        background: none;
+        overflow: hidden;
+        touch-action: pan-y;
+        user-select: none;
+        img { -webkit-user-drag: none; }
+        &[data-swiping] {
+            background: #8f2338;
+            color: white;
+            &::before { content: 'Take out  ✕'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 0.875rem; font-weight: 900; white-space: pre; }
+            .explorer-ranked-row { transition: none; }
+        }
+        &[data-swiping=far] { background: #e02f4f; }
+        &[data-swiping=off] { background: #e02f4f; &::before { content: 'Taken out  ✕'; } .explorer-ranked-row { transition: transform 0.2s ease-in; } }
+        &[data-side=right][data-swiping] {
+            background: #7a5c00;
+            &::before { justify-content: flex-start; content: 'Lock at #' attr(data-swipe-rank); }
+            &[data-swiping=far] { background: #ffe066; color: $ink; }
+            &.is-held::before { content: 'Unlock'; }
+        }
+    }
+    &.is-held .explorer-ranked-row { box-shadow: inset 0 0 0 2px #ffe066; }
 }
+.explorer-ranked-row { position: relative; display: flex; align-items: center; gap: 0.5rem; width: 100%; height: 100%; padding: 0 0.25rem; border-radius: inherit; background: var(--row); color: white; transition: transform 0.2s ease-out; @media (prefers-reduced-motion: reduce) { transition: none; } }
+.explorer-ranked.is-mine:not(.is-in, .is-dragging) { --row: #222a52; }
+.explorer-held { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 800; }
 .explorer-handle {
     flex-shrink: 0;
     display: grid;
@@ -327,6 +356,7 @@ $green: #2fb36a;
     cursor: grab;
     touch-action: none; // the handle drags; the rest of the row still scrolls the page
     &:active { cursor: grabbing; }
+    &.is-lock { cursor: pointer; touch-action: auto; color: #ffe066; font-size: 1.25rem; }
     &:focus-visible { outline: 2px solid $highlight; border-radius: 0.5rem; }
 }
 .explorer-rank { flex-shrink: 0; min-width: 1.5rem; text-align: center; font-weight: 900; font-variant-numeric: tabular-nums; opacity: 0.7; .is-in & { opacity: 1; color: $highlight; } }

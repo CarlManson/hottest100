@@ -14,8 +14,8 @@ beforeEach(() => {
 describe('Explorer without a login', () => {
   it('keeps the list until it is forgotten', () => {
     expect(hasGuestData()).toBe(false);
-    writeGuestList({ songs: ['a', 'b'], cut: ['c'] });
-    expect(readGuestList()).toEqual({ songs: ['a', 'b'], cut: ['c'] });
+    writeGuestList({ songs: ['a', 'b'], cut: ['c'], locked: ['b'] });
+    expect(readGuestList()).toEqual({ songs: ['a', 'b'], cut: ['c'], locked: ['b'] });
     expect(hasGuestData()).toBe(true);
     forgetGuest('list');
     expect(readGuestList()).toEqual({ songs: [], cut: [] });

@@ -14,11 +14,13 @@ describe('face-off order', () => {
 
   it('moves winners up and losers down, and more for beating a higher song', () => {
     const before = weights(songs(10), []);
-    const beatTop = weights(songs(10), [duel('s9', 's1')]);
-    const beatLow = weights(songs(10), [duel('s9', 's10')]);
+    // s1 has beaten a few, s10 has lost a few
+    const form = [duel('s1', 's2'), duel('s1', 's3'), duel('s4', 's10'), duel('s5', 's10')];
+    const beatTop = weights(songs(10), [...form, duel('s9', 's1')]);
+    const beatLow = weights(songs(10), [...form, duel('s9', 's10')]);
     expect(beatTop.get('s9')!).toBeGreaterThan(beatLow.get('s9')!);
     expect(beatLow.get('s9')!).toBeGreaterThan(before.get('s9')!);
-    expect(beatTop.get('s1')!).toBeLessThan(before.get('s1')!);
+    expect(beatTop.get('s1')!).toBeLessThan(weights(songs(10), form).get('s1')!);
   });
 
   it('ignores results that no longer count, and songs that have left', () => {
@@ -26,9 +28,47 @@ describe('face-off order', () => {
   });
 
   it('pulls two songs together on a draw', () => {
-    const before = weights(songs(10), []);
-    const after = weights(songs(10), [duel('s1', 's10', { draw: true })]);
+    const win = [duel('s1', 's10')];
+    const before = weights(songs(10), win);
+    const after = weights(songs(10), [...win, duel('s1', 's10', { draw: true })]);
     expect(after.get('s1')! - after.get('s10')!).toBeLessThan(before.get('s1')! - before.get('s10')!);
+  });
+});
+
+describe('the starting order', () => {
+  it('has no say in the weights', () => {
+    const duels = [duel('s1', 's2'), duel('s3', 's4'), duel('s1', 's3'), duel('s5', 's2')];
+    const down = weights(songs(6), duels);
+    const up = weights([...songs(6)].reverse(), duels);
+    for (const id of songs(6)) expect(up.get(id)!).toBeCloseTo(down.get(id)!, 3);
+  });
+
+  it('finds the same top ten whether the best songs start first or last', () => {
+    for (const ids of [songs(30), [...songs(30)].reverse()]) {
+      const top = rankByDuels(ids, play(ids, [], picksNeeded(ids))).slice(0, 10);
+      expect(top.filter((id) => Number(id.slice(1)) <= 10).length).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it('only holds songs that have not played yet', () => {
+    expect(rankByDuels(songs(5), [duel('s5', 's1')])).toEqual(['s5', 's2', 's3', 's4', 's1']);
+  });
+});
+
+describe('locked songs in face-off', () => {
+  it('never play, and keep their number', () => {
+    const ids = songs(16);
+    const locked = new Set(['s3', 's12']);
+    const duels: Duel[] = [];
+    for (let i = 0; i < 60; i++) {
+      const pair = nextPair(ids, duels, locked)!;
+      expect(pair.some((id) => locked.has(id))).toBe(false);
+      duels.push(duel(...([...pair].sort(byNumber).reverse() as [string, string])));
+    }
+    const order = rankByDuels(ids, duels, locked);
+    expect([order[2], order[11]]).toEqual(['s3', 's12']);
+    expect(order[0]).toBe('s16');
+    expect(nextPair(songs(3), [], new Set(['s1', 's2']))).toBeNull();
   });
 });
 
