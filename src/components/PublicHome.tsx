@@ -386,8 +386,8 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
                         </p>
                         <p>
                           <strong>Scoring is dead simple:</strong> If your song cracks the Hottest 100, you score points based on how high it lands.
-                          Position #100 gets you <span className="font-bold text-primary-600">101 points</span>, and if one of your picks somehow nabs the #1 spot,
-                          that's a whopping <span className="font-bold text-primary-600">200 points</span>. Hottest 200 songs score 1 to 100. The higher the song, the more points you bag.
+                          Position #100 gets you <span className="font-bold text-primary-600">1 point</span>, and if one of your picks somehow nabs the #1 spot,
+                          that's a whopping <span className="font-bold text-primary-600">100 points</span>. Then the game continues with the Hottest 200.
                         </p>
                         {winnerPickAvailable && <p>
                           <strong>Bonus round:</strong> pick the song you reckon takes out #1. It doesn't have to be in your top 10.
