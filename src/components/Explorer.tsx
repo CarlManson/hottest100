@@ -136,8 +136,6 @@ export const Explorer: React.FC<{
     (!filters.includes('unheard') || !heard.has(s.id)) &&
     (!hideRejected || !rejected.has(s.id)));
 
-  const hidingRejected = hideRejected && rejected.size > 0;
-
   // Edits work on what's shown, so ranks match what the person sees
   const known = useCallback((l: typeof saved) => ({ songs: l.songs.filter((id) => songById.has(id)), cut: l.cut.filter((id) => songById.has(id)) }), [songById]);
   const onMove = useCallback((id: string, rank: number) => {
@@ -329,12 +327,11 @@ export const Explorer: React.FC<{
               <Icon name="sliders" /> Filter
             </button>
           </div>
-          {(filters.length > 0 || hidingRejected) && (
+          {filters.length > 0 && (
             <div className="explorer-on" role="group" aria-label="Filters that are on">
               {FILTERS.filter((f) => filters.includes(f.value)).map(({ value, label }) => (
                 <button key={value} type="button" aria-label={`Turn off ${label}`} onClick={() => setFilters(filters.filter((f) => f !== value))}>{label} <Icon name="close" /></button>
               ))}
-              {hidingRejected && <button type="button" aria-label="Show rejected songs" onClick={() => setHideRejected(false)}>Rejected hidden <Icon name="close" /></button>}
             </div>
           )}
           {!locked && !knowsSwipe && shown.length > 0 && (
