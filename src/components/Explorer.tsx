@@ -6,12 +6,13 @@ import { useExplorerList } from '../hooks/useExplorerList';
 import { useExplorerProgress } from '../hooks/useExplorerProgress';
 import { useMyMate } from '../hooks/useMyMate';
 import { useSwipeRows } from '../hooks/useSwipeRows';
-import type { Song } from '../types';
-import { addSongs, cutSongs, EMPTY_LIST, moveSong, removeSong, TEN, topTen, uncutSongs, voteChanges } from '../utils/explorerList';
+import type { FamilyMember, Song } from '../types';
+import { addSongs, bringIn, type BringInWay, cutSongs, EMPTY_LIST, moveSong, removeSong, sameList, TEN, topTen, uncutSongs, voteChanges } from '../utils/explorerList';
 import { isWaiting, setWaiting } from '../utils/explorerGuest';
 import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
 import { onPreviewHeard } from '../utils/previewPlayer';
 import { SongArtwork } from './SongArtwork';
+import { ExplorerBringIn } from './ExplorerBringIn';
 import { ExplorerCopy } from './ExplorerCopy';
 import { ExplorerFaceOff } from './ExplorerFaceOff';
 import { ExplorerListen } from './ExplorerListen';
@@ -23,6 +24,9 @@ import { ExplorerVotes } from './ExplorerVotes';
 import { Icon } from './icons/Icon';
 import { StripCover } from './HomeExplorer';
 import { VsBadge } from './VsBadge';
+
+/** A button on Mates & Picks that opens this page on a popup, for one mate */
+export interface ExplorerJob { kind: 'send' | 'bring'; mateId: string }
 
 type Sort = 'artist' | 'title' | 'popular';
 const SORTS: { value: Sort; label: string }[] = [
@@ -68,7 +72,10 @@ export const Explorer: React.FC<{
   /** Songs just brought over from before they logged in */
   carried?: number;
   onLoginClick?: () => void;
-}> = ({ carried = 0, onLoginClick }) => {
+  job?: ExplorerJob | null;
+  /** The job has been picked up, so it isn't done again next time */
+  onJobTaken?: () => void;
+}> = ({ carried = 0, onLoginClick, job, onJobTaken }) => {
   const { songs, familyMembers, countdownResults, hottest200Results } = useApp();
   const { isStaff, isPlayer, userId, maxMates, picksDueAt, refreshAccess } = useAuth();
   const [myMateId] = useMyMate();
@@ -85,7 +92,7 @@ export const Explorer: React.FC<{
   const { heard, markHeard, stopCounting } = progress;
   const canPlay = progress.available && !locked;
 
-  const [view, setView] = useState<'songs' | 'list'>('songs');
+  const [view, setView] = useState<'songs' | 'list'>(job ? 'list' : 'songs');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('artist');
   const [filters, setFilters] = useState<Filter[]>([]);
@@ -98,7 +105,10 @@ export const Explorer: React.FC<{
   // Only read when the page opens, so the songs don't jump up straight after the first swipe
   const [knowsSwipe] = useState(savedSwiped);
   const [pasting, setPasting] = useState(false);
-  const [voting, setVoting] = useState(false);
+  /** Whose picks the send or bring in popup opens on; '' is their own mate */
+  const [voting, setVoting] = useState<string | null>(job?.kind === 'send' ? job.mateId : null);
+  const [bringing, setBringing] = useState<string | null>(job?.kind === 'bring' ? job.mateId : null);
+  useEffect(() => { if (job) onJobTaken?.(); }, [job, onJobTaken]);
   const [facingOff, setFacingOff] = useState(false);
   const [listening, setListening] = useState<{ songs: Song[]; newCount: number } | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
@@ -159,6 +169,23 @@ export const Explorer: React.FC<{
     setSwiped(null);
     change(() => EMPTY_LIST);
     setResetting(false);
+  };
+  /** Picks just copied into the list. The message goes as soon as the list changes again, so Undo is always about this */
+  const [brought, setBrought] = useState<{ name: string; after: typeof saved } | null>(null);
+  useEffect(() => {
+    if (!brought) return;
+    const timer = window.setTimeout(() => setBrought(null), WIPED_MS);
+    return () => window.clearTimeout(timer);
+  }, [brought]);
+  const onBringIn = (mate: FamilyMember, ids: string[], way: BringInWay) => {
+    setSwiped(null);
+    setWiped(null);
+    setBrought({ name: mate.name, after: bringIn(list, ids, way) });
+    change((l) => bringIn(known(l), ids, way));
+    // Their new places are on purpose, like a move by hand, so old face-off results don't pull them back
+    if (way !== 'bottom') stopCounting((d) => ids.includes(d.winner) || ids.includes(d.loser));
+    setBringing(null);
+    showView('list');
   };
   /** What the last swipe under All songs did, or that it couldn't because the song is in the list */
   const [swiped, setSwiped] = useState<{ song: Song; ids: string[]; did: 'reject' | 'restore' | 'nothing' } | null>(null);
@@ -249,10 +276,16 @@ export const Explorer: React.FC<{
 
   // The two songs either side of the line, where it's hardest to choose
   const contenders = rankedSongs.length > TEN ? rankedSongs.slice(TEN - 1, TEN + 1) : rankedSongs.slice(-2);
+  const canBringIn = !locked && !isGuest && editableMates.some((m) => m.votes.length > 0);
+  const bringInButton = (look: string) => canBringIn && (
+    <button type="button" className={look} onClick={() => setBringing('')}>Bring in {editableMates.length > 1 ? "a mate's" : `${editableMates[0].name}'s`} picks</button>
+  );
   const sendVotes = !locked && !isGuest ? (
     <div className="explorer-send">
-      <button type="button" className="explorer-cta" onClick={() => setVoting(true)}>
-        Make {ten.length === 1 ? 'this my vote' : ten.length < TEN ? `these ${ten.length} my votes` : 'these my votes'}
+      <button type="button" className="explorer-cta" onClick={() => setVoting('')}>
+        {editableMates.length > 1
+          ? `Send ${ten.length === 1 ? 'this' : ten.length < TEN ? `these ${ten.length}` : 'my ten'} to a mate's picks`
+          : `Make ${ten.length === 1 ? 'this my vote' : ten.length < TEN ? `these ${ten.length} my votes` : 'these my votes'}`}
       </button>
       {myVotes.length > 0 && (
         <p className="explorer-send-state">
@@ -261,6 +294,7 @@ export const Explorer: React.FC<{
             : <><Icon name="check" /> {me?.name}'s votes match these.</>}
         </p>
       )}
+      {bringInButton('explorer-link')}
     </div>
   ) : null;
 
@@ -409,6 +443,7 @@ export const Explorer: React.FC<{
                 <div className="explorer-empty-actions">
                   <button type="button" className="explorer-cta is-phone" onClick={() => showView('songs')}>Find songs</button>
                   <button type="button" className="explorer-secondary" onClick={() => setPasting(true)}>Paste a list</button>
+                  {bringInButton('explorer-secondary')}
                 </div>
               </>}
             </div>
@@ -506,6 +541,12 @@ export const Explorer: React.FC<{
           </div>
         </ExplorerSheet>
       )}
+      {brought && sameList(list, brought.after) && (
+        <div className="explorer-swiped" role="status">
+          <span className="explorer-swiped-text"><strong>{brought.name}'s picks are in My list.</strong> {brought.name}'s own picks haven't changed.</span>
+          <button type="button" onClick={() => { undo(); setBrought(null); }}><Icon name="undo" /> Undo</button>
+        </div>
+      )}
       {resetting && (
         <ExplorerSheet title="Reset everything?" onClose={() => setResetting(false)}>
           <p>This will:</p>
@@ -554,7 +595,17 @@ export const Explorer: React.FC<{
         />
       )}
       {pasting && <ExplorerPaste songs={songs} have={list.songs} onAdd={(ids) => { change((l) => addSongs(known(l), ids)); setView('list'); }} onClose={() => setPasting(false)} />}
-      {voting && <ExplorerVotes ten={ten} songById={songById} mates={editableMates} startOn={me?.id} onClose={() => setVoting(false)} />}
+      {voting !== null && !isGuest && !locked && <ExplorerVotes ten={ten} ranked={list.songs} songById={songById} mates={editableMates} startOn={voting || me?.id} onClose={() => { setVoting(null); if (ten.length === 0) showView('songs'); }} />}
+      {bringing !== null && canBringIn && (
+        <ExplorerBringIn
+          list={list}
+          songById={songById}
+          mates={editableMates}
+          startOn={bringing || (me?.votes.length ? me : editableMates.find((m) => m.votes.length > 0))?.id}
+          onBringIn={onBringIn}
+          onClose={() => setBringing(null)}
+        />
+      )}
       {moving && movingRank && (
         <ExplorerSheet title="Move song" onClose={() => setMovingId(null)}>
           <p className="explorer-paste-hint"><strong>{moving.title}</strong> by {moving.artist} is number {movingRank} of {list.songs.length}.</p>

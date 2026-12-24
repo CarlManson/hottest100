@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ROLE_LABELS } from './utils/auth';
@@ -29,6 +29,7 @@ import { PasswordInput } from './components/PasswordInput';
 import { useFirstScreenReady } from './hooks/useFirstScreenReady';
 import { useGroupView } from './hooks/useGroupView';
 import { useMyMateForLogin } from './hooks/useMyMate';
+import type { ExplorerJob } from './components/Explorer';
 import { useExplorerAvailable } from './hooks/useExplorerList';
 import { useGuestCarry } from './hooks/useGuestCarry';
 import { hasOwnPicks } from './utils/hasOwnPicks';
@@ -86,6 +87,8 @@ function AppContent() {
 
   const hasArchives = archives.length > 0;
   const explorerAvailable = useExplorerAvailable();
+  const [explorerJob, setExplorerJob] = useState<ExplorerJob | null>(null);
+  const explorerJobTaken = useCallback(() => setExplorerJob(null), []);
   const guestCarry = useGuestCarry(songs, explorerAvailable);
 
   // The Admin always sees Countdown and Leaderboard. For the Host they stay out of the menu
@@ -358,9 +361,9 @@ function AppContent() {
           {activeTab === 'tv' && <TVMode />}
           {/* Keyed by login, so a visitor's list and an account's never mix on screen */}
           {activeTab === 'explorer' && explorerAvailable && (isAuthenticated ? guestCarry.ready : !userId) && (
-            <Explorer key={userId ?? 'visitor'} carried={guestCarry.carried} onLoginClick={() => { setLoginNext('explorer'); setShowLoginModal(true); }} />
+            <Explorer key={userId ?? 'visitor'} carried={guestCarry.carried} job={explorerJob} onJobTaken={explorerJobTaken} onLoginClick={() => { setLoginNext('explorer'); setShowLoginModal(true); }} />
           )}
-          {activeTab === 'voting' && isAuthenticated && <VotingInterface explorerCarried={guestCarry.carried} />}
+          {activeTab === 'voting' && isAuthenticated && <VotingInterface explorerCarried={guestCarry.carried} onExplorer={(job) => { setExplorerJob(job); handleTabClick('explorer'); window.scrollTo(0, 0); }} />}
           {activeTab === 'countdown' && isStaff && <CountdownEntry />}
           {activeTab === 'leaderboard' && isAuthenticated && <Leaderboard />}
           {activeTab === 'detailed-breakdown' && isAuthenticated && <DetailedBreakdown />}
