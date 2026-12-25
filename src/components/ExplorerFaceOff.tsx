@@ -5,6 +5,7 @@ import type { Song } from '../types';
 import { sameIds, TEN } from '../utils/explorerList';
 import { countingDuels, faceOffLevel, LEVELS_TO_ENCORE, nextPair, pickOutcome, picksNeeded, rankByDuels, type Duel, type PickOutcome } from '../utils/faceOff';
 import { onPreviewEnded, playPreview, stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
+import { ExplorerSheet } from './ExplorerSheet';
 import { ExplorerStage } from './ExplorerStage';
 import { SongArtwork } from './SongArtwork';
 import { Icon } from './icons/Icon';
@@ -78,6 +79,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
   const [recent, setRecent] = useState<string[]>([]);
   const [result, setResult] = useState<{ before: string[]; after: string[]  } | null>(null);
   const [wentBack, setWentBack] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const pair = useMemo(() => nextPair(ids, duels, held), [ids, duels, held]);
   const open = useMemo(() => ids.filter((id) => !held.has(id)), [ids, held]);
@@ -126,6 +128,26 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
     setWentBack(false);
     setResult({ before: ids, after: reorder() });
   };
+  /** Forgets every pick. My list stays in the order it's in, and locked songs stay locked */
+  const reset = () => {
+    stopPreview();
+    forgetDuels();
+    onWaiting(false);
+    setRecent([]);
+    setReveal(null);
+    setResult(null);
+    setResetting(false);
+  };
+  const resetSheet = resetting && (
+    <ExplorerSheet title="Reset Face-off?" onClose={() => setResetting(false)}>
+      <p>This forgets {duels.length === 1 ? 'the pick' : <><strong>all {duels.length.toLocaleString()} picks</strong></>} you've made, so every song starts level again. You can't undo it.</p>
+      <p>My list stays in the order it's in now.</p>
+      <div className="explorer-sheet-actions">
+        <button type="button" className="explorer-secondary" onClick={() => setResetting(false)}>Cancel</button>
+        <button type="button" className="explorer-cta is-danger" onClick={reset}>Reset</button>
+      </div>
+    </ExplorerSheet>
+  );
   const close = () => {
     reorder();
     onClose();
@@ -150,6 +172,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
       setWentBack(true);
     };
     return (
+      <>
       <ExplorerStage title="Your order" status={wentBack ? 'Your old order is back' : ready ? 'In good shape' : `Still rough: about ${needed - done} more ${needed - done === 1 ? 'pick' : 'picks'} to a good order`} unsaved={unsaved} onClose={onClose}>
         {champion && (
           <div className="explorer-champion">
@@ -185,7 +208,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
             );
           })}
         </ol>
-        <button type="button" className="explorer-link explorer-forget" onClick={() => { forgetDuels(); setResult(null); }}>Forget all my picks and start again</button>
+        {duels.length > 0 && <button type="button" className="explorer-secondary is-small explorer-face-reset" onClick={() => setResetting(true)}>Reset Face-off</button>}
         <div className="explorer-stage-end">
           <button type="button" className="explorer-cta" onClick={() => setResult(null)}>Keep going</button>
           <div>
@@ -194,6 +217,8 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
           </div>
         </div>
       </ExplorerStage>
+      {resetSheet}
+      </>
     );
   }
 
@@ -207,6 +232,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
   };
 
   return (
+    <>
     <ExplorerStage
       title="Face-off"
       autoPlay={[autoPlay, setAutoPlay]}
@@ -237,11 +263,12 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
             <Fighter song={right} side="right" {...side(right)} onPick={() => answer(right, left)} />
             {reveal?.outcome.callout && <p className="explorer-callout" role="status">{reveal.outcome.callout}</p>}
           </div>
-          <p className="explorer-stage-tip">
-            {ready
+          <div className="explorer-stage-tip">
+            <p>{ready
               ? 'Your order\'s in good shape. Every extra pick sharpens it.'
-              : recent.length === 0 ? 'Tap the one you like more. Nothing gets cut.' : 'Stop any time. Your picks are saved.'}
-          </p>
+              : recent.length === 0 ? 'Tap the one you like more. Nothing gets cut.' : 'Stop any time. Your picks are saved.'}</p>
+            {duels.length > 0 && <button type="button" className="explorer-face-reset" onClick={() => { stopPreview(); setResetting(true); }}>Reset</button>}
+          </div>
           <div className="explorer-stage-foot">
             <button type="button" className="explorer-secondary is-small" disabled={recent.length === 0} onClick={back}><Icon name="undo" /> Back</button>
             <button type="button" className="explorer-secondary is-small" onClick={() => answer(left, right, true)}>Too close</button>
@@ -252,5 +279,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
         <div className="explorer-stage-main is-finished"><p>There aren't enough songs in your list to compare.</p></div>
       )}
     </ExplorerStage>
+    {resetSheet}
+    </>
   );
 };

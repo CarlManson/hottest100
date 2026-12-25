@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-explorer-locks.sql` on 25 Dec 2026)
 
+### Added — Reset for Face-off
+- Face-off has a **Reset** button beside the tip under the covers, and one at the bottom of My order. It forgets every pick so all songs start level again, with a warning first. My list keeps the order it's in, and locked songs stay locked
+
 ### Changed — Fairer turns in Face-off
 - No song gets left behind any more. Songs near number 10 still come up most, but one that lost its first two matches now gets more chances, which puts the whole list in better order. Picks already made still count
 
