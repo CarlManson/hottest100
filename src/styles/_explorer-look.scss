@@ -95,6 +95,7 @@ $cyan: #4fd2ff;
 .is-explorer .explorer-song {
     // Solid, to cover what's behind it when swiped
     .explorer-song-row { background: #2c1546; }
+    .explorer-reject { color: #ff9aa8; &:hover { background: rgb(255 255 255 / 0.12); } }
     &.is-saved .explorer-song-row { background: #323363; }
     &:not(.is-saved) .explorer-add { background: transparent; border-color: $pink; color: white; &:hover { background: rgb(255 133 228 / 0.2); } }
     &.is-saved .explorer-add { background: $cyan; border-color: $cyan; color: $ink; }

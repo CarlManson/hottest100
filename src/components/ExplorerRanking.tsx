@@ -88,7 +88,7 @@ const RankedSong = memo<{ song: Song; locked: boolean; held: boolean; canLock: b
           {!held && <button type="button" className="explorer-icon-button" onClick={() => onMoreFor(song.id)} aria-label={`Move ${song.title}`} title="Move">
             <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7 16V4M7 4L3.5 7.5M7 4l3.5 3.5M13 4v12M13 16l-3.5-3.5M13 16l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>}
-          <button type="button" className="explorer-icon-button is-cut" onClick={() => onRemove(song.id)} aria-label={`Take ${song.title} out of my list`} title="Take out">
+          <button type="button" className="explorer-icon-button is-cut is-swipe-instead" onClick={() => onRemove(song.id)} aria-label={`Take ${song.title} out of my list`} title="Take out">
             <Icon name="close" />
           </button>
         </>

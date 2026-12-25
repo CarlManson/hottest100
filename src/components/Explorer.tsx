@@ -227,16 +227,19 @@ export const Explorer: React.FC<{
    */
   const artistSwipe = (song: Song) => (sort !== 'artist' ? [song.id] : songsByArtist.get(song.artist)!
     .filter((s) => s.id === song.id || (!inList.has(s.id) && rejected.has(s.id) === rejected.has(song.id))).map((s) => s.id));
+  /** Rejects these songs, or brings them back if `song` is already rejected */
+  const rejectOrRestore = (song: Song, ids: string[]) => {
+    const did = rejected.has(song.id) ? 'restore' : 'reject';
+    setWiped(null);
+    setSwiped({ song, ids, did });
+    change((l) => (did === 'restore' ? uncutSongs : cutSongs)(l, ids));
+  };
   const swipeRows = useSwipeRows((id, side) => {
     const song = songById.get(id);
     if (!song || locked) return;
-    setWiped(null);
-    if (inList.has(id)) { setSwiped({ song, ids: [], did: 'nothing' }); return; }
-    const did = rejected.has(id) ? 'restore' : 'reject';
-    const ids = side === 'left' ? artistSwipe(song) : [id];
-    setSwiped({ song, ids, did });
+    if (inList.has(id)) { setWiped(null); setSwiped({ song, ids: [], did: 'nothing' }); return; }
     try { localStorage.setItem(SWIPED_KEY, 'on'); } catch { /* private browsing */ }
-    change((l) => (did === 'restore' ? uncutSongs : cutSongs)(l, ids));
+    rejectOrRestore(song, side === 'left' ? artistSwipe(song) : [id]);
   });
   const undoSwipe = () => {
     if (!swiped) return;
@@ -418,6 +421,11 @@ export const Explorer: React.FC<{
                     )}
                     {rank && <span className="explorer-song-rank">#{rank}</span>}
                     {isRejected && <span className="explorer-song-rejected">Rejected</span>}
+                    {!locked && !rank && (
+                      <button type="button" className="explorer-icon-button explorer-reject is-swipe-instead" aria-label={`${isRejected ? 'Bring back' : 'Reject'} ${song.title}`} title={isRejected ? 'Bring back' : 'Reject'} onClick={() => rejectOrRestore(song, [song.id])}>
+                        <Icon name={isRejected ? 'undo' : 'close'} />
+                      </button>
+                    )}
                     {!locked && (
                       <button
                         type="button"
@@ -644,6 +652,7 @@ export const Explorer: React.FC<{
             {movingRank > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN)}>Into my ten, at number 10</button>}
             {movingRank <= TEN && list.songs.length > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN + 1)}>Just under the line</button>}
             <button type="button" className="explorer-secondary" disabled={movingRank === list.songs.length} onClick={() => moveTo(list.songs.length)}>To the bottom</button>
+            <button type="button" className="explorer-secondary" onClick={() => { onRemove(moving.id); setMovingId(null); }}><Icon name="close" /> Take it out of my list</button>
           </div>
           <form
             className="explorer-move-number"

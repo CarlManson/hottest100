@@ -266,7 +266,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
           <div className="explorer-stage-tip">
             <p>{ready
               ? 'Your order\'s in good shape. Every extra pick sharpens it.'
-              : recent.length === 0 ? 'Tap the one you like more. Nothing gets cut.' : 'Stop any time. Your picks are saved.'}</p>
+              : recent.length === 0 ? <><span className="is-touch">Tap</span><span className="is-keys">Click</span> the one you like more. Nothing gets cut.</> : 'Stop any time. Your picks are saved.'}<span className="is-keys"> Arrow keys work too: left, right, or down for too close.</span></p>
             {duels.length > 0 && <button type="button" className="explorer-face-reset" onClick={() => { stopPreview(); setResetting(true); }}>Reset</button>}
           </div>
           <div className="explorer-stage-foot">
