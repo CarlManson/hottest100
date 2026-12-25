@@ -13,6 +13,11 @@ const listeners = new Set<() => void>();
 const endedListeners = new Set<(url: string) => void>();
 const heardListeners = new Set<(url: string) => void>();
 
+/** Where each clip got to before another took over, while someone's comparing them (keepPlaces). Null = not keeping */
+let places: Map<string, { time: number; progress: number }> | null = null;
+/** Where the clip that's loading should start */
+let startAt = 0;
+
 /** Seconds of a clip that count as having heard it */
 const HEARD_AFTER = 5;
 
@@ -24,6 +29,7 @@ function getAudio(): HTMLAudioElement {
   if (!audio) {
     audio = new Audio();
     audio.preload = 'none';
+    audio.addEventListener('loadedmetadata', () => { if (startAt > 0) audio!.currentTime = startAt; startAt = 0; });
     audio.addEventListener('playing', () => { playing = true; emit(); });
     audio.addEventListener('pause', () => { playing = false; emit(); });
     audio.addEventListener('ended', () => {
@@ -55,13 +61,21 @@ export function togglePreview(url: string) {
   playPreview(url);
 }
 
-/** Plays a clip, from the start unless it was paused part way */
+/** Plays a clip, from the start unless it was paused part way (or, with keepPlaces, another clip took over from it) */
 export function playPreview(url: string) {
   const a = getAudio();
   if (currentUrl !== url) {
+    // One that hasn't loaded yet is still waiting to start at its old place
+    const time = startAt || a.currentTime;
+    if (currentUrl && places) {
+      if (a.ended) places.delete(currentUrl);
+      else if (time > 0) places.set(currentUrl, { time, progress });
+    }
+    const place = places?.get(url);
+    startAt = place?.time ?? 0;
     a.src = url;
     currentUrl = url;
-    progress = 0;
+    progress = place?.progress ?? 0;
     heardUrl = null;
   }
   playing = true; // show the pause button straight away while it loads
@@ -71,6 +85,13 @@ export function playPreview(url: string) {
 
 export function stopPreview() {
   audio?.pause();
+}
+
+/** From now on, switching between clips picks each one up where it left off. Returns the clean-up, which forgets them. */
+export function keepPlaces() {
+  const mine = new Map<string, { time: number; progress: number }>();
+  places = mine;
+  return () => { if (places === mine) places = null; };
 }
 
 /** Runs when a clip plays right to the end. Returns the clean-up. */
@@ -97,5 +118,5 @@ export function usePreviewPlaying(url?: string): boolean {
 
 /** How far through this url's clip it is, from 0 to 1 */
 export function usePreviewProgress(url?: string): number {
-  return useSyncExternalStore(subscribe, () => (url && currentUrl === url ? progress : 0), () => 0);
+  return useSyncExternalStore(subscribe, () => (!url ? 0 : currentUrl === url ? progress : places?.get(url)?.progress ?? 0), () => 0);
 }
