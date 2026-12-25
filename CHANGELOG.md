@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-explorer-locks.sql` on 25 Dec 2026)
 
+### Changed — Clips in Face-off pick up where you left them
+- Play one song, then the other, and going back to the first carries on from where it stopped instead of starting over. A new pair always starts fresh
+
 ### Changed — Song Explorer suits the device you're on
 - On touch screens, songs in My list no longer have an x, because swiping left does that. It's still there for screen readers, and the Move popup has **Take it out of my list**
 - With a mouse or keyboard the x stays, and songs under All songs now have a reject button too (it shows on the row you're on). Before, rejecting there needed a drag

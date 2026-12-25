@@ -4,7 +4,7 @@ import { useAutoPlay } from '../hooks/useAutoPlay';
 import type { Song } from '../types';
 import { sameIds, TEN } from '../utils/explorerList';
 import { countingDuels, faceOffLevel, LEVELS_TO_ENCORE, nextPair, pickOutcome, picksNeeded, rankByDuels, type Duel, type PickOutcome } from '../utils/faceOff';
-import { onPreviewEnded, playPreview, stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
+import { keepPlaces, onPreviewEnded, playPreview, stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
 import { ExplorerSheet } from './ExplorerSheet';
 import { ExplorerStage } from './ExplorerStage';
 import { SongArtwork } from './SongArtwork';
@@ -156,6 +156,8 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
   // The first song's clip, then the second's
   const leftUrl = left?.previewUrl;
   const rightUrl = right?.previewUrl;
+  // Going back and forth between the two picks each up where it left off. Before the effect below, so a new pair starts fresh
+  useEffect(() => keepPlaces(), [leftUrl, rightUrl]);
   useEffect(() => {
     const first = leftUrl ?? rightUrl;
     if (first && autoPlay) playPreview(first); else stopPreview();

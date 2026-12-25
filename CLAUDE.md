@@ -226,7 +226,7 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 
 ### Song Previews
 - `songs.preview_url` (`supabase-add-song-previews.sql`) holds triple j's ~30s sample for each song. `SongArtwork.tsx` draws the album art with a play/pause button over it when a song has one; it's used on Mates & Picks (catalogue, top 10, winner pick), profile picks and Most Picked. Tapping it never selects the row.
-- `src/utils/previewPlayer.ts` keeps one shared `<audio>`, so starting a clip stops the last one.
+- `src/utils/previewPlayer.ts` keeps one shared `<audio>`, so starting a clip stops the last one. A clip starts over when you come back to it, except between a Face-off pair (`keepPlaces`).
 - Catalogue source: triple j's voting site (hottest100.abc.net.au/browse/artist/a holds every track as JSON: `title`, `artist_name`, `thumbnail`, `preview`, `aus`). Art lives at `https://www.abc.net.au/triplej/albums/<thumbnail>`, clips at `https://abcmedia.akamaized.net/triplej/hottest100/<yy>/samples/<preview>` (the page's `samples.preview_location`).
 
 ### Countdown Entry
