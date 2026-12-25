@@ -3,7 +3,10 @@
 ## [Unreleased] - 2026-12-25
 
 ### Action needed
-- Run `supabase-add-explorer-locks.sql` once in the Supabase SQL Editor. Until then, people who are logged in can't lock songs in My list (visitors can). Everything else works without it
+- Nothing right now. Every SQL file this version needs has been run (`supabase-add-explorer-locks.sql` on 25 Dec 2026)
+
+### Changed — Bigger covers in Face-off on phones
+- The two covers now sit one above the other on phones, so each is over a third wider. Short phones, and phones held sideways, keep them side by side, where they're bigger
 
 ### Added — Lock songs in place in My list
 - In Song Explorer's My list, swipe a song left to take it out, or right to lock it at its number (drag with a mouse on a computer). Both have an Undo

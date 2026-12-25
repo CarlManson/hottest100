@@ -786,6 +786,37 @@ $corner-right: #4fd2ff;
     pointer-events: none;
     animation: explorer-callout 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
+
+// Upright phones tall enough for it to make them bigger: one cover above the other, corner to corner, as big as the screen's height allows. The names go on the
+// outside (above the top one, below the bottom one) so the covers meet at the VS
+@media (max-width: 639px) and (min-height: 700px) {
+    .explorer-stage-body:has(> .explorer-arena) { height: 100%; }
+    .explorer-arena {
+        grid-template: auto minmax(0, 1fr) minmax(0, 1fr) auto / minmax(0, 1fr);
+        align-content: stretch;
+        gap: 0;
+        min-height: 20rem;
+    }
+    .explorer-fighter {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 2;
+        &.is-left, &.is-right { margin: 0; }
+        &.is-left { --tilt: -3deg; text-align: left; .explorer-fighter-name { grid-row: 1; padding-bottom: 0.75rem; } .explorer-fighter-card { grid-row: 2; justify-self: start; } }
+        &.is-right { --tilt: 3deg; text-align: right; .explorer-fighter-name { padding-top: 0.75rem; } .explorer-fighter-card { justify-self: end; } }
+        &-card { width: auto; height: 100%; max-width: 92%; aspect-ratio: 1; margin: 0; }
+        &-name { position: relative; z-index: 1; } // the winner grows over it
+        &-title, &-artist { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+        &-artist { -webkit-line-clamp: 1; }
+    }
+    .explorer-vs { margin: -2.375rem 0 0 -2.375rem; }
+    .explorer-callout { top: 50%; } // where the VS was
+    .explorer-arena-back {
+        > .is-left { clip-path: polygon(0 0, 100% 0, 100% 42%, 0 62%); }
+        > .is-right { clip-path: polygon(100% 42%, 100% 100%, 0 100%, 0 62%); }
+    }
+}
+
 .explorer-champion {
     display: flex;
     align-items: center;
