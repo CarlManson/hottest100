@@ -62,8 +62,10 @@ const Fighter: React.FC<{ song: Song; side: 'left' | 'right'; result?: 'win' | '
           </>
         )}
       </div>
-      <p className="explorer-fighter-title">{song.title}</p>
-      <p className="explorer-fighter-artist">{song.artist}</p>
+      <div className="explorer-fighter-name">
+        <p className="explorer-fighter-title">{song.title}</p>
+        <p className="explorer-fighter-artist">{song.artist}</p>
+      </div>
     </div>
   );
 };
