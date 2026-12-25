@@ -5,6 +5,11 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-explorer-locks.sql` on 25 Dec 2026)
 
+### Changed — Song Explorer suits the device you're on
+- On touch screens, songs in My list no longer have an x, because swiping left does that. It's still there for screen readers, and the Move popup has **Take it out of my list**
+- With a mouse or keyboard the x stays, and songs under All songs now have a reject button too (it shows on the row you're on). Before, rejecting there needed a drag
+- Face-off mentions its arrow keys on computers
+
 ### Added — Reset for Face-off
 - Face-off has a **Reset** button beside the tip under the covers, and one at the bottom of My order. It forgets every pick so all songs start level again, with a warning first. My list keeps the order it's in, and locked songs stay locked
 
