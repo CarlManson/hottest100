@@ -91,11 +91,15 @@ function toss(text: string): number {
 
 /** Every song plays this often before the close calls take over */
 const PLAY_ALL = 2;
+/** After that, a song with fewer than about this share of the average number of games gets the next one */
+const CATCH_UP = 0.5;
 
 /**
  * Who meets next, for as long as they want to keep going. First every song gets a couple of games (songs added
  * later go to the front of the queue). After that it favours songs close to the line under number 10 and ones
- * that have played least, since that's where another answer tells us most. The opponent is whoever has the
+ * that have played least, since that's where another answer tells us most, but nobody is left too far behind: a
+ * song that lost its first two games gets more chances. In simulations that found the same ten and put the rest of
+ * the list in better order. The opponent is whoever has the
  * closest weight, leaning away from pairs that have met before. Locked songs sit out, and level ones are drawn at
  * random, so neighbours in the list don't keep meeting.
  */
@@ -118,8 +122,9 @@ export function nextPair(ids: string[], duels: Duel[], locked: ReadonlySet<strin
   const recent = new Set(duels.slice(-Math.min(3, Math.floor(open.length / 4))).flatMap((d) => [d.winner, d.loser]));
 
   const fewest = Math.min(...order.map(played));
+  const average = order.reduce((sum, id) => sum + played(id), 0) / order.length;
   let first: string;
-  if (fewest < PLAY_ALL) {
+  if (fewest < PLAY_ALL || fewest < average * CATCH_UP - 0.5) {
     first = order.find((id) => played(id) === fewest)!;
   } else {
     // Spots in the ten that aren't taken by a locked song

@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-explorer-locks.sql` on 25 Dec 2026)
 
+### Changed — Fairer turns in Face-off
+- No song gets left behind any more. Songs near number 10 still come up most, but one that lost its first two matches now gets more chances, which puts the whole list in better order. Picks already made still count
+
 ### Changed — Bigger covers in Face-off on phones
 - The two covers now sit one above the other on phones, so each is over a third wider. Short phones, and phones held sideways, keep them side by side, where they're bigger
 

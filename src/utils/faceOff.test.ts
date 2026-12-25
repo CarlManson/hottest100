@@ -55,6 +55,25 @@ describe('the starting order', () => {
   });
 });
 
+describe('fair turns', () => {
+  it('leaves no song far behind, while songs near number ten still play most', () => {
+    const ids = songs(42);
+    const duels = play(ids, [], 42 * 5);
+    const games = ids.map((id) => duels.filter((d) => d.winner === id || d.loser === id).length);
+    expect(Math.min(...games)).toBeGreaterThanOrEqual(4);
+    const near = games.slice(6, 14).reduce((a, b) => a + b) / 8;
+    expect(near).toBeGreaterThan(games.slice(30).reduce((a, b) => a + b) / 12);
+  });
+
+  it('brings back songs that were already left behind', () => {
+    const ids = songs(12);
+    // s1 to s10 have met each other over and over; s11 and s12 only had their first two games
+    const duels = [duel('s1', 's11'), duel('s2', 's11'), duel('s3', 's12'), duel('s4', 's12')];
+    for (let i = 0; i < 60; i++) duels.push(duel(`s${(i % 9) + 1}`, `s${(i % 9) + 2}`));
+    expect(nextPair(ids, duels)!.some((id) => id === 's11' || id === 's12')).toBe(true);
+  });
+});
+
 describe('locked songs in face-off', () => {
   it('never play, and keep their number', () => {
     const ids = songs(16);
