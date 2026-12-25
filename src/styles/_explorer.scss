@@ -536,7 +536,7 @@ $green: #2fb36a;
         &.is-finished { gap: 0.875rem; p { max-width: 28rem; } }
     }
     &-big { font-size: 1.75rem; font-weight: 900; line-height: 1.15; }
-    &-tip { font-size: 0.875rem; font-weight: 600; text-align: center; opacity: 0.85; }
+    &-tip { display: flex; align-items: center; justify-content: center; gap: 0.75rem; font-size: 0.875rem; font-weight: 600; text-align: center; opacity: 0.85; }
     &-song { min-width: 0; max-width: 100%; text-align: center; }
     &-song-title { font-size: 1.375rem; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
     &-song-artist { margin-top: 0.125rem; opacity: 0.85; overflow-wrap: anywhere; }
@@ -847,7 +847,17 @@ $corner-right: #4fd2ff;
     .explorer-fighter.is-lose { opacity: 0.6; }
 }
 
-.explorer-forget { align-self: center; padding: 0.5rem; font-size: 0.875rem; }
+.explorer-face-reset { align-self: center; }
+// Beside the tip in Face-off: small, but still a full-size thing to tap
+.explorer-stage-tip .explorer-face-reset {
+    position: relative;
+    flex-shrink: 0;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid rgb(255 255 255 / 0.45);
+    border-radius: 999px;
+    font-weight: 700;
+    &::before { content: ''; position: absolute; inset: -0.5rem; }
+}
 .explorer-result {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

@@ -8,8 +8,10 @@ export const ExplorerSheet: React.FC<{ title: string; onClose: () => void; child
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog?.open) dialog?.showModal();
-    document.documentElement.style.overflow = 'hidden';
-    return () => { document.documentElement.style.overflow = ''; };
+    const page = document.documentElement.style;
+    const before = page.overflow; // already hidden when this opens over Face-off
+    page.overflow = 'hidden';
+    return () => { page.overflow = before; };
   }, []);
 
   return (

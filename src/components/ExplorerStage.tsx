@@ -43,6 +43,8 @@ export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, u
   useEffect(() => { keysRef.current = keys; });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // A popup over the stage has the keys to itself
+      if (document.querySelector('.explorer-sheet[open]')) return;
       if (e.key === 'Escape') { e.preventDefault(); ref.current?.close(); return; }
       const run = keysRef.current?.[e.key as keyof NonNullable<StageProps['keys']>];
       // Not while a key is held down, or one long press would answer several
