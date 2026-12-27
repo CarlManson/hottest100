@@ -215,6 +215,10 @@ export const TVMode: React.FC = () => {
       [countdown.minutes, 'minutes'],
       [countdown.seconds, 'seconds'],
     ];
+    // A crowd gets columns across the whole screen (aiming for 8 rows), and the logo makes room by moving to the corner
+    const isCrowd = songs.length > 0 && membersWithPicks.length > 8;
+    const columns = Math.min(5, Math.max(3, Math.ceil(membersWithPicks.length / 8)));
+    const crowdVars = { '--tv-mate-cols': columns, '--tv-mate-rows': Math.ceil(membersWithPicks.length / columns) } as React.CSSProperties;
     return (
       <div className="tv-screen">
         {!onCastReceiver && <a href="#home" className="home-link"><Icon name="arrow-left" /> Back to Home</a>}
@@ -225,7 +229,7 @@ export const TVMode: React.FC = () => {
         {songs.length > 0 && <span data-has-songs hidden />}
 
         <div className="tv-pre-countdown" id="tv-mode-container">
-          <div ref={preCountdownFitRef} className="tv-fit tv-pre">
+          <div ref={preCountdownFitRef} className={`tv-fit tv-pre ${isCrowd ? 'is-crowd' : ''}`} style={crowdVars}>
             <img src={brand.images.logo} alt={`${brand.appName} logo`} className="tv-pre__logo" />
 
             <div className="tv-pre__kicker">The countdown starts in</div>
@@ -251,8 +255,10 @@ export const TVMode: React.FC = () => {
                     return (
                       <li key={member.id} className={`tv-pre__chip ${ready ? 'is-ready' : ''}`}>
                         <MateAvatar member={member} />
-                        <span className="tv-pre__chip-name">{member.name}</span>
-                        {profile?.label && <span className="tv-pre__chip-label">{profile.label}</span>}
+                        <span className="tv-pre__chip-text">
+                          <span className="tv-pre__chip-name">{member.name}</span>
+                          {profile?.label && <span className="tv-pre__chip-label">{profile.label}</span>}
+                        </span>
                         <span className="tv-pre__chip-picks">
                           {ready ? <Icon name="check" /> : `${member.votes.length}/10`}
                         </span>

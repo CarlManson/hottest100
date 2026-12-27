@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { avatarUrl, fallbackAvatar } from '../utils/avatar';
+import { avatarInitials, avatarUrl, fallbackAvatar } from '../utils/avatar';
 
 interface MateAvatarProps {
   member: { name: string; avatarPath?: string };
@@ -23,19 +23,21 @@ export const MateAvatar: React.FC<MateAvatarProps> = ({ member, size, className 
       </span>
     );
   }
+  const initials = avatarInitials(member.name);
   return (
     <span className={`mate-avatar mate-avatar--fallback ${className}`} style={style}>
-      <FallbackAvatarSvg name={member.name} noInitials={noInitials} />
+      <FallbackAvatarSvg name={member.name} />
+      {/* Not SVG text: some TVs draw that off-centre when the list is scaled to fit */}
+      {!noInitials && <span className={`mate-avatar__initials ${initials.length > 1 ? '' : 'is-single'}`} aria-hidden="true">{initials}</span>}
     </span>
   );
 };
 
-/** The fallback drawing on its own (also used as the "no picture" choice in the avatar maker) */
-export const FallbackAvatarSvg: React.FC<{ name: string; noInitials?: boolean }> = ({ name, noInitials = false }) => {
+/** The water and bubbles behind the initials */
+const FallbackAvatarSvg: React.FC<{ name: string }> = ({ name }) => {
   const id = useId().replace(/:/g, '');
   const a = fallbackAvatar(name);
   const [light, deep] = a.water;
-  const fontSize = a.initials.length > 1 ? 34 : 46;
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       <defs>
@@ -55,30 +57,6 @@ export const FallbackAvatarSvg: React.FC<{ name: string; noInitials?: boolean }>
       {a.bubbles.map(([cx, cy, r], i) => (
         <circle key={i} cx={cx} cy={cy} r={r} fill="none" stroke="#fff" strokeWidth="1.6" opacity={0.75 - i * 0.15} />
       ))}
-      {/* Riso-style off-register print behind the letters */}
-      {!noInitials && <text
-        x="52.5"
-        y="52.5"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={fontSize}
-        fontWeight="900"
-        fill="#18235c"
-        opacity="0.35"
-      >
-        {a.initials}
-      </text>}
-      {!noInitials && <text
-        x="50"
-        y="50"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={fontSize}
-        fontWeight="900"
-        fill="#fff"
-      >
-        {a.initials}
-      </text>}
     </svg>
   );
 };

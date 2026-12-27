@@ -599,13 +599,13 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         &__timer {
             display: flex;
             justify-content: center;
-            gap: 2rem;
+            gap: min(2rem, 4vw);
         }
 
         &__number {
             font-family: $display-font;
             font-weight: 900;
-            font-size: 4.5rem;
+            font-size: min(4.5rem, 17vw);
             line-height: 0.95;
             font-variant-numeric: tabular-nums;
             text-shadow: 0 0.3rem 1.5rem rgb(0 0 40 / 0.5);
@@ -614,7 +614,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         &__unit-label {
             margin-top: 0.4rem;
             font-weight: 700;
-            font-size: 0.9rem;
+            font-size: min(0.9rem, 3vw);
             letter-spacing: 0.2em;
             text-transform: uppercase;
             color: $tv-cyan;
@@ -640,6 +640,8 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             font-size: 1.3rem;
         }
 
+        // Name and nickname sit in the chip's own row, until a crowd on a TV stacks them (below)
+        &__chip-text { display: contents; }
         &__chip-name { font-weight: 800; }
         &__chip-label { font-size: 0.75em; color: rgb(255 255 255 / 0.55); font-style: italic; }
         &__chip-picks { font-size: 0.7em; font-weight: 700; color: rgb(255 255 255 / 0.5); }
@@ -780,14 +782,51 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         .tv-pre-countdown .tv-fit { transform-origin: center; }
 
         .tv-pre {
-            &__logo { width: 30rem; }
-            &__kicker { font-size: 1.4rem; margin: 3.5vh 0 1.25rem; }
-            &__timer { gap: 4.5rem; }
-            &__number { font-size: 10rem; }
-            &__unit-label { font-size: 1.3rem; }
+            &__logo { width: 24rem; }
+            &__kicker { font-size: 1.6rem; margin: 2.5vh 0 1rem; }
+            &__timer { gap: 5rem; }
+            &__number { font-size: 17rem; }
+            &__unit-label { font-size: 1.6rem; }
             &__mates { margin-top: 2vh; }
             &__chips { gap: 0.9rem 2.75rem; }
-            &__chip { font-size: 1.9rem; }
+            &__chip { font-size: 2.1rem; }
+
+            // Lots of mates: columns across the full width. Rows get shorter as mates are added, so the
+            // list fills the space under the timer and the timer never has to shrink.
+            &.is-crowd {
+                height: calc(100% - 2px); // just under, so useFitToBox leaves it alone
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                --tv-mate-row: min(4.6rem, calc(33rem / var(--tv-mate-rows)));
+
+                .tv-pre__logo { position: absolute; top: 0; right: 0; width: 13rem; max-width: none; }
+                .tv-pre__kicker { margin: 0 0 0.75rem; }
+                .tv-pre__timer { margin-top: 0.9rem; }
+                .tv-pre__number { font-size: 16rem; }
+                .tv-pre__mates { margin-top: 3vh; }
+                .tv-pre__chips {
+                    max-width: none;
+                    display: grid;
+                    grid-auto-flow: column;
+                    grid-template-columns: repeat(var(--tv-mate-cols), minmax(0, 1fr));
+                    grid-template-rows: repeat(var(--tv-mate-rows), var(--tv-mate-row));
+                    gap: 0 2.5rem;
+                }
+                .tv-pre__chip {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.6em;
+                    min-width: 0;
+                    font-size: calc(var(--tv-mate-row) * 0.4);
+                    text-align: left;
+                }
+                .tv-pre__chip .mate-avatar { --avatar-size: 1.95em; margin-right: 0; }
+                .tv-pre__chip-text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.2; }
+                .tv-pre__chip-name, .tv-pre__chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .tv-pre__chip-label { font-size: 0.72em; color: rgb(255 255 255 / 0.7); }
+                .tv-pre__chip-picks { font-size: 0.85em; }
+            }
         }
     }
 }
