@@ -53,6 +53,7 @@
     .now-pos { font-size: 16vh; font-weight: bold; line-height: 0.9; margin-top: -9vh; position: relative; }
     .now-pos span { font-size: 0.45em; vertical-align: top; color: #7fe3f5; }
     .now-title { font-size: 5vh; font-weight: bold; margin-top: 1.5vh; line-height: 1.1; max-height: 3.3em; overflow: hidden; }
+    .now-extra { font-size: 2.8vh; font-weight: bold; color: #e2e8f0; margin-top: 0.6vh; }
     .now-artist { font-size: 3.2vh; color: #cbd5e1; margin-top: 0.8vh; }
     .now-pickers { font-size: 2.6vh; color: #7fe3f5; margin-top: 1.5vh; font-weight: bold; }
     .podium { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 8vh; }
@@ -296,12 +297,16 @@
         var main = '';
         if (latest && s.songs[latest.song_id]) {
           var song = s.songs[latest.song_id];
+          // As in src/utils/songTitle.ts: "[Ft. ...]" at the end goes on its own smaller line
+          var parts = song.title.match(/^(.*?\S)((?:\s+\[[^\]]+\])+)\s*$/);
+          var extra = parts ? parts[2].replace(/^\s+\[|\]$/g, '').split(/\]\s+\[/).join(' \u00b7 ') : '';
           var pickers = [];
           for (var p = 0; p < s.board.length; p++) if (s.board[p].picksBySong[latest.song_id]) pickers.push(s.board[p].name);
           main =
             '<div class="art"' + (song.thumbnail ? ' style="background-image:url(\'' + esc(song.thumbnail).replace(/'/g, '%27') + '\')"' : '') + '><div class="art-shade"></div></div>' +
             '<div class="now-pos"><span>#</span>' + latest.position + '</div>' +
-            '<div class="now-title">' + esc(song.title) + '</div>' +
+            '<div class="now-title">' + esc(parts ? parts[1] : song.title) + '</div>' +
+            (extra ? '<div class="now-extra">' + esc(extra) + '</div>' : '') +
             '<div class="now-artist">' + esc(song.artist) + '</div>' +
             (pickers.length ? '<div class="now-pickers">&#10003; ' + esc(pickers.join(', ')) + '</div>' : '');
         } else {

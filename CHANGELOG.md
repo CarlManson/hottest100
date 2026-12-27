@@ -5,6 +5,13 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Added — The final commentary names everyone on zero
+- When the #1 lands (and at #101 after a Hottest 200), the line under the standings on Home and TV mode also names mates whose picks all missed, and mates who never picked a song
+
+### Fixed — Long titles and the #1 quip on Home and TV mode
+- "[Ft. …]" and other square-bracket extras at the end of a title sit on a smaller line under it, so long titles aren't cut off (fairest100.au/tv too)
+- The quip for the #1 song shows in full on TV mode
+
 ### Added — A pre-show on the TV on countdown day
 - For the last 12 hours, TV mode shows slides under the timer: crowd favourites, who's tipped what, the two mates who think most alike, and whoever's list is most unlike anyone else's. It's all from the party on the TV
 - A mate gets their own slide only when there's something worth saying about their top 10, such as three songs by one artist, all ten Australian, or a winner tip they left out of their own list. With nothing worth showing, the list of names stays

@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { getLeaderboard } from '../utils/scoring';
 import { calculateAwards } from '../utils/awards';
 import type { FamilyMember } from '../types';
-import { getPodiumQuip } from '../data/podiumQuips';
+import { standingsQuip } from '../utils/standingsQuip';
 import { DetailedBreakdownTable } from './DetailedBreakdownTable';
 import { HomeStage } from './HomeStage';
 import { ArtWall } from './ArtWall';
@@ -87,67 +87,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({ showTvButton = true, onL
     return recentResults[0].quip || '';
   }, [recentResults]);
 
-  // Calculate podium quip based on leaderboard state
-  const podiumQuip = useMemo(() => {
-    if (leaderboard.length === 0) return '';
-
-    // Check if position 101 (Hottest 200 finale) has been revealed
-    const hasPosition101 = hottest200Results.some(r => r.position === 101);
-
-    // If Hottest 200 has started but position 101 hasn't been revealed yet, show no quip
-    if (hottest200Results.length > 0 && !hasPosition101) {
-      return '';
-    }
-
-    // Determine which position to use for the quip
-    let currentPosition: number;
-
-    if (hasPosition101) {
-      // Always use position 101 for the grand finale quip
-      currentPosition = 101;
-    } else if (countdownResults.length > 0) {
-      // Use the most recently revealed Hottest 100 position
-      const sortedByPosition = [...countdownResults].sort((a, b) => a.position - b.position);
-      currentPosition = sortedByPosition[0].position;
-    } else {
-      return '';
-    }
-
-    // Check if everyone has 0 score FIRST (no score state takes priority)
-    const allZero = leaderboard.every(entry => entry.score === 0);
-    if (allZero) {
-      return getPodiumQuip(currentPosition, '', '', 0);
-    }
-
-    // Check for solo podium - only one person has points
-    const peopleWithPoints = leaderboard.filter(entry => entry.score > 0);
-    if (peopleWithPoints.length === 1) {
-      const leader = peopleWithPoints[0].member.name;
-      return getPodiumQuip(currentPosition, leader, '', 0, undefined, true);
-    }
-
-    // Check for ties in first place
-    const firstPlaceScore = leaderboard[0].score;
-    const tiedForFirst = leaderboard.filter(entry => entry.score === firstPlaceScore);
-
-    if (tiedForFirst.length >= 3) {
-      // Three-way tie (or more)
-      const tiedNames = tiedForFirst.slice(0, 3).map(entry => entry.member.name);
-      return getPodiumQuip(currentPosition, '', '', 0, tiedNames);
-    } else if (tiedForFirst.length === 2) {
-      // Two-way tie
-      const tiedNames = tiedForFirst.map(entry => entry.member.name);
-      return getPodiumQuip(currentPosition, '', '', 0, tiedNames);
-    }
-
-    // Normal update - leader vs loser
-    const leader = leaderboard[0].member.name;
-    // The loser is the last mate who actually picked something, not someone who never played
-    const playing = leaderboard.filter(entry => entry.member.votes.length > 0 || entry.score > 0);
-    const loser = (playing.length > 0 ? playing : leaderboard)[(playing.length > 0 ? playing : leaderboard).length - 1].member.name;
-    const margin = leaderboard.length > 1 ? leaderboard[0].score - leaderboard[1].score : leaderboard[0].score;
-    return getPodiumQuip(currentPosition, leader, loser, margin);
-  }, [countdownResults, hottest200Results, leaderboard]);
+  const podiumQuip = standingsQuip(leaderboard, countdownResults, hottest200Results);
 
   // Countdown timer visibility is controlled by CSS :has() based on marker elements
   // This avoids React state sync issues that caused the "blink" bug

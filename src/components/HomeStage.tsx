@@ -211,7 +211,7 @@ export const HomeStage: React.FC<HomeStageProps> = ({
                 showField={false}
                 onSelectMate={onSelectMate}
               />
-              {podiumQuip && <p className="tv-board-quip">“{podiumQuip}”</p>}
+              {podiumQuip && <p className={`tv-board-quip ${latest?.position === 1 || latest?.position === 101 ? 'is-final' : ''}`}>“{podiumQuip}”</p>}
             </div>
           )}
         </div>

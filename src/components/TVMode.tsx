@@ -1,7 +1,7 @@
 import React, { useMemo, useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getLeaderboard } from '../utils/scoring';
-import { getPodiumQuip } from '../data/podiumQuips';
+import { standingsQuip } from '../utils/standingsQuip';
 import { useCountdownSettings } from '../hooks/useCountdownSettings';
 import { useSecondsLeft } from '../hooks/useSecondsLeft';
 import { brand, COUNTDOWN_YEAR } from '../config/brand';
@@ -176,56 +176,7 @@ export const TVMode: React.FC = () => {
     return recentResults[0].quip || '';
   }, [recentResults]);
 
-  // Calculate podium quip
-  const podiumQuip = useMemo(() => {
-    if (leaderboard.length === 0) return '';
-
-    const hasPosition101 = hottest200Results.some(r => r.position === 101);
-
-    if (hottest200Results.length > 0 && !hasPosition101) {
-      return '';
-    }
-
-    let currentPosition: number;
-
-    if (hasPosition101) {
-      currentPosition = 101;
-    } else if (countdownResults.length > 0) {
-      const sortedByPosition = [...countdownResults].sort((a, b) => a.position - b.position);
-      currentPosition = sortedByPosition[0].position;
-    } else {
-      return '';
-    }
-
-    const allZero = leaderboard.every(entry => entry.score === 0);
-    if (allZero) {
-      return getPodiumQuip(currentPosition, '', '', 0);
-    }
-
-    const peopleWithPoints = leaderboard.filter(entry => entry.score > 0);
-    if (peopleWithPoints.length === 1) {
-      const leader = peopleWithPoints[0].member.name;
-      return getPodiumQuip(currentPosition, leader, '', 0, undefined, true);
-    }
-
-    const firstPlaceScore = leaderboard[0].score;
-    const tiedForFirst = leaderboard.filter(entry => entry.score === firstPlaceScore);
-
-    if (tiedForFirst.length >= 3) {
-      const tiedNames = tiedForFirst.slice(0, 3).map(entry => entry.member.name);
-      return getPodiumQuip(currentPosition, '', '', 0, tiedNames);
-    } else if (tiedForFirst.length === 2) {
-      const tiedNames = tiedForFirst.map(entry => entry.member.name);
-      return getPodiumQuip(currentPosition, '', '', 0, tiedNames);
-    }
-
-    const leader = leaderboard[0].member.name;
-    // The loser is the last mate who actually picked something, not someone who never played
-    const playing = leaderboard.filter(entry => entry.member.votes.length > 0 || entry.score > 0);
-    const loser = (playing.length > 0 ? playing : leaderboard)[(playing.length > 0 ? playing : leaderboard).length - 1].member.name;
-    const margin = leaderboard.length > 1 ? leaderboard[0].score - leaderboard[1].score : leaderboard[0].score;
-    return getPodiumQuip(currentPosition, leader, loser, margin);
-  }, [countdownResults, hottest200Results, leaderboard]);
+  const podiumQuip = standingsQuip(leaderboard, countdownResults, hottest200Results);
 
   const preShow = useMemo(() => preShowSlides(visibleMembers, songs), [visibleMembers, songs]);
 
@@ -427,7 +378,7 @@ export const TVMode: React.FC = () => {
                 isFinal={isFinal}
               />
             )}
-            {podiumQuip && <p className="tv-board-quip">“{podiumQuip}”</p>}
+            {podiumQuip && <p className={`tv-board-quip ${currentPosition === 1 || currentPosition === 101 ? 'is-final' : ''}`}>“{podiumQuip}”</p>}
             <TvRecent results={earlier} songs={songs} pickers={pickers} isNewArrival={isNewArrival} />
           </div>
         </div>
