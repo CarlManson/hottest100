@@ -222,6 +222,16 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             font-size: 2.2rem;
             line-height: 1.04;
             padding-bottom: 0.12em; // room for the font's deep descenders, which the clamp would cut
+            @include clamp-lines(4);
+        }
+
+        // "Ft. …" and the like, off the end of the title
+        &__extra {
+            margin-top: 0.2rem;
+            font-weight: 700;
+            font-size: 1.15rem;
+            line-height: 1.3;
+            color: rgb(255 255 255 / 0.9);
             @include clamp-lines(3);
         }
 
@@ -262,6 +272,9 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             color: rgb(255 255 255 / 0.72);
             @include clamp-lines(3);
         }
+
+        // The #1's quip is the long one, and it stays up for a while: show all of it
+        &.is-number-one .tv-now__quip { max-width: none; -webkit-line-clamp: none; }
     }
 
     // Climb to #1
@@ -496,6 +509,9 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         line-height: 1.4;
         color: rgb(255 255 255 / 0.65);
         @include clamp-lines(2);
+
+        // The last word names everyone who missed out, so none of it gets cut
+        &.is-final { -webkit-line-clamp: none; }
     }
 
     // The songs before this one, as record-like discs of their art
@@ -820,6 +836,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             &__position { font-size: 12rem; }
             &__label { font-size: 1.25rem; margin-top: 1rem; }
             &__title { font-size: 3.6rem; }
+            &__extra { font-size: 1.7rem; }
             &__artist { font-size: 2rem; }
             &__pickers { font-size: 1.5rem; }
             &__callout { font-size: 1.6rem; }

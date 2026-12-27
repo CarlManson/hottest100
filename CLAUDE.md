@@ -337,7 +337,7 @@ Dynamic, humorous commentary displayed on the home page during the countdown.
 - **Location**: `src/data/podiumQuips.ts`
 - **Quips for positions 1-100**: Complete coverage of Hottest 100 countdown
 - **Position 101**: Special grand finale quip celebrating overall winner across both countdowns
-- **Display Logic**: In `PublicHome.tsx` using `getPodiumQuip()` function
+- **Display Logic**: `standingsQuip()` in `src/utils/standingsQuip.ts`, used by `PublicHome.tsx` and `TVMode.tsx`. At #1 and #101 it also names everyone on zero (`zeroScorersLine`), keeping mates whose picks missed apart from mates who never picked
 
 **Quip Types** (5 types per position):
 1. **update**: Normal leaderboard state (leader vs loser with margin)

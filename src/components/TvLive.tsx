@@ -6,6 +6,7 @@ import { Icon } from './icons/Icon';
 import { WinnerPickBadge } from './WinnerPick';
 import { joinNames } from '../utils/winnerPick';
 import { podiumSteps, PODIUM_DISPLAY_SLOTS } from '../utils/podium';
+import { splitSongTitle } from '../utils/songTitle';
 import { MateAvatar } from './MateAvatar';
 
 // The pieces of TV mode's live layout (see TVMode.tsx and _tv.scss): the song playing now with its
@@ -37,6 +38,7 @@ export const TvNowArt: React.FC<{ song: Song }> = ({ song }) => (
 export const TvNowPlaying: React.FC<NowPlayingProps> = ({ song, position, isNumberOne = false, pickedBy, myMateId, children }) => {
   const label = isNumberOne ? `The #1 song of ${COUNTDOWN_YEAR}` : getPositionAdjective(position);
   const names = (pickedBy ?? []).map((p) => (p.id === myMateId ? 'You' : p.name));
+  const { main, extra } = splitSongTitle(song.title);
   return (
     <div key={song.id} className={`tv-now ${isNumberOne ? 'is-number-one' : ''}`}>
       <div className="tv-now__position" aria-label={`Number ${position}`}>
@@ -44,7 +46,8 @@ export const TvNowPlaying: React.FC<NowPlayingProps> = ({ song, position, isNumb
         {position}
       </div>
       <div className="tv-now__label">{label}</div>
-      <h2 className="tv-now__title">{song.title}</h2>
+      <h2 className="tv-now__title">{main}</h2>
+      {extra && <div className="tv-now__extra">{extra}</div>}
       <div className="tv-now__artist">
         <span>{song.artist}</span>
         {song.isAustralian && <span className="aus-badge">AUS</span>}
