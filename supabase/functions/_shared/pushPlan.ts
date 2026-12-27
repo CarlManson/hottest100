@@ -160,3 +160,53 @@ export function planPush(results: PlanResult[], songs: PlanSong[], members: Plan
 
   return plan;
 }
+
+// ---- The reminder about an hour before the countdown ----
+
+/** The reminder can go out from this many minutes before the start... */
+export const REMIND_FROM_MINUTES = 60;
+/** ...until this many, so one that's held up never lands with no time to pick */
+export const REMIND_UNTIL_MINUTES = 20;
+
+export interface ReminderMember {
+  id: string;
+  name: string;
+  winnerSongId?: string | null;
+  /** The login this mate is, and the login that added them */
+  userId?: string | null;
+  ownerId?: string | null;
+  votes: unknown[];
+}
+
+/** Whole minutes to the start when it's time to remind people, else null */
+export function reminderMinutes(startsAt: number, now: number, resultCount: number): number | null {
+  const minutes = (startsAt - now) / 60_000;
+  if (resultCount > 0 || !(minutes <= REMIND_FROM_MINUTES && minutes >= REMIND_UNTIL_MINUTES)) return null;
+  return Math.round(minutes);
+}
+
+/** push_log key: one per start time, so moving the countdown to another day reminds people again */
+export const reminderKey = (startsAt: number) => `reminder:${new Date(startsAt).toISOString()}`;
+
+/** The reminder for one phone: what its mate still has to do, then anyone else that mate's login added */
+export function reminderFor(mate: ReminderMember | undefined, members: ReminderMember[], minutes: number): { title: string; body: string } {
+  const title = minutes >= 50 ? 'The countdown starts in about an hour' : `The countdown starts in ${minutes} minutes`;
+  if (!mate) return { title, body: 'Last chance to finish your top 10 and tip a winner.' };
+
+  const todo = (m: ReminderMember) => {
+    const missing = Math.max(0, 10 - m.votes.length);
+    return [
+      ...(missing > 0 ? [`${missing} more ${missing === 1 ? 'song' : 'songs'}`] : []),
+      ...(m.winnerSongId ? [] : ['a winner tip']),
+    ];
+  };
+  const mine = todo(mate);
+  const others = mate.userId
+    ? members.filter((m) => m.id !== mate.id && m.ownerId === mate.userId && todo(m).length > 0).map((m) => m.name)
+    : [];
+  const lines: string[] = [];
+  if (mine.length > 0) lines.push(`${mate.name}, you still need ${joinNames(mine)}.`);
+  if (others.length > 0) lines.push(`${joinNames(others)} ${others.length === 1 ? 'isn’t' : 'aren’t'} finished${mine.length > 0 ? ' either' : ' yet'}.`);
+  lines.push(lines.length > 0 ? 'Picks lock when it starts.' : 'Your picks are all in.');
+  return { title, body: lines.join(' ') };
+}

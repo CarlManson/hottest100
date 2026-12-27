@@ -141,6 +141,7 @@ export const AlertsPanel: React.FC<PanelProps> = ({ notifications, members, open
           <div className="space-y-2 text-sm">
             <p className="font-semibold">You’ll get a ping when:</p>
             <ul className="list-disc pl-5 space-y-1 text-white/90">
+              <li>there’s about an hour to go, with anything you still have to pick</li>
               <li>the countdown starts</li>
               <li>every {ALERT_EVERY} songs, with the latest ones</li>
               <li>{member ? `one of ${member.name}’s picks comes in` : !known && voters.length > 0 ? 'one of your picks comes in (pick your name above)' : 'one of your picks comes in'}</li>

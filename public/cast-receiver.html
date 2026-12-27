@@ -24,14 +24,18 @@
       // Lets TV mode (in the iframe) read a hidden party: src/utils/tvPass.ts
       window.fairestTvPass = null;
 
-      function show(group, pass) {
+      var currentPreShow = null; // minutes, when the phone is previewing the countdown-day pre-show
+
+      function show(group, pass, preShow) {
         // Same party again (the phone reconnected): no need to reload, just take the newer pass
-        var needsReload = group !== currentGroup || (pass && !window.fairestTvPass);
+        var needsReload = group !== currentGroup || preShow !== currentPreShow || (pass && !window.fairestTvPass);
         if (pass || group !== currentGroup) window.fairestTvPass = pass;
         if (!needsReload) return;
         currentGroup = group;
+        currentPreShow = preShow;
         var params = new URLSearchParams({ receiver: 'cast' });
         if (group) params.set('group', group);
+        if (preShow) params.set('preshow', preShow);
         frame.src = '/?' + params.toString() + '#tv';
       }
 
@@ -39,10 +43,11 @@
       context.addCustomMessageListener(NAMESPACE, function (event) {
         var data = event.data || {};
         show(typeof data.group === 'string' && data.group ? data.group : null,
-          typeof data.pass === 'string' && data.pass ? data.pass : null);
+          typeof data.pass === 'string' && data.pass ? data.pass : null,
+          typeof data.preShow === 'number' ? data.preShow : null);
       });
       // Wait for the phone, so other parties never flash up first. If it says nothing, show everyone
-      setTimeout(function () { if (currentGroup === undefined) show(null, null); }, 15000);
+      setTimeout(function () { if (currentGroup === undefined) show(null, null, null); }, 15000);
 
       // Keep the TV awake: Google TV puts its screensaver up when nothing is "playing", so play a
       // silent 10-minute clip (public/cast-keepawake.mp4, the TV mode background colour) on repeat

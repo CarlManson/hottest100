@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planPush, seenKey, tipLine, type PlanMember, type PlanResult } from '../../supabase/functions/_shared/pushPlan';
+import { planPush, reminderFor, reminderKey, reminderMinutes, seenKey, tipLine, type PlanMember, type PlanResult } from '../../supabase/functions/_shared/pushPlan';
 
 const songs = Array.from({ length: 30 }, (_, i) => ({ id: `s${i + 1}`, title: `Song ${i + 1}`, artist: 'Band' }));
 const members: PlanMember[] = [
@@ -60,5 +60,38 @@ describe('planPush', () => {
     const plan = planPush(results, songs, members, seen(results.slice(1), ['start']));
     const batch = plan.messages.find((m) => m.key.startsWith('batch:'));
     expect(batch?.body.split('\n').pop()).toBe('Tips that landed: Cam +50 (#1)');
+  });
+});
+
+describe('the reminder an hour before', () => {
+  const start = Date.parse('2027-01-23T01:00:00Z');
+  const before = (minutes: number) => start - minutes * 60_000;
+
+  it('only goes out in its window, and not once songs are in', () => {
+    expect(reminderMinutes(start, before(61), 0)).toBeNull();
+    expect(reminderMinutes(start, before(60), 0)).toBe(60);
+    expect(reminderMinutes(start, before(20), 0)).toBe(20);
+    expect(reminderMinutes(start, before(19), 0)).toBeNull();
+    expect(reminderMinutes(start, before(-5), 0)).toBeNull();
+    expect(reminderMinutes(start, before(60), 1)).toBeNull();
+    expect(reminderMinutes(NaN, before(60), 0)).toBeNull();
+    expect(reminderKey(start)).toBe('reminder:2027-01-23T01:00:00.000Z');
+  });
+
+  it('tells each phone what is left to do', () => {
+    const votes = (n: number) => Array.from({ length: n }, () => ({}));
+    const sam = { id: 'sam', name: 'Sam', userId: 'u1', ownerId: 'u1', winnerSongId: null, votes: votes(7) };
+    const jo = { id: 'jo', name: 'Jo', ownerId: 'u1', winnerSongId: 's1', votes: votes(9) };
+    const alex = { id: 'alex', name: 'Alex', ownerId: 'u2', winnerSongId: null, votes: votes(0) };
+    const done = { ...sam, winnerSongId: 's1', votes: votes(10) };
+    expect(reminderFor(sam, [sam, alex], 58)).toEqual({
+      title: 'The countdown starts in about an hour',
+      body: 'Sam, you still need 3 more songs and a winner tip. Picks lock when it starts.',
+    });
+    expect(reminderFor(sam, [sam, jo, alex], 58).body).toContain('Jo isn’t finished either.');
+    expect(reminderFor(done, [done, jo, alex], 58).body).toBe('Jo isn’t finished yet. Picks lock when it starts.');
+    expect(reminderFor(done, [done, alex], 58).body).toBe('Your picks are all in.');
+    expect(reminderFor(jo, [sam, jo], 58).body).toBe('Jo, you still need 1 more song. Picks lock when it starts.');
+    expect(reminderFor(undefined, [sam], 30).title).toBe('The countdown starts in 30 minutes');
   });
 });

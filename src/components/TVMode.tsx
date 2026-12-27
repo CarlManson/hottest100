@@ -1,8 +1,9 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getLeaderboard } from '../utils/scoring';
 import { getPodiumQuip } from '../data/podiumQuips';
-import { useCountdown } from '../hooks/useCountdownSettings';
+import { useCountdownSettings } from '../hooks/useCountdownSettings';
+import { useSecondsLeft } from '../hooks/useSecondsLeft';
 import { brand, COUNTDOWN_YEAR } from '../config/brand';
 import { useGroupView } from '../hooks/useGroupView';
 import { useTvRehearsal } from '../hooks/useTvRehearsal';
@@ -19,14 +20,23 @@ import { pickersBySong } from '../utils/pickers';
 import { TvNowArt, TvNowPlaying, TvClimb, TvStandings, TvRecent } from './TvLive';
 import { useFitToBox } from '../hooks/useFitToBox';
 import { MateAvatar } from './MateAvatar';
+import { TvPreShow } from './TvPreShow';
+import { LAST_MINUTE_SECONDS, LAST_SECONDS, PRE_SHOW_SECONDS, finalHeatPosition, preShowPreviewMinutes, LAST_CALL_SECONDS, preShowSlides, unfinishedMates } from '../utils/preShow';
 
 // TV Mode - Simplified view for large screens
 export const TVMode: React.FC = () => {
   const live = useApp();
-  const { getProfileForMember } = live;
+  const { getProfileForMember, winnerPickAvailable } = live;
   const rehearsal = useTvRehearsal(live.songs);
   const { songs, countdownResults, hottest200Results } = rehearsal.active ? rehearsal.data : live;
-  const countdown = useCountdown();
+  const { countdownDate } = useCountdownSettings();
+  // ?preshow=12 plays countdown day as if the start were 12 minutes away
+  const [previewStart] = useState(() => {
+    const minutes = preShowPreviewMinutes();
+    return minutes === null ? null : new Date(Date.now() + minutes * 60_000);
+  });
+  const startsAt = previewStart ?? countdownDate;
+  const secondsLeft = useSecondsLeft(startsAt);
   // Shrinks the song + standings column if it would run past the bottom of the TV
   const leftFitRef = useFitToBox<HTMLDivElement>();
   const rightFitRef = useFitToBox<HTMLDivElement>();
@@ -76,27 +86,37 @@ export const TVMode: React.FC = () => {
   // The lowest position revealed so far in the active broadcast drives TV intensity
   const activeResults = hottest200Results.length > 0 ? hottest200Results : countdownResults;
   const currentPosition = activeResults.length > 0 ? Math.min(...activeResults.map(r => r.position)) : null;
-  const heatStage = getHeatStage(currentPosition);
+
+  // Pre-countdown mode: countdown enabled, not started, no results
+  // The songs.length check is now handled by CSS :has() to avoid React state blink issues
+  const isPreCountdownModeBase = !rehearsal.active && !!secondsLeft && totalResults === 0;
+  // The last ten minutes warm the screen up as if they were the climb to #1
+  const finalPosition = isPreCountdownModeBase ? finalHeatPosition(secondsLeft) : null;
+  const heatPosition = currentPosition ?? finalPosition;
+  const heatStage = getHeatStage(heatPosition);
   const revealKey = activeResults.find(r => r.position === currentPosition)?.songId ?? null;
 
   useEffect(() => {
     const body = document.body;
     body.dataset.tvStage = heatStage;
-    body.style.setProperty('--tv-intensity', String(getTvIntensity(currentPosition)));
+    body.style.setProperty('--tv-intensity', String(getTvIntensity(heatPosition)));
     if (rehearsal.active) {
       if (currentPosition != null) body.style.setProperty('--current-song', String(currentPosition));
       else body.style.removeProperty('--current-song');
     }
-  }, [heatStage, currentPosition, rehearsal.active]);
+  }, [heatStage, currentPosition, heatPosition, rehearsal.active]);
+
+  // With no songs in yet AppContext leaves the colour alone, so the final minutes can drive it
+  useEffect(() => {
+    if (finalPosition === null) return;
+    document.body.style.setProperty('--current-song', String(finalPosition));
+    return () => { document.body.style.removeProperty('--current-song'); };
+  }, [finalPosition]);
 
   useEffect(() => () => {
     delete document.body.dataset.tvStage;
     document.body.style.removeProperty('--tv-intensity');
   }, []);
-
-  // Pre-countdown mode: countdown enabled, not started, no results
-  // The songs.length check is now handled by CSS :has() to avoid React state blink issues
-  const isPreCountdownModeBase = !rehearsal.active && countdown.isEnabled && !countdown.isStarted && totalResults === 0;
 
   // Calculate ranks with tie handling
   const getRank = useMemo(() => {
@@ -207,32 +227,75 @@ export const TVMode: React.FC = () => {
     return getPodiumQuip(currentPosition, leader, loser, margin);
   }, [countdownResults, hottest200Results, leaderboard]);
 
+  const preShow = useMemo(() => preShowSlides(visibleMembers, songs), [visibleMembers, songs]);
+
+  // Like a TV channel's logo: small, top corner, with the party's name
+  const channelBug = (
+    <div className="tv-bug">
+      {selectedGroups.length > 0 && (
+        <span className="tv-bug__group">
+          {selectedGroups.length === 1 && selectedGroups[0].emoji && <span className="mr-2">{selectedGroups[0].emoji}</span>}
+          {selectedGroups.map(g => g.name).join(' + ')}
+        </span>
+      )}
+      {onCastReceiver
+        ? <img src={brand.images.logo} alt={`${brand.appName} logo`} className="tv-bug__logo" />
+        : <a href="#home"><img src={brand.images.logo} alt={`${brand.appName} logo`} className="tv-bug__logo" /></a>}
+    </div>
+  );
+
   // Pre-countdown: the brand, a big timer and who's in. No cards or boxes, just type on the water.
-  if (isPreCountdownModeBase) {
-    const units: [number, string][] = [
-      [countdown.days, 'days'],
-      [countdown.hours, 'hours'],
-      [countdown.minutes, 'minutes'],
-      [countdown.seconds, 'seconds'],
-    ];
+  if (isPreCountdownModeBase && secondsLeft && startsAt) {
+    const days = Math.floor(secondsLeft / 86400);
+    const hours = Math.floor((secondsLeft % 86400) / 3600);
+    const units = ([
+      [days, 'days'],
+      [hours, 'hours'],
+      [Math.floor((secondsLeft % 3600) / 60), 'minutes'],
+      [secondsLeft % 60, 'seconds'],
+    ] as [number, string][])
+      // On the day, units that have run out make room for the rest
+      .filter(([, unit]) => secondsLeft > PRE_SHOW_SECONDS || (unit !== 'days' && (unit !== 'hours' || hours > 0)));
+
+    // The last minute is just the seconds, and the last ten fill the screen
+    if (secondsLeft <= LAST_MINUTE_SECONDS) {
+      const isLast = secondsLeft <= LAST_SECONDS;
+      return (
+        <div className="tv-screen">
+          {screenControls}
+          <TvBubbles stage="fever" />
+          <div className={`tv-final ${isLast ? 'is-last' : ''}`} id="tv-mode-container">
+            {!isLast && <div className="tv-pre__kicker">The countdown starts in</div>}
+            <div key={isLast ? secondsLeft : 'minute'} className="tv-final__number">{secondsLeft}</div>
+            {!isLast && <div className="tv-pre__unit-label">seconds</div>}
+          </div>
+        </div>
+      );
+    }
+
+    // Countdown day: slides about the party's mates and picks take the place of the list of names,
+    // which stays when there's nothing worth a slide
+    const lastCall = secondsLeft <= LAST_CALL_SECONDS ? unfinishedMates(visibleMembers, winnerPickAvailable) : [];
+    const isShowDay = secondsLeft <= PRE_SHOW_SECONDS && songs.length > 0 && preShow.length + lastCall.length > 0;
     // A crowd gets columns across the whole screen (aiming for 8 rows), and the logo makes room by moving to the corner
-    const isCrowd = songs.length > 0 && membersWithPicks.length > 8;
+    const isCrowd = !isShowDay && songs.length > 0 && membersWithPicks.length > 8;
     const columns = Math.min(5, Math.max(3, Math.ceil(membersWithPicks.length / 8)));
     const crowdVars = { '--tv-mate-cols': columns, '--tv-mate-rows': Math.ceil(membersWithPicks.length / columns) } as React.CSSProperties;
     return (
       <div className="tv-screen">
         {!onCastReceiver && <a href="#home" className="home-link"><Icon name="arrow-left" /> Back to Home</a>}
         {screenControls}
-        <TvBubbles />
+        <TvBubbles stage={heatStage === 'finale' ? 'fever' : heatStage} />
 
         {/* Hidden marker element for CSS :has() detection */}
         {songs.length > 0 && <span data-has-songs hidden />}
 
         <div className="tv-pre-countdown" id="tv-mode-container">
-          <div ref={preCountdownFitRef} className={`tv-fit tv-pre ${isCrowd ? 'is-crowd' : ''}`} style={crowdVars}>
-            <img src={brand.images.logo} alt={`${brand.appName} logo`} className="tv-pre__logo" />
+          {(isShowDay || isCrowd) && channelBug}
+          <div ref={preCountdownFitRef} className={`tv-fit tv-pre ${isCrowd ? 'is-crowd' : ''} ${isShowDay ? 'is-show' : ''} ${finalPosition !== null ? 'is-heating' : ''}`} style={crowdVars}>
+            {!isShowDay && !isCrowd && <img src={brand.images.logo} alt={`${brand.appName} logo`} className="tv-pre__logo" />}
 
-            <div className="tv-pre__kicker">The countdown starts in</div>
+            <div className="tv-pre__kicker">{previewStart ? 'Preview: the countdown starts in' : 'The countdown starts in'}</div>
             <div className="tv-pre__timer">
               {units.map(([value, unit]) => (
                 <div key={unit} className="tv-pre__unit">
@@ -245,7 +308,15 @@ export const TVMode: React.FC = () => {
             {partyUnavailable && partyNotice}
 
             {/* Only mates who've picked something, and only once there are songs to pick from */}
-            {songs.length > 0 && membersWithPicks.length > 0 && (
+            {isShowDay && (
+              <TvPreShow
+                slides={preShow}
+                unfinished={lastCall}
+                profileFor={getProfileForMember}
+                startsAt={startsAt}
+              />
+            )}
+            {!isShowDay && songs.length > 0 && membersWithPicks.length > 0 && (
               <div className="tv-pre__mates">
                 <div className="tv-pre__kicker">{membersWithPicks.length} {membersWithPicks.length === 1 ? 'mate' : 'mates'} in</div>
                 <ul className="tv-pre__chips">
@@ -304,18 +375,7 @@ export const TVMode: React.FC = () => {
       <div className="tv-live" id="tv-mode-container">
         {featured && <TvNowArt song={featured.song} />}
 
-        {/* Like a TV channel's logo: small, top corner, always there */}
-        <div className="tv-bug">
-          {selectedGroups.length > 0 && (
-            <span className="tv-bug__group">
-              {selectedGroups.length === 1 && selectedGroups[0].emoji && <span className="mr-2">{selectedGroups[0].emoji}</span>}
-              {selectedGroups.map(g => g.name).join(' + ')}
-            </span>
-          )}
-          {onCastReceiver
-            ? <img src={brand.images.logo} alt={`${brand.appName} logo`} className="tv-bug__logo" />
-            : <a href="#home"><img src={brand.images.logo} alt={`${brand.appName} logo`} className="tv-bug__logo" /></a>}
-        </div>
+        {channelBug}
 
         {/* Left: the song playing now */}
         <div className="tv-live__now">

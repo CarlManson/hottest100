@@ -556,6 +556,113 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     // Pre-countdown: logo, a big timer and who's in
     // ------------------------------------------------------------------------------------------
 
+    // ------------------------------------------------------------------------------------------
+    // Countdown day: slides under the timer (TvPreShow.tsx), then the last minute as one big number.
+    // Sizes are in em off .tv-show, which is set once for phones and once for TVs (below).
+    // ------------------------------------------------------------------------------------------
+
+    // The final ten minutes: the digits take the heat colour, cyan through to orange
+    .tv-pre.is-heating .tv-pre__number,
+    .tv-final__number { color: var(--tv-heat); transition: color 3s linear; }
+
+    .tv-show {
+        margin-top: 2em;
+        font-size: 0.75rem;
+        text-align: center;
+
+        &__slide { animation: tv-show-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+        &__title {
+            margin-bottom: 1.6em;
+            h2 { font-family: $display-font; font-size: 3.4em; line-height: 1.1; color: white; }
+            p { margin-top: 0.3em; font-size: 1.7em; font-weight: 600; color: $tv-cyan; }
+        }
+
+        &__faces { display: flex; justify-content: center; margin-bottom: 0.8em; }
+        &__faces .mate-avatar { --avatar-size: 7em; margin: 0 -0.4em; }
+
+        &__songs {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1.6em 2em;
+
+            li { width: 11em; display: flex; flex-direction: column; min-width: 0; }
+        }
+        &__cover {
+            display: block;
+            aspect-ratio: 1;
+            border-radius: 0.6em;
+            overflow: hidden;
+            background: rgb(255 255 255 / 0.1);
+            box-shadow: 0 0.5em 1.6em rgb(0 0 40 / 0.45);
+            img { width: 100%; height: 100%; object-fit: cover; }
+            // No artwork
+            .icon, svg { width: 40%; height: 40%; margin: 30%; opacity: 0.6; }
+        }
+        &__song-title, &__song-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        &__song-title { margin-top: 0.5em; font-size: 1.15em; font-weight: 800; }
+        &__song-artist { font-size: 1em; color: rgb(255 255 255 / 0.7); }
+        &__song-count { margin-top: 0.4em; font-size: 1.15em; color: $tv-cyan; }
+        &__song-names { font-size: 1em; font-weight: 600; line-height: 1.3; }
+
+        &__who {
+            .mate-avatar { --avatar-size: 9em; box-shadow: 0 0 0 0.25em rgb(255 255 255 / 0.9), 0 0.6em 1.8em rgb(0 0 40 / 0.4); }
+            h2 { margin-top: 0.3em; font-family: $display-font; font-size: 4em; line-height: 1; overflow-wrap: anywhere; }
+            h2.is-long { font-size: 3em; }
+        }
+        &__label { margin-top: 0.4em; font-size: 1.9em; font-weight: 700; color: $tv-cyan; }
+        &__story { margin: 0.7em auto 0; max-width: 19em; font-size: 2em; line-height: 1.3; font-weight: 600; text-wrap: balance; strong { color: #ffd75e; } }
+        &__songs li.is-faded { opacity: 0.35; }
+        &__mate .tv-show__songs { margin-top: 2em; }
+
+        &__last-call {
+            list-style: none;
+            margin: 0 auto;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1.6em 3em;
+            text-align: left;
+
+            li { display: flex; align-items: center; gap: 1em; width: 24em; }
+            li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+            strong { font-size: 2em; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            li > span:last-child > span { font-size: 1.35em; color: rgb(255 255 255 / 0.75); }
+            .mate-avatar { --avatar-size: 4.6em; }
+        }
+    }
+
+    .tv-final {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: white;
+
+        .tv-pre__kicker { margin: 0; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: rgb(255 255 255 / 0.65); }
+        .tv-pre__unit-label { font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+        &__number {
+            font-family: $display-font;
+            font-weight: 900;
+            font-size: min(60vh, 50vw);
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 0.04em 0.15em rgb(0 0 40 / 0.5);
+        }
+        // Each of the last ten lands with a thump (the number is a new element every second)
+        &.is-last .tv-final__number {
+            font-size: min(95vh, 70vw);
+            font-variant-numeric: normal;
+            animation: tv-final-thump 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+    }
+
     // Asked to show a party this screen can't see
     .tv-party-notice {
         max-width: 34rem;
@@ -778,6 +885,42 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             &__pickers { font-size: 0.95rem; }
         }
 
+        // The slides get whatever height the timer leaves
+        .tv-show {
+            flex: 1;
+            min-height: 0;
+            margin-top: 0;
+            font-size: 1.08rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            &__slide { width: 100%; }
+            &__songs { flex-wrap: nowrap; }
+            &__songs li { width: 16.5em; }
+
+            &__mate {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                gap: 4em;
+                text-align: center;
+            }
+            &__mate .tv-show__songs {
+                margin: 0;
+                display: grid;
+                grid-template-columns: repeat(5, 11.2em);
+                gap: 1.4em 1.5em;
+                li { width: auto; }
+            }
+            &__last-call { max-width: 90em; }
+        }
+        .tv-final {
+            .tv-pre__kicker { font-size: 2.2rem; }
+            .tv-pre__unit-label { font-size: 2.2rem; }
+        }
+
+        .tv-pre-countdown .tv-bug__logo { width: 13rem; }
         .tv-pre-countdown { height: 100vh; padding: var(--tv-safe-y) var(--tv-safe-x); }
         .tv-pre-countdown .tv-fit { transform-origin: center; }
 
@@ -791,6 +934,18 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             &__chips { gap: 0.9rem 2.75rem; }
             &__chip { font-size: 2.1rem; }
 
+            // Countdown day: a smaller timer over the slides (TvPreShow.tsx)
+            &.is-show {
+                height: calc(100% - 2px);
+                display: flex;
+                flex-direction: column;
+
+                .tv-pre__kicker { margin: 0 0 0.5rem; font-size: 1.4rem; }
+                .tv-pre__timer { gap: 4rem; }
+                .tv-pre__number { font-size: 11.5rem; }
+                .tv-pre__unit-label { font-size: 1.3rem; margin-top: 0.2rem; }
+            }
+
             // Lots of mates: columns across the full width. Rows get shorter as mates are added, so the
             // list fills the space under the timer and the timer never has to shrink.
             &.is-crowd {
@@ -800,7 +955,6 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
                 justify-content: center;
                 --tv-mate-row: min(4.6rem, calc(33rem / var(--tv-mate-rows)));
 
-                .tv-pre__logo { position: absolute; top: 0; right: 0; width: 13rem; max-width: none; }
                 .tv-pre__kicker { margin: 0 0 0.75rem; }
                 .tv-pre__timer { margin-top: 0.9rem; }
                 .tv-pre__number { font-size: 16rem; }
@@ -829,6 +983,17 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             }
         }
     }
+}
+
+@keyframes tv-show-in {
+    from { opacity: 0; translate: 0 1.5rem; }
+    to   { opacity: 1; translate: 0 0; }
+}
+
+@keyframes tv-final-thump {
+    0%   { opacity: 0; scale: 1.5; }
+    30%  { opacity: 1; scale: 1; }
+    100% { opacity: 1; scale: 0.94; }
 }
 
 @keyframes tv-art-in {

@@ -660,6 +660,10 @@ export const Settings: React.FC = () => {
                     {' · '}
                     <a href="#leaderboard" className="underline font-semibold text-white">Leaderboard</a>
                   </p>
+                  <p className="pre-show-link text-white/80 text-center text-xs sm:text-sm mt-1">
+                    TV mode plays a pre-show on the day.{' '}
+                    <a href="/?preshow=12#tv" target="_blank" rel="noopener" className="underline font-semibold text-white">Try it with 12 minutes to go</a>
+                  </p>
                 </div>
               )
             ) : (

@@ -8,6 +8,11 @@ wall, so the page loads a handful of WebP files instead of ~1,000 full-size cove
 
     python3 scripts/build-art-wall.py song-catalogue.json
 
+It also shrinks every cover to its own small file in public/covers/, which the TV's pre-show uses
+(TvPreShow.tsx), as ten full-size covers at once are too much for a Chromecast. For just those:
+
+    python3 scripts/build-art-wall.py song-catalogue.json --covers-only
+
 The JSON is a list of songs with a "thumbnail" URL (the Settings → Songs import format, or an export
 of the songs table). Writes public/art-wall/row-<n>.webp and src/data/artWall.json (the rows ArtWall.tsx draws).
 Needs Pillow (pip install pillow).
@@ -30,6 +35,7 @@ FACE_OFFS = [
 ]
 COVERS = 'https://www.abc.net.au/triplej/albums/'
 FACE_OFF_TILE = 320
+COVER_SIZE = 240   # px, the pre-show's small covers
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'public' / 'art-wall'
 MANIFEST = ROOT / 'src' / 'data' / 'artWall.json'
@@ -56,9 +62,28 @@ def build_face_offs():
         strip.paste(t, (i * FACE_OFF_TILE, 0))
     strip.save(OUT / 'face-offs.webp', 'WEBP', quality=72, method=6)
 
+def build_covers(urls):
+    out = ROOT / 'public' / 'covers'
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob('*.webp'):
+        old.unlink()
+    def one(url):
+        tile = fetch(url, COVER_SIZE)
+        if tile is None:
+            return 0
+        # Same name as smallCoverUrl in src/utils/preShow.ts works out
+        name = url.rsplit('/', 1)[-1].rsplit('.', 1)[0]
+        tile.save(out / f'{name}.webp', 'WEBP', quality=62, method=6)
+        return 1
+    with ThreadPoolExecutor(16) as pool:
+        print(sum(pool.map(one, urls)), 'small covers ->', out)
+
 def main():
     songs = json.load(open(sys.argv[1]))
     urls = sorted({s['thumbnail'] for s in songs if s.get('thumbnail')})
+    build_covers(urls)
+    if '--covers-only' in sys.argv:
+        return
     # Same order every run (so rebuilding doesn't churn the files), but artists mixed across rows
     random.Random(2026).shuffle(urls)
     with ThreadPoolExecutor(16) as pool:
