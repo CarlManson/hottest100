@@ -12,7 +12,7 @@ const isAppleDevice = () =>
  * Corner controls for TV mode: Cast, full screen, install, and a "Show on your TV" guide.
  * They fade out when the pointer is still so they don't sit on the big screen.
  */
-export const TvScreenControls: React.FC<{ groupKey: string | null; raised?: boolean }> = ({ groupKey, raised }) => {
+export const TvScreenControls: React.FC<{ groupKey: string | null; hiddenPartyIds: string; raised?: boolean }> = ({ groupKey, hiddenPartyIds, raised }) => {
   const cast = useSyncExternalStore(castStore.subscribe, castStore.getSnapshot);
   const canInstall = useSyncExternalStore(installPromptStore.subscribe, installPromptStore.getSnapshot);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -20,7 +20,7 @@ export const TvScreenControls: React.FC<{ groupKey: string | null; raised?: bool
   const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement);
 
   useEffect(() => { startCast(); }, []);
-  useEffect(() => { setCastGroup(groupKey); }, [groupKey]);
+  useEffect(() => { setCastGroup(groupKey, hiddenPartyIds); }, [groupKey, hiddenPartyIds]);
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement);

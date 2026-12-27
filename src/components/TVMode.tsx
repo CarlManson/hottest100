@@ -44,7 +44,9 @@ export const TVMode: React.FC = () => {
     };
   }, []);
 
-  const { visibleMembers, selectedGroups, groupKey } = useGroupView();
+  const { visibleMembers: partyMembers, selectedGroups, groupKey, partyMissing, partyUnavailable } = useGroupView();
+  // Asked for a party this screen can't see: nobody, never other parties' mates
+  const visibleMembers = useMemo(() => (partyMissing ? [] : partyMembers), [partyMissing, partyMembers]);
   const membersWithPicks = visibleMembers.filter((m) => m.votes.length > 0 || !!m.winnerSongId);
   const pickers = useMemo(() => pickersBySong(visibleMembers), [visibleMembers]);
 
@@ -52,7 +54,16 @@ export const TVMode: React.FC = () => {
   const onCastReceiver = useMemo(() => isCastReceiver(), []);
   useWakeLock(!onCastReceiver);
   const screenControls = onCastReceiver ? null : (
-    <TvScreenControls groupKey={groupKey} raised={rehearsal.active} />
+    <TvScreenControls
+      groupKey={groupKey}
+      hiddenPartyIds={selectedGroups.filter(g => g.hidden).map(g => g.id).join(',')}
+      raised={rehearsal.active}
+    />
+  );
+  const partyNotice = (
+    <p className="tv-party-notice">
+      This party can't be shown here. If it's a hidden one, log in on your phone and cast it again.
+    </p>
   );
   const leaderboard = getLeaderboard(visibleMembers, countdownResults, hottest200Results);
   const totalResults = countdownResults.length + hottest200Results.length;
@@ -227,6 +238,8 @@ export const TVMode: React.FC = () => {
               ))}
             </div>
 
+            {partyUnavailable && partyNotice}
+
             {/* Only mates who've picked something, and only once there are songs to pick from */}
             {songs.length > 0 && membersWithPicks.length > 0 && (
               <div className="tv-pre__mates">
@@ -332,6 +345,7 @@ export const TVMode: React.FC = () => {
         {/* Right: the standings, then the songs just before this one */}
         <div className="tv-live__board">
           <div ref={rightFitRef} className="tv-fit tv-live__board-inner">
+            {partyUnavailable && partyNotice}
             {leaderboard.length > 0 && (
               <TvStandings
                 entries={leaderboard.map((e) => ({

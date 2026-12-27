@@ -11,6 +11,8 @@ import { fetchAllRows } from '../utils/fetchAllRows';
 import { AVATAR_BUCKET, newAvatarPath } from '../utils/avatar';
 import { publicSeason } from '../utils/groups';
 import { cleanMateName } from '../utils/mateName';
+import { isCastReceiver } from '../utils/cast';
+import { readTvPass } from '../utils/tvPass';
 import type { AvatarImage } from '../utils/avatarImage';
 
 interface AppContextType extends AppState {
@@ -172,6 +174,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       })
       .subscribe();
 
+    // Live updates leave out hidden parties here, even with a TV pass, so a TV showing one checks each minute
+    const tvPassTimer = isCastReceiver()
+      ? window.setInterval(() => { if (readTvPass()) void refreshMates(); }, 60_000)
+      : undefined;
+
     // Each login sees its own hidden parties, so fetch again when someone logs in or out
     let sessionUserId: string | null | undefined;
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -183,6 +190,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
 
     return () => {
+      window.clearInterval(tvPassTimer);
       authListener.subscription.unsubscribe();
       visibilitySubscription.unsubscribe();
       groupsSubscription.unsubscribe();
@@ -448,6 +456,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     ]);
     setGroupsHiddenAvailable(!hiddenRes.error);
     setGroupsClosedAvailable(!closedRes.error);
+
+    // A dropped connection on a TV that's already showing a party: keep showing it until the next check
+    if ((groupsRes.error || membersRes.error) && readTvPass()) return [];
 
     // Tables not created yet: hide group features rather than erroring
     if (groupsRes.error || membersRes.error) {

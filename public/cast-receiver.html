@@ -14,16 +14,21 @@
   <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
 </head>
 <body>
-  <iframe id="tv" title="Fairest 100 TV mode" src="/?receiver=cast#tv"></iframe>
+  <iframe id="tv" title="Fairest 100 TV mode" ></iframe>
   <video id="keepawake" muted playsinline aria-hidden="true"></video>
   <script>
     (function () {
       var NAMESPACE = 'urn:x-cast:au.fairest100.tv';
       var frame = document.getElementById('tv');
-      var currentGroup = null;
+      var currentGroup; // not set until the phone says which party to show
+      // Lets TV mode (in the iframe) read a hidden party: src/utils/tvPass.ts
+      window.fairestTvPass = null;
 
-      function show(group) {
-        if (group === currentGroup) return;
+      function show(group, pass) {
+        // Same party again (the phone reconnected): no need to reload, just take the newer pass
+        var needsReload = group !== currentGroup || (pass && !window.fairestTvPass);
+        if (pass || group !== currentGroup) window.fairestTvPass = pass;
+        if (!needsReload) return;
         currentGroup = group;
         var params = new URLSearchParams({ receiver: 'cast' });
         if (group) params.set('group', group);
@@ -33,8 +38,11 @@
       var context = cast.framework.CastReceiverContext.getInstance();
       context.addCustomMessageListener(NAMESPACE, function (event) {
         var data = event.data || {};
-        show(typeof data.group === 'string' && data.group ? data.group : null);
+        show(typeof data.group === 'string' && data.group ? data.group : null,
+          typeof data.pass === 'string' && data.pass ? data.pass : null);
       });
+      // Wait for the phone, so other parties never flash up first. If it says nothing, show everyone
+      setTimeout(function () { if (currentGroup === undefined) show(null, null); }, 15000);
 
       // Keep the TV awake: Google TV puts its screensaver up when nothing is "playing", so play a
       // silent 10-minute clip (public/cast-keepawake.mp4, the TV mode background colour) on repeat

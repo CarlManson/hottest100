@@ -2,6 +2,7 @@
 // that TV mode subscribes to. The receiver lives at /cast-receiver.html.
 
 import { brand } from '../config/brand';
+import { supabase } from '../lib/supabase';
 
 /** Custom message channel shared with public/cast-receiver.html. */
 export const CAST_NAMESPACE = 'urn:x-cast:au.fairest100.tv';
@@ -45,6 +46,7 @@ const castWindow = () => window as unknown as CastWindow;
 let snapshot: CastSnapshot = { status: 'unsupported', deviceName: null };
 let started = false;
 let groupKey: string | null = null;
+let hiddenIds = '';
 const listeners = new Set<() => void>();
 
 const setSnapshot = (next: Partial<CastSnapshot>) => {
@@ -82,10 +84,27 @@ const mapState = (state: string): CastStatus => {
 
 const context = () => castWindow().cast?.framework.CastContext.getInstance() ?? null;
 
-const sendGroup = () => {
+/** The TV isn't logged in, so it needs a pass to see hidden parties */
+const makePass = async (partyIds: string): Promise<string | null> => {
+  if (!partyIds) return null;
+  try {
+    const { data, error } = await supabase.rpc('make_tv_pass' as never, { parties: partyIds.split(',') } as never);
+    if (error) console.error('Could not make a TV pass:', error);
+    return typeof data === 'string' ? (data as string) : null;
+  } catch {
+    return null;
+  }
+};
+
+const sendGroup = async () => {
+  const group = groupKey;
+  const partyIds = hiddenIds;
+  const pass = await makePass(partyIds);
+  // Another party was picked meanwhile: that one gets sent instead
+  if (group !== groupKey || partyIds !== hiddenIds) return;
   const session = context()?.getCurrentSession();
   if (!session) return;
-  session.sendMessage(CAST_NAMESPACE, { group: groupKey }).catch(() => {
+  session.sendMessage(CAST_NAMESPACE, { group, pass }).catch(() => {
     // The TV keeps showing whatever it had; nothing useful to do here
   });
 };
@@ -113,7 +132,7 @@ function init() {
   ctx.addEventListener(framework.CastContextEventType.CAST_STATE_CHANGED, syncFromContext);
   ctx.addEventListener(framework.CastContextEventType.SESSION_STATE_CHANGED, event => {
     if (event.sessionState === framework.SessionState.SESSION_STARTED || event.sessionState === framework.SessionState.SESSION_RESUMED) {
-      sendGroup();
+      void sendGroup();
     }
     syncFromContext();
   });
@@ -152,9 +171,13 @@ export function requestCast() {
   });
 }
 
-/** Tell the TV which group to show. Sent now if casting, and again whenever a session starts. */
-export function setCastGroup(key: string | null) {
-  if (key === groupKey) return;
+/**
+ * Tell the TV which group to show. Sent now if casting, and again whenever a session starts.
+ * hiddenPartyIds: the ids of any hidden parties in it, comma separated ("" for none).
+ */
+export function setCastGroup(key: string | null, hiddenPartyIds: string) {
+  if (key === groupKey && hiddenPartyIds === hiddenIds) return;
   groupKey = key;
-  if (snapshot.status === 'connected') sendGroup();
+  hiddenIds = hiddenPartyIds;
+  if (snapshot.status === 'connected') void sendGroup();
 }

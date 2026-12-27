@@ -216,7 +216,7 @@
 
         // ?group= can name several parties ("work,family"): show anyone in any of them, once
         var members = d.members, group = null;
-        if (groupKeys.length && d.groups) {
+        if (groupKeys.length) {
           var picked = {}, names = [];
           for (i = 0; i < d.groups.length; i++) {
             for (j = 0; j < groupKeys.length; j++) {
@@ -235,6 +235,10 @@
             }
             members = [];
             for (i = 0; i < d.members.length; i++) if (inGroup[d.members[i].id]) members.push(d.members[i]);
+          } else {
+            // Hidden, deleted or empty: show nobody, never other parties' mates (as in TVMode.tsx)
+            group = { name: "This party can't be shown here" };
+            members = [];
           }
         }
 

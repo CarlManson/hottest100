@@ -85,6 +85,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           <p>
             The exception is a hidden party. Only people logged in and in that party, plus whoever runs the site, can see
             it and its mates. Anyone who's also in a party that isn't hidden can still be seen by everyone.
+            If someone who can see a hidden party casts it to a TV, that TV can show it for up to 3 days.
           </p>
           <p>Adding mates? Check they're happy with the name and picture you give them.</p>
         </Section>

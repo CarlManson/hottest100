@@ -556,6 +556,16 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     // Pre-countdown: logo, a big timer and who's in
     // ------------------------------------------------------------------------------------------
 
+    // Asked to show a party this screen can't see
+    .tv-party-notice {
+        max-width: 34rem;
+        margin: 2.5rem auto 0;
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: white;
+    }
+
     .tv-pre-countdown {
         min-height: 100vh;
         display: flex;
