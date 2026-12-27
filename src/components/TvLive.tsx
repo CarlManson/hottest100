@@ -138,6 +138,9 @@ export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdow
   const jointChampions = steps.filter((s) => s.rank === 1).reduce((n, s) => n + s.entries.length, 0) > 1;
   const field = entries.filter((e) => !onPodium.has(e.member.id));
   const crowded = field.length > 10;
+  // Never three columns: under a three-step podium they read as belonging to the steps. The shrunk
+  // block is laid out wider to make room (useFitToBox)
+  const columns = field.length > 50 ? 6 : field.length > 36 ? 5 : 4;
 
   const delta = (id: string) =>
     bumps.has(id) ? <span key={bumpId} className="score-delta">+{bumps.get(id)}</span> : null;
@@ -204,7 +207,7 @@ export const TvStandings: React.FC<StandingsProps> = ({ entries, songs, countdow
       )}
 
       {showField && field.length > 0 && (
-        <ol className={`tv-field ${crowded ? 'is-crowded' : ''}`}>
+        <ol className={`tv-field ${crowded ? 'is-crowded' : ''}`} style={{ '--tv-field-cols': columns } as React.CSSProperties}>
           {field.map((e) => (
             <li key={e.member.id} className={`tv-field__row ${bumps.has(e.member.id) ? 'score-bump' : ''}`}>
               <span className="tv-field__rank">{e.score > 0 ? e.rank : '–'}</span>

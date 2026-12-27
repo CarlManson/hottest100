@@ -8,6 +8,9 @@
 ### Added — The final commentary names everyone on zero
 - When the #1 lands (and at #101 after a Hottest 200), the line under the standings on Home and TV mode also names mates whose picks all missed, and mates who never picked a song
 
+### Changed — TV mode's standings use the whole width
+- With more than 10 mates under the podium, the list goes four across (five or six for very big parties) and fills the space beside the song, with bigger text. It's never three across, which looked like each column belonged to the podium step above it
+
 ### Fixed — Long titles and the #1 quip on Home and TV mode
 - "[Ft. …]" and other square-bracket extras at the end of a title sit on a smaller line under it, so long titles aren't cut off (fairest100.au/tv too)
 - The quip for the #1 song shows in full on TV mode

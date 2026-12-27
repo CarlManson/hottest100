@@ -39,7 +39,7 @@ export const TVMode: React.FC = () => {
   const secondsLeft = useSecondsLeft(startsAt);
   // Shrinks the song + standings column if it would run past the bottom of the TV
   const leftFitRef = useFitToBox<HTMLDivElement>();
-  const rightFitRef = useFitToBox<HTMLDivElement>();
+  const rightFitRef = useFitToBox<HTMLDivElement>({ fillWidth: true });
   const preCountdownFitRef = useFitToBox<HTMLDivElement>();
 
   // Add data-display-mode attribute to body when TV mode is active
