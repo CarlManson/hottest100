@@ -33,7 +33,9 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --tv-safe-y: 4.5vh;
     --tv-safe-x: 3.5vw;
     // The heat colour, punchier than --accent-col-light but still bright enough on the dark water
-    --tv-heat: hsl(from var(--accent-col-base, #{$tv-cyan}) h 95% 62%);
+    // Blues and violets look far darker than other hues at the same lightness, so they're lifted (most
+    // at 248°, around #150) to stay readable: at least 4.5:1 nearly everywhere. tv/index.html repeats this
+    --tv-heat: hsl(from var(--accent-col-base, #{$tv-cyan}) h 95% calc((62 + 16 * max(0, 1 - max(h - 248, 248 - h) / 48)) * 1%));
 
     .tv-screen { min-height: 100vh; background: #0f1f5c; color: white; }
 
