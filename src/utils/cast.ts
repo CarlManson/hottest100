@@ -3,6 +3,7 @@
 
 import { brand } from '../config/brand';
 import { supabase } from '../lib/supabase';
+import { preShowPreviewMinutes } from './preShow';
 
 /** Custom message channel shared with public/cast-receiver.html. */
 export const CAST_NAMESPACE = 'urn:x-cast:au.fairest100.tv';
@@ -104,7 +105,7 @@ const sendGroup = async () => {
   if (group !== groupKey || partyIds !== hiddenIds) return;
   const session = context()?.getCurrentSession();
   if (!session) return;
-  session.sendMessage(CAST_NAMESPACE, { group, pass }).catch(() => {
+  session.sendMessage(CAST_NAMESPACE, { group, pass, preShow: preShowPreviewMinutes() }).catch(() => {
     // The TV keeps showing whatever it had; nothing useful to do here
   });
 };

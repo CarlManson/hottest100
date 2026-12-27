@@ -10,10 +10,12 @@
 //      Phones fetch the public key with { action: 'public-key' }. Supabase secrets VAPID_PUBLIC_KEY /
 //      VAPID_PRIVATE_KEY / VAPID_SUBJECT override the stored pair if set.
 //   3. supabase functions deploy send-push
+//   4. supabase-add-countdown-reminder.sql, for the reminder an hour before the countdown. The database
+//      calls { action: 'reminder' } then, with no login: it only ever sends in that window, and once.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
-import { planPush, type PlanMember, type PlanResult } from '../_shared/pushPlan.ts';
+import { planPush, reminderFor, reminderKey, reminderMinutes, type PlanMember, type PlanResult } from '../_shared/pushPlan.ts';
 import { fetchAllRows } from '../_shared/fetchAllRows.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -65,6 +67,76 @@ async function callerHasRole(req: Request): Promise<boolean> {
   return !error && (data === 'admin' || data === 'host');
 }
 
+type Db = ReturnType<typeof createClient>;
+interface Alert { title: string; body: string; tag: string }
+
+/** Sends each phone the alerts `alertsFor` gives it, and forgets phones that have gone */
+async function sendAll(db: Db, alertsFor: (memberId: string | null) => Alert[]) {
+  const { data: subs, error } = await fetchAllRows((from, to) =>
+    db.from('push_subscriptions').select('endpoint, p256dh, auth, member_id').order('endpoint').range(from, to));
+  if (error) throw error;
+  let sent = 0;
+  const gone: string[] = [];
+  await Promise.all(
+    (subs ?? []).flatMap((s) =>
+      alertsFor(s.member_id).map(async ({ title, body, tag }) => {
+        try {
+          await webpush.sendNotification(
+            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+            JSON.stringify({ title, body, tag }),
+            { TTL: 60 * 30, urgency: 'high' },
+          );
+          sent++;
+        } catch (error) {
+          const status = (error as { statusCode?: number }).statusCode;
+          // The phone unsubscribed or the browser dropped it: forget it
+          if (status === 404 || status === 410) gone.push(s.endpoint);
+          else console.error('Push failed', status, (error as Error).message);
+        }
+      }),
+    ),
+  );
+  if (gone.length > 0) await db.from('push_subscriptions').delete().in('endpoint', gone);
+  return { sent, removed: gone.length };
+}
+
+/** The reminder an hour before the countdown. Anyone can call it, so it decides for itself if it's time. */
+async function sendReminder(db: Db) {
+  const [dateRes, resultsRes] = await Promise.all([
+    db.from('app_settings').select('value').eq('key', 'countdown_date').maybeSingle(),
+    db.from('countdown_results').select('id', { count: 'exact', head: true }),
+  ]);
+  if (dateRes.error || resultsRes.error) return json({ error: (dateRes.error ?? resultsRes.error)!.message }, 500);
+  const startsAt = typeof dateRes.data?.value === 'string' ? Date.parse(dateRes.data.value) : NaN;
+  const minutes = reminderMinutes(startsAt, Date.now(), resultsRes.count ?? 0);
+  if (minutes === null) return json({ sent: 0, reason: 'Not reminder time' });
+
+  const [membersRes, votesRes] = await Promise.all([
+    fetchAllRows((from, to) => db.from('family_members').select('*').order('id').range(from, to)),
+    fetchAllRows((from, to) => db.from('votes').select('family_member_id, song_id').order('id').range(from, to)),
+  ]);
+  if (membersRes.error || votesRes.error) return json({ error: ((membersRes.error ?? votesRes.error) as Error).message }, 500);
+  const members = membersRes.data!.map((m) => ({
+    id: m.id,
+    name: m.name,
+    winnerSongId: m.winner_song_id ?? null,
+    userId: m.user_id ?? null,
+    ownerId: m.owner_id ?? null,
+    votes: votesRes.data!.filter((v) => v.family_member_id === m.id),
+  }));
+
+  // Claimed last, so a failed read above leaves it for the next try
+  const { data: claimed, error: claimError } = await db
+    .from('push_log')
+    .upsert([{ key: reminderKey(startsAt) }], { onConflict: 'key', ignoreDuplicates: true })
+    .select('key');
+  if (claimError) return json({ error: claimError.message }, 500);
+  if (!claimed?.length) return json({ sent: 0, reason: 'Already sent' });
+  return json(await sendAll(db, (memberId) => [
+    { ...reminderFor(members.find((m) => m.id === memberId), members, minutes), tag: 'countdown-reminder' },
+  ]));
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
@@ -77,10 +149,12 @@ Deno.serve(async (req) => {
     return vapid?.publicKey ? json({ publicKey: vapid.publicKey }) : json({ error: 'No keys' }, 500);
   }
 
-  if (!(await callerHasRole(req))) return json({ error: 'Admin or Host login required' }, 403);
+  const isReminder = body?.action === 'reminder';
+  if (!isReminder && !(await callerHasRole(req))) return json({ error: 'Admin or Host login required' }, 403);
   const vapid = await vapidKeys(db);
   if (!vapid?.publicKey || !vapid.privateKey) return json({ error: 'VAPID keys not set' }, 500);
   webpush.setVapidDetails(vapid.subject!, vapid.publicKey, vapid.privateKey);
+  if (isReminder) return sendReminder(db);
 
   const [resultsRes, songsRes, membersRes, votesRes, logRes, hiddenRes] = await Promise.all([
     // Each table is read in pages: the API stops at 1,000 rows per request
@@ -121,34 +195,8 @@ Deno.serve(async (req) => {
   const toSend = plan.messages.filter((m) => mine.has(m.key));
   if (toSend.length === 0) return json({ sent: 0 });
 
-  const { data: subs, error: subsError } = await fetchAllRows((from, to) =>
-    db.from('push_subscriptions').select('endpoint, p256dh, auth, member_id').order('endpoint').range(from, to));
-  if (subsError) return json({ error: (subsError as Error).message }, 500);
+  const { sent, removed } = await sendAll(db, (memberId) =>
+    toSend.filter((message) => message.to === 'all' || (memberId && message.to.includes(memberId))));
 
-  let sent = 0;
-  const gone: string[] = [];
-  await Promise.all(
-    toSend.flatMap((message) =>
-      (subs ?? [])
-        .filter((s) => message.to === 'all' || (s.member_id && message.to.includes(s.member_id)))
-        .map(async (s) => {
-          try {
-            await webpush.sendNotification(
-              { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-              JSON.stringify({ title: message.title, body: message.body, tag: message.tag }),
-              { TTL: 60 * 30, urgency: 'high' },
-            );
-            sent++;
-          } catch (error) {
-            const status = (error as { statusCode?: number }).statusCode;
-            // The phone unsubscribed or the browser dropped it: forget it
-            if (status === 404 || status === 410) gone.push(s.endpoint);
-            else console.error('Push failed', status, (error as Error).message);
-          }
-        }),
-    ),
-  );
-  if (gone.length > 0) await db.from('push_subscriptions').delete().in('endpoint', gone);
-
-  return json({ sent, alerts: toSend.map((m) => m.key), removed: gone.length });
+  return json({ sent, alerts: toSend.map((m) => m.key), removed });
 });

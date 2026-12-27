@@ -4,6 +4,7 @@ import { getTipScorers, joinNames } from './winnerPick';
 import { brand } from '../config/brand';
 import { isMobileDevice } from '../hooks/useIsMobile';
 import { useMyMate } from '../hooks/useMyMate';
+import { REMIND_FROM_MINUTES, reminderFor, reminderMinutes } from '../../supabase/functions/_shared/pushPlan';
 import { pushActive, pushSupported, subscribePush, unsubscribePush } from './push';
 
 const STORAGE_KEY = 'song_alerts_enabled';
@@ -141,6 +142,26 @@ export function useResultNotifications(
     const timer = setTimeout(notifyStart, wait);
     return () => clearTimeout(timer);
   }, [countdownDate, notifyStart]);
+
+  // An hour before: what's left to pick. The mates are read when it fires, not when it's set.
+  const latest = useRef({ member, familyMembers, resultCount: 0 });
+  useEffect(() => {
+    latest.current = { member, familyMembers, resultCount: countdownResults.length + hottest200Results.length };
+  });
+  useEffect(() => {
+    if (!countdownDate) return;
+    const startsAt = countdownDate.getTime();
+    const wait = startsAt - REMIND_FROM_MINUTES * 60_000 - Date.now();
+    if (wait <= 0 || wait > MAX_TIMER_MS) return;
+    const timer = setTimeout(() => {
+      const { member: mate, familyMembers: mates, resultCount } = latest.current;
+      const minutes = reminderMinutes(startsAt, Date.now(), resultCount);
+      if (minutes === null) return;
+      const { title, body } = reminderFor(mate, mates, minutes);
+      notify(title, { body, tag: 'countdown-reminder' });
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [countdownDate, notify]);
 
   useEffect(() => {
     const lists = [countdownResults, hottest200Results];

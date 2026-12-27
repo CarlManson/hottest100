@@ -3,7 +3,17 @@
 ## [Unreleased] - 2026-12-25
 
 ### Action needed
-- Nothing right now. Every SQL file this version needs has been run (`supabase-add-tv-passes.sql` on 27 Dec 2026)
+- Run `supabase-add-countdown-reminder.sql` before the countdown, for the phone reminder an hour before it. Every other SQL file this version needs has been run
+
+### Added — A pre-show on the TV on countdown day
+- For the last 12 hours, TV mode shows slides under the timer: crowd favourites, who's tipped what, the two mates who think most alike, and whoever's list is most unlike anyone else's. It's all from the party on the TV
+- A mate gets their own slide only when there's something worth saying about their top 10, such as three songs by one artist, all ten Australian, or a winner tip they left out of their own list. With nothing worth showing, the list of names stays
+- **Last call:** in the last 2 hours, the TV names anyone short of 10 songs or without a winner tip
+- **Final minutes:** the timer heats up through the colours over the last 10 minutes, the last minute is one big number, and the last 10 seconds fill the screen
+- Settings → Event has a link to try it before the day (`/?preshow=12#tv`, any number of minutes). It works when cast too
+
+### Added — A reminder an hour before the countdown
+- Phones with song alerts on get a reminder about an hour before, saying what that mate still has to pick, and which of their other mates aren't finished. Undo with `supabase-remove-countdown-reminder.sql`
 
 ### Changed — TV mode's timer is bigger before the countdown
 - The timer is much bigger on a TV, and stays that way however many mates are in
