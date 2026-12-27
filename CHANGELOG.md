@@ -3,7 +3,7 @@
 ## [Unreleased] - 2026-12-25
 
 ### Action needed
-- Run `supabase-add-tv-passes.sql` in the Supabase SQL Editor so hidden parties can be cast to a TV
+- Nothing right now. Every SQL file this version needs has been run (`supabase-add-tv-passes.sql` on 27 Dec 2026)
 
 ### Fixed — Casting a hidden party showed other parties' mates
 - The TV isn't logged in, so it couldn't see the hidden party and showed everyone else instead. Now the phone gives the TV a pass for just the party being cast, which works for 3 days. Undo with `supabase-remove-tv-passes.sql`
