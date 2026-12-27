@@ -879,12 +879,19 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             // Lots of mates: four to six across, a little tighter
             &.is-crowded {
                 grid-template-columns: repeat(var(--tv-field-cols, 4), minmax(0, 1fr));
-                column-gap: 2rem;
+                column-gap: 1.5rem;
 
-                .tv-field__row { padding: 0.35rem 0; gap: 0.6rem; grid-template-columns: 1.8rem minmax(0, 1fr) auto; }
-                .tv-field__name { font-size: 1.35rem; }
-                .tv-field__score { font-size: 1.7rem; }
-                .tv-field__meta { font-size: 0.85rem; }
+                .tv-field__row { padding: 0.35rem 0; gap: 0.4rem; grid-template-columns: 1.45rem minmax(0, 1fr) auto; }
+                .tv-field__name { font-size: 1.3rem; }
+                .tv-field__avatar { --avatar-size: 1.8em; }
+                // Hottest 200 scores run to four digits
+                .tv-field__score { font-size: 1.5rem; }
+                .tv-field__meta { font-size: 0.85rem; container-type: inline-size; }
+
+                // No room for the tipped song's name: just where it landed or what it earned
+                @container (max-width: 11rem) {
+                    .tv-pick-badge .truncate:not(:last-child) { display: none; }
+                }
             }
         }
 
