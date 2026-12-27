@@ -5,6 +5,14 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-tv-passes.sql` on 27 Dec 2026)
 
+### Changed — TV mode's timer is bigger before the countdown
+- The timer is much bigger on a TV, and stays that way however many mates are in
+- With more than 8 mates, the names spread across the whole screen in 3 to 5 columns, with each nickname under the name. The logo moves to the corner to make room
+- The timer no longer runs off the sides on phones
+
+### Fixed — Initials off-centre on some TVs
+- The letters in the round avatars sat to one side on a real TV when the list was long. They're drawn a different way now
+
 ### Fixed — Casting a hidden party showed other parties' mates
 - The TV isn't logged in, so it couldn't see the hidden party and showed everyone else instead. Now the phone gives the TV a pass for just the party being cast, which works for 3 days. Undo with `supabase-remove-tv-passes.sql`
 - If a TV still can't see the party it was asked for, it says so and shows nobody. That goes for fairest100.au/tv too
