@@ -3,7 +3,7 @@
 ## [Unreleased] - 2026-12-25
 
 ### Action needed
-- Run `supabase-add-countdown-reminder.sql` before the countdown, for the phone reminder an hour before it. Every other SQL file this version needs has been run
+- Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
 ### Added — A pre-show on the TV on countdown day
 - For the last 12 hours, TV mode shows slides under the timer: crowd favourites, who's tipped what, the two mates who think most alike, and whoever's list is most unlike anyone else's. It's all from the party on the TV
