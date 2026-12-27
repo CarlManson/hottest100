@@ -3,7 +3,12 @@
 ## [Unreleased] - 2026-12-25
 
 ### Action needed
-- Nothing right now. Every SQL file this version needs has been run (`supabase-add-explorer-locks.sql` on 25 Dec 2026)
+- Run `supabase-add-tv-passes.sql` in the Supabase SQL Editor so hidden parties can be cast to a TV
+
+### Fixed — Casting a hidden party showed other parties' mates
+- The TV isn't logged in, so it couldn't see the hidden party and showed everyone else instead. Now the phone gives the TV a pass for just the party being cast, which works for 3 days. Undo with `supabase-remove-tv-passes.sql`
+- If a TV still can't see the party it was asked for, it says so and shows nobody. That goes for fairest100.au/tv too
+- The TV waits for the phone to say which party to show, so other mates don't flash up first
 
 ### Changed — Clips in Face-off pick up where you left them
 - Play one song, then the other, and going back to the first carries on from where it stopped instead of starting over. A new pair always starts fresh

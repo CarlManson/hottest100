@@ -47,7 +47,7 @@ const setSelectedKeys = (keys: string[]) => {
  * Shared across components so the home page, breakdown modal and TV stay in sync.
  */
 export function useGroupView() {
-  const { groups, groupsAvailable, familyMembers } = useApp();
+  const { groups, groupsAvailable, familyMembers, loading } = useApp();
   const key = useSyncExternalStore(subscribe, () => selectedKey);
 
   // A group with none of this season's members has nothing to show
@@ -59,6 +59,10 @@ export function useGroupView() {
   // The one party picked, or null for everyone or several parties
   const selectedGroup = selectedGroups.length === 1 ? selectedGroups[0] : null;
   const visibleMembers = membersInGroups(familyMembers, selectedGroups);
+  // A link or Cast asked for parties this screen can't show (hidden, deleted or empty). TV mode shows
+  // nobody then, rather than everyone, and says so once loading is done.
+  const partyMissing = selectedGroups.length === 0 && key !== '' && new URLSearchParams(window.location.search).has('group');
+  const partyUnavailable = partyMissing && !loading;
   // For links and Cast: "work,family", or null for everyone
   const groupKey = selectedGroups.length ? selectedGroups.map(g => groupSlug(g.name)).join(',') : null;
 
@@ -80,5 +84,5 @@ export function useGroupView() {
     setSelectedKeys(many && all.every(k => next.includes(k)) ? [] : next);
   };
 
-  return { groups: activeGroups, selectedGroups, selectedGroup, selectGroup, toggleGroup, visibleMembers, groupKey };
+  return { groups: activeGroups, selectedGroups, selectedGroup, selectGroup, toggleGroup, visibleMembers, groupKey, partyMissing, partyUnavailable };
 }
