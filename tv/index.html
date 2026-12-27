@@ -273,7 +273,9 @@
 
       function heatLight(position) {
         var progress = ((201 - position) / 2 - 1) / 99;
-        return 'hsl(' + Math.round(190 + 190 * progress) % 360 + ', 95%, 62%)';
+        var hue = Math.round(190 + 190 * progress) % 360;
+        // Blues look darker than other hues, so they're lifted, as --tv-heat in _tv.scss
+        return 'hsl(' + hue + ', 95%, ' + Math.round(62 + 16 * Math.max(0, 1 - Math.abs(hue - 248) / 48)) + '%)';
       }
 
       function colourScores(accent) {

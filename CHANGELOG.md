@@ -12,6 +12,9 @@
 - With more than 10 mates under the podium, the list goes four across (five or six for very big parties) and fills the space beside the song, with bigger text. It's never three across, which looked like each column belonged to the podium step above it
 - In that list, winner tips that have landed show just the result ("#2 +20") when there's no room for the song's name, and four-digit Hottest 200 scores no longer cover them
 
+### Fixed — Hard-to-read scores halfway through the Hottest 200
+- Scores and picker names turned dark blue on dark blue around #150. The blues and violets are brighter now on TV mode, Home and fairest100.au/tv; the other colours haven't changed
+
 ### Fixed — Long titles and the #1 quip on Home and TV mode
 - "[Ft. …]" and other square-bracket extras at the end of a title sit on a smaller line under it, so long titles aren't cut off (fairest100.au/tv too)
 - The quip for the #1 song shows in full on TV mode
