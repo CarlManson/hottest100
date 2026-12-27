@@ -8,8 +8,11 @@ const TV_LAYOUT_QUERY = '(min-width: 1024px)';
  * off the bottom of the screen. The transform doesn't change layout, so measuring the
  * content's natural height can't feed back into itself. Phones (stacked, scrolling layout)
  * are left alone.
+ *
+ * `fillWidth` lays a shrunk block out wider by the same amount, so it still spans its parent
+ * instead of leaving gaps at the sides (needs a transform-origin on the left).
  */
-export function useFitToBox<T extends HTMLElement>() {
+export function useFitToBox<T extends HTMLElement>({ fillWidth = false } = {}) {
   // A callback ref, so the effect runs again when TV mode swaps layouts (pre-countdown → live)
   const [el, ref] = useState<T | null>(null);
 
@@ -23,6 +26,7 @@ export function useFitToBox<T extends HTMLElement>() {
     const fit = () => {
       frame = 0;
       let scale = 1;
+      if (fillWidth) el.style.setProperty('width', '');
       if (media.matches) {
         const style = getComputedStyle(box);
         const available = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
@@ -30,6 +34,19 @@ export function useFitToBox<T extends HTMLElement>() {
         if (needed > 0 && available > 0 && needed > available) {
           // A hair under, so rounding never leaves a sliver cut off
           scale = Math.max(0.5, (available / needed) * 0.99);
+          if (fillWidth) {
+            // Extra width can save lines of text, so look for the biggest scale that still fits
+            let low = scale;
+            let high = 1;
+            for (let i = 0; i < 5; i++) {
+              const mid = (low + high) / 2;
+              el.style.setProperty('width', `${100 / mid}%`);
+              if (el.scrollHeight * mid <= available * 0.99) low = mid;
+              else high = mid;
+            }
+            scale = low;
+            el.style.setProperty('width', `${100 / scale}%`);
+          }
         }
       }
       el.style.setProperty('--tv-fit', String(scale));
@@ -58,7 +75,7 @@ export function useFitToBox<T extends HTMLElement>() {
       media.removeEventListener?.('change', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [el]);
+  }, [el, fillWidth]);
 
   return ref;
 }

@@ -830,7 +830,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             transform: scale(var(--tv-fit, 1));
         }
         .tv-live__now .tv-fit { transform-origin: left bottom; }
-        .tv-live__board .tv-fit { transform-origin: center; }
+        .tv-live__board .tv-fit { transform-origin: left center; }
 
         .tv-now {
             &__position { font-size: 12rem; }
@@ -876,9 +876,9 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
             &__score { font-size: 2.1rem; }
             .tv-pick-badge { font-size: 0.9rem; }
 
-            // Lots of mates: three across, a little tighter
+            // Lots of mates: four to six across, a little tighter
             &.is-crowded {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: repeat(var(--tv-field-cols, 4), minmax(0, 1fr));
                 column-gap: 2rem;
 
                 .tv-field__row { padding: 0.35rem 0; gap: 0.6rem; grid-template-columns: 1.8rem minmax(0, 1fr) auto; }
