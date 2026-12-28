@@ -12,7 +12,7 @@ import { isWaiting, setWaiting } from '../utils/explorerGuest';
 import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
 import { onPreviewHeard } from '../utils/previewPlayer';
 import { SongArtwork } from './SongArtwork';
-import { SongLink } from './SongLink';
+import { SongSpotify } from './SongSpotify';
 import { SongRowText } from './SongRowText';
 import { ExplorerBringIn } from './ExplorerBringIn';
 import { ExplorerCopy } from './ExplorerCopy';
@@ -646,7 +646,7 @@ export const Explorer: React.FC<{
       {moving && movingRank && (
         <ExplorerSheet title={moving.title} onClose={() => setMovingId(null)}>
           <p className="explorer-paste-hint">By <strong>{moving.artist}</strong>. {held.has(moving.id) ? 'Locked at' : 'It\'s'} number {movingRank} of {list.songs.length}.</p>
-          <p className="explorer-move-link"><SongLink song={moving} button /></p>
+          <div className="explorer-move-link"><SongSpotify song={moving} /></div>
           {!locked && held.has(moving.id) && (
             <div className="explorer-move-options">
               <button type="button" className="explorer-secondary" onClick={() => { onLock(moving.id); setMovingId(null); }}><Icon name="lock" /> Unlock it</button>

@@ -5,6 +5,11 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Added — Save a song to Spotify's Liked Songs
+- Open a song's row (or its popup in My list) and tap **Save to Liked Songs** to show Spotify's small player there. If you're logged in to Spotify in the same browser, its + saves the song without leaving the page. If not, the + opens the song on Spotify, as the links do
+- The device remembers the player is on, so later songs show it straight away. **Hide player** turns it off again
+- Only in Chrome and browsers built on it. Safari (every browser on an iPhone) and Firefox don't let logins reach a player inside another site, so they keep just the link
+
 ### Added — Face-off cheers
 - Some winning songs now get a random cheer, such as "Banger!", "Pure gold!" or "Crowd goes wild!". About half do while the songs are on their first games, then about one in seven. Bigger moments (a new level, a new number 1, an upset, a streak) still come first
 

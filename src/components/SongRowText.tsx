@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Song } from '../types';
-import { SongLink } from './SongLink';
+import { SongSpotify } from './SongSpotify';
 
 interface Props {
   song: Song;
@@ -14,8 +14,8 @@ interface Props {
 }
 
 /**
- * A song's title and artist in a list. Tapping them opens the row, which shows the whole title and a link to hear the
- * song. The row needs `flex-wrap: wrap` (the `song-row` class), so the link gets a line of its own under everything else.
+ * A song's title and artist in a list. Tapping them opens the row, which shows the whole title and the ways to hear
+ * or save the song on Spotify. The row needs `flex-wrap: wrap` (the `song-row` class), so those get a line of their own under everything else.
  */
 export const SongRowText: React.FC<Props> = ({ song, open, onToggle, className = '', titleClassName = '', artistClassName = '', note }) => (
   <>
@@ -26,6 +26,6 @@ export const SongRowText: React.FC<Props> = ({ song, open, onToggle, className =
         {song.isAustralian && !note && <span className="aus-tag">AUS</span>}
       </span>
     </button>
-    {open && <div className="song-row-more"><SongLink song={song} button missing={<p className="text-xs">No Spotify link for this one.</p>} /></div>}
+    {open && <div className="song-row-more"><SongSpotify song={song} missing={<p className="text-xs">No Spotify link for this one.</p>} /></div>}
   </>
 );
