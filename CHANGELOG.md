@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Added — Save a song on Spotify before Face-off takes it out
+- When Face-off asks to take out a song that keeps losing, the question now has Spotify's player (or the Spotify link, where the player can't show), so you can save the song before it goes. Songs with no Spotify link don't show it
+
 ### Added — Save a song to Spotify's Liked Songs
 - Open a song's row (or its popup in My list) and Spotify's small player is there. If you're logged in to Spotify in the same browser, its + saves the song without leaving the page. If not, the + opens the song on Spotify, as the links do
 - **Hide player** puts it away, and the device remembers. **Show player** brings it back. The "Hear it all on Spotify" button only shows when the player doesn't, as the player opens Spotify too

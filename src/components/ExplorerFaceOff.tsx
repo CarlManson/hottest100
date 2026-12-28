@@ -9,6 +9,7 @@ import { ExplorerSheet } from './ExplorerSheet';
 import { ExplorerStage } from './ExplorerStage';
 import { SongArtwork } from './SongArtwork';
 import { SongLink } from './SongLink';
+import { SongSpotify } from './SongSpotify';
 import { Icon } from './icons/Icon';
 import { VsBadge } from './VsBadge';
 
@@ -179,6 +180,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
         </span>
       </div>
       <p>Take it out of My list? You'll need fewer picks to get to a good order. If you change your mind, the Back button undoes it.</p>
+      <div className="explorer-loser-save"><SongSpotify song={loser} intro={<p>Don't want to forget it? Save it on Spotify first.</p>} /></div>
       <div className="explorer-sheet-actions">
         <button type="button" className="explorer-secondary" onClick={() => setReveal(null)}>Keep it</button>
         <button type="button" className="explorer-cta" onClick={takeOut}>Take it out</button>

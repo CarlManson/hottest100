@@ -25,16 +25,25 @@ const SpotifyPlayer: React.FC<{ song: Song; track: string }> = ({ song, track })
  * The Spotify part of a song's open row or popup: a player that can save it to Liked Songs, or
  * the link where the player can't show or they've hidden it (the player has its own link)
  */
-export const SongSpotify: React.FC<{ song: Song; missing?: React.ReactNode }> = ({ song, missing }) => {
+export const SongSpotify: React.FC<{
+  song: Song;
+  /** Shown when there's no Spotify link for the song */
+  missing?: React.ReactNode;
+  /** Goes above it, only when there is one */
+  intro?: React.ReactNode;
+}> = ({ song, missing, intro }) => {
   const track = useSpotifyTrack(song);
   const on = useSpotifyPlayer();
-  if (!track || !canSaveInPlayer()) return <SongLink song={song} button missing={missing} />;
+  if (!track || !canSaveInPlayer()) return <>{track && intro}<SongLink song={song} button missing={missing} /></>;
   return (
+    <>
+    {intro}
     <div className="song-spotify">
       {on ? <SpotifyPlayer song={song} track={track} /> : <SongLink song={song} button />}
       <button type="button" className="song-spotify__toggle" aria-expanded={on} onClick={() => setSpotifyPlayer(!on)}>
         {on ? 'Hide player' : 'Show player'}
       </button>
     </div>
+    </>
   );
 };
