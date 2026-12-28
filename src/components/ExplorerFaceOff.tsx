@@ -3,7 +3,7 @@ import type { ExplorerProgress } from '../hooks/useExplorerProgress';
 import { useAutoPlay } from '../hooks/useAutoPlay';
 import type { Song } from '../types';
 import { sameIds, TEN } from '../utils/explorerList';
-import { countingDuels, faceOffLevel, LEVELS_TO_ENCORE, nextPair, pickOutcome, picksNeeded, rankByDuels, type Duel, type PickOutcome } from '../utils/faceOff';
+import { countingDuels, faceOffLevel, LEVELS_TO_ENCORE, losingRun, nextPair, pickOutcome, picksNeeded, rankByDuels, type Duel, type PickOutcome } from '../utils/faceOff';
 import { keepPlaces, onPreviewEnded, playPreview, stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
 import { ExplorerSheet } from './ExplorerSheet';
 import { ExplorerStage } from './ExplorerStage';
@@ -12,13 +12,17 @@ import { Icon } from './icons/Icon';
 import { VsBadge } from './VsBadge';
 
 interface Props {
-  /** My list. It only changes when they stop or look at their order, never part way through a run of picks */
+  /** My list. Its order only changes when they stop or look at it, never part way through a run of picks */
   ids: string[];
   /** Songs held at their number, which sit out */
   held: ReadonlySet<string>;
   songById: Map<string, Song>;
   progress: ExplorerProgress;
   onReorder: (ids: string[]) => void;
+  /** Takes a song that keeps losing out of My list */
+  onTakeOut: (id: string) => void;
+  /** Puts it back at the number it was at */
+  onPutBack: (id: string, rank: number) => void;
   /** Whether there are picks the list's order doesn't show yet, so they aren't lost if the page is closed */
   onWaiting: (waiting: boolean) => void;
   onClose: () => void;
@@ -34,6 +38,9 @@ interface Reveal {
   /** Null for a draw */
   winner: string | null;
   outcome: PickOutcome;
+  /** The loser keeps losing: how many in a row. Once the result has played out, ask whether to take it out */
+  losses: number | null;
+  asking?: boolean;
 }
 
 const Fighter: React.FC<{ song: Song; side: 'left' | 'right'; result?: 'win' | 'lose' | 'draw'; ranks?: [number, number]; onPick: () => void }> = ({ song, side, result, ranks, onPick }) => {
@@ -72,11 +79,13 @@ const Fighter: React.FC<{ song: Song; side: 'left' | 'right'; result?: 'win' | '
 };
 
 /** Face-off: two songs at a time, pick the one you like more, for as long as you like (src/utils/faceOff.ts) */
-export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress, onReorder, onWaiting, onClose }) => {
+export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress, onReorder, onTakeOut, onPutBack, onWaiting, onClose }) => {
   const { duels, addDuel, removeDuel, forgetDuels, unsaved } = progress;
   const [autoPlay, setAutoPlay] = useAutoPlay();
   /** Picks since the list was last put in order */
   const [recent, setRecent] = useState<string[]>([]);
+  /** Songs taken out since then, by the pick that did it, so Back can return them */
+  const [takenOut, setTakenOut] = useState<Record<string, { id: string; rank: number }>>({});
   const [result, setResult] = useState<{ before: string[]; after: string[]  } | null>(null);
   const [wentBack, setWentBack] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -92,8 +101,8 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
   const left = result ? undefined : reveal?.left ?? (pair ? songById.get(pair[0]) : undefined);
   const right = result ? undefined : reveal?.right ?? (pair ? songById.get(pair[1]) : undefined);
   useEffect(() => {
-    if (!reveal) return;
-    const timer = window.setTimeout(() => setReveal(null), reveal.outcome.callout ? CALLOUT_MS : REVEAL_MS);
+    if (!reveal || reveal.asking) return;
+    const timer = window.setTimeout(() => setReveal(reveal.losses ? { ...reveal, asking: true } : null), reveal.outcome.callout ? CALLOUT_MS : REVEAL_MS);
     return () => window.clearTimeout(timer);
   }, [reveal]);
 
@@ -103,15 +112,26 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
     addDuel(duel);
     setRecent([...recent, duel.id]);
     onWaiting(true);
-    setReveal({ left, right, winner: draw ? null : winner.id, outcome: pickOutcome(ids, [...duels, duel], held) });
+    const all = [...duels, duel];
+    setReveal({ left, right, winner: draw ? null : winner.id, outcome: pickOutcome(ids, all, held), losses: losingRun(ids, all, held) });
     navigator.vibrate?.(draw ? 10 : 20);
   };
   const back = () => {
     const last = recent.at(-1);
     if (!last || reveal) return;
     removeDuel(last);
+    if (takenOut[last]) onPutBack(takenOut[last].id, takenOut[last].rank);
     setRecent(recent.slice(0, -1));
     if (recent.length === 1) onWaiting(false);
+  };
+
+  const loser = reveal?.asking ? (reveal.winner === reveal.left.id ? reveal.right : reveal.left) : undefined;
+  const takeOut = () => {
+    const pick = recent.at(-1);
+    if (!loser || !pick) return;
+    setTakenOut({ ...takenOut, [pick]: { id: loser.id, rank: ids.indexOf(loser.id) + 1 } });
+    onTakeOut(loser.id);
+    setReveal(null);
   };
 
   /** Puts My list in the order the picks point to. Nothing moves without a new pick. */
@@ -145,6 +165,22 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
       <div className="explorer-sheet-actions">
         <button type="button" className="explorer-secondary" onClick={() => setResetting(false)}>Cancel</button>
         <button type="button" className="explorer-cta is-danger" onClick={reset}>Reset</button>
+      </div>
+    </ExplorerSheet>
+  );
+  const loserSheet = loser && (
+    <ExplorerSheet title={`${reveal?.losses} losses in a row`} onClose={() => setReveal(null)}>
+      <div className="explorer-loser">
+        <SongArtwork song={loser} className="w-14 h-14 rounded" />
+        <span className="explorer-song-text">
+          <span className="explorer-song-title">{loser.title}</span>
+          <span className="explorer-song-artist">{loser.artist}</span>
+        </span>
+      </div>
+      <p>Take it out of My list? You'll need fewer picks to get to a good order. If you change your mind, the Back button undoes it.</p>
+      <div className="explorer-sheet-actions">
+        <button type="button" className="explorer-secondary" onClick={() => setReveal(null)}>Keep it</button>
+        <button type="button" className="explorer-cta" onClick={takeOut}>Take it out</button>
       </div>
     </ExplorerSheet>
   );
@@ -268,7 +304,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
           <div className="explorer-stage-tip">
             <p>{ready
               ? 'Your order\'s in good shape. Every extra pick sharpens it.'
-              : recent.length === 0 ? <><span className="is-touch">Tap</span><span className="is-keys">Click</span> the one you like more. Nothing gets cut.</> : 'Stop any time. Your picks are saved.'}<span className="is-keys"> Arrow keys work too: left, right, or down for too close.</span></p>
+              : recent.length === 0 ? <><span className="is-touch">Tap</span><span className="is-keys">Click</span> the one you like more. Nothing gets cut unless you say so.</> : 'Stop any time. Your picks are saved.'}<span className="is-keys"> Arrow keys work too: left, right, or down for too close.</span></p>
             {duels.length > 0 && <button type="button" className="explorer-face-reset" onClick={() => { stopPreview(); setResetting(true); }}>Reset</button>}
           </div>
           <div className="explorer-stage-foot">
@@ -282,6 +318,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
       )}
     </ExplorerStage>
     {resetSheet}
+    {loserSheet}
     </>
   );
 };

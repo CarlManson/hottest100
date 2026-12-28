@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countingDuels, faceOffLevel, nextPair, pickOutcome, picksNeeded, rankByDuels, weights, type Duel } from './faceOff';
+import { countingDuels, faceOffLevel, losingRun, nextPair, pickOutcome, picksNeeded, rankByDuels, weights, type Duel } from './faceOff';
 
 const songs = (n: number) => Array.from({ length: n }, (_, i) => `s${i + 1}`);
 let next = 0;
@@ -23,8 +23,12 @@ describe('face-off order', () => {
     expect(beatTop.get('s1')!).toBeLessThan(weights(songs(10), form).get('s1')!);
   });
 
-  it('ignores results that no longer count, and songs that have left', () => {
-    expect(rankByDuels(songs(4), [duel('s4', 's1', { counts: false }), duel('s4', 'gone')])).toEqual(songs(4));
+  it('ignores results that no longer count, or that are only between songs that have left', () => {
+    expect(rankByDuels(songs(4), [duel('s4', 's1', { counts: false }), duel('gone', 'gone too')])).toEqual(songs(4));
+  });
+
+  it('keeps what the others did against a song that has left', () => {
+    expect(rankByDuels(songs(3), [duel('gone', 's1'), duel('s3', 'gone')])).toEqual(['s3', 's2', 's1']);
   });
 
   it('pulls two songs together on a draw', () => {
@@ -32,6 +36,29 @@ describe('face-off order', () => {
     const before = weights(songs(10), win);
     const after = weights(songs(10), [...win, duel('s1', 's10', { draw: true })]);
     expect(after.get('s1')! - after.get('s10')!).toBeLessThan(before.get('s1')! - before.get('s10')!);
+  });
+});
+
+describe('a losing run', () => {
+  const lost = (n: number) => Array.from({ length: n }, (_, i) => duel(`s${i + 1}`, 's12'));
+  it('asks at every third loss in a row', () => {
+    expect([1, 2, 3, 4, 5, 6].map((n) => losingRun(songs(12), lost(n)))).toEqual([null, null, 3, null, null, 6]);
+  });
+  it('starts again after a win or a draw', () => {
+    expect(losingRun(songs(12), [...lost(2), duel('s12', 's5'), duel('s6', 's12')])).toBeNull();
+    expect(losingRun(songs(12), [...lost(2), duel('s12', 's5', { draw: true }), duel('s6', 's12')])).toBeNull();
+  });
+  it('never asks with ten songs or fewer, about a locked song, or about one in the ten', () => {
+    expect(losingRun([...songs(9), 's12'], lost(3))).toBeNull();
+    expect(losingRun(songs(12), lost(3), new Set(['s12']))).toBeNull();
+    // Nothing else has lost more, but two wins first keep it in the ten
+    const form = ['s7', 's8', 's9', 's10', 's11'].flatMap((id) => [duel('s12', id), duel('s1', id)]);
+    expect(losingRun(songs(12), [...form, ...lost(3)])).toBeNull();
+  });
+  it('leaves fewer picks to go once the song is out', () => {
+    const played = lost(3);
+    const togo = (ids: string[]) => picksNeeded(ids) - countingDuels(ids, played).length;
+    expect(togo(songs(11))).toBe(togo(songs(12)) - 2);
   });
 });
 

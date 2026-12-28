@@ -5,6 +5,10 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Added — Face-off offers to take out songs that keep losing
+- When a song below your ten loses three in a row, and you have more than ten songs, Face-off asks if you want to take it out of My list. Keep it and it only asks again after three more losses in a row. Back returns a song you've just taken out
+- Taking a song out never loses progress: the picks you made with it still count, so there are fewer left to a good order
+
 ### Changed — Smaller bracketed text in Listen through
 - "[Ft. …]" and other square-bracket extras at the end of a title sit on their own line, a bit smaller than the song's name
 

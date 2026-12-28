@@ -856,6 +856,7 @@ $corner-right: #4fd2ff;
     .explorer-fighter.is-lose { opacity: 0.6; }
 }
 
+.explorer-loser { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
 .explorer-face-reset { align-self: center; }
 // Beside the tip in Face-off: small, but still a full-size thing to tap
 .explorer-stage-tip .explorer-face-reset {
