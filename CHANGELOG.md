@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Added — A picture for shared links
+- Sharing the site (or a join link) on Facebook, Messenger and the like now shows the Fairest 100 logo over the wall of album covers, with a one-line description. Made by `scripts/build-share-image.py`
+
 ### Changed — Parties is in the main menu
 - **Parties** is now its own page in the main menu, after Mates & Picks, instead of a tab in Settings. As before, only the Admin and Host get it; players still manage theirs on Mates & Picks
 - "Manage parties" in Settings → Players → Join links opens the new page

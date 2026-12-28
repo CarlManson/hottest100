@@ -121,6 +121,7 @@ Build with `npm run build` and host the `dist/` folder anywhere static. This rep
 - Settings → Songs: import the new eligible songs (JSON with `artist`, `title`, `thumbnail`, `isAustralian`, `previewUrl`, or CSV `Artist, Title`)
 - Update `SONGS_RELEASE_AT` and `TRIPLEJ_VOTING_CLOSES_AT` (and `TRIPLEJ_VOTING_URL` if it moves) in `src/utils/songsRelease.ts`, and `countdownYear` in `src/config/brand.ts`. New artwork and colours: [src/assets/brand/README.md](src/assets/brand/README.md)
 - Once the songs are in, rerun `scripts/build-art-wall.py` (album-art wall; pick new `FACE_OFFS` covers in it for Home's Song Explorer section) and `scripts/build-song-links.py` (Spotify links in Song Explorer's Paste a list)
+- After that, rerun `scripts/build-share-image.py` under a new file name (the picture Facebook shows for a shared link; its notes say what else to change)
 
 ---
 
