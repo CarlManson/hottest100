@@ -85,3 +85,63 @@
 @mixin song-card-fallback($start-color, $end-color) {
   background-image: linear-gradient(135deg, $start-color 0%, $end-color 100%);
 }
+
+// "Spotify" beside an artist's name (SongLink.tsx). Small to look at, but with a finger-sized area to tap
+.song-link {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25em;
+  margin-left: 0.375rem;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  &::before { content: ''; position: absolute; inset: -0.625rem -0.5rem; }
+  .home-stage__link &, &.is-button { margin-left: 0; }
+  &.is-button {
+    padding: 0.5rem 0.875rem;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    text-decoration: none;
+    &::before { inset: -0.25rem; }
+  }
+}
+
+// Song rows that open when their name is tapped (SongRowText.tsx)
+.song-row { flex-wrap: wrap; }
+.song-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  cursor: pointer;
+}
+.song-row-title { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; [aria-expanded='true'] > & { white-space: normal; overflow-wrap: anywhere; } }
+.song-row-artist {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [aria-expanded='true'] > & > :first-child { white-space: normal; }
+  // A small arrow, so it's clear there's more
+  &::after {
+    content: '';
+    flex-shrink: 0;
+    width: 0.375rem;
+    height: 0.375rem;
+    margin: -0.1875rem 0.125rem 0;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    opacity: 0.7;
+    [aria-expanded='true'] > & { margin-top: 0.1875rem; transform: rotate(225deg); }
+  }
+  .aus-tag { flex-shrink: 0; padding: 0.0625rem 0.3125rem; border-radius: 0.25rem; background: var(--brand-primary); color: white; font-size: 0.625rem; font-weight: 800; line-height: 1.4; }
+}
+.song-row-more { order: 1; flex-basis: 100%; padding: 0.125rem 0 0.25rem; }

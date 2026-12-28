@@ -79,10 +79,10 @@ const RankedSong = memo<{ song: Song; locked: boolean; held: boolean; canLock: b
       )}
       <span className="explorer-rank">{rank}</span>
       <SongArtwork song={song} className="w-10 h-10 rounded" />
-      <span className="explorer-song-text">
+      <button type="button" className="explorer-song-text" aria-haspopup="dialog" onClick={() => onMoreFor(song.id)}>
         <span className="explorer-song-title">{song.title}</span>
         <span className="explorer-song-artist">{song.artist}</span>
-      </span>
+      </button>
       {!locked && (
         <>
           {!held && <button type="button" className="explorer-icon-button" onClick={() => onMoreFor(song.id)} aria-label={`Move ${song.title}`} title="Move">

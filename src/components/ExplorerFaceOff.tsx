@@ -8,6 +8,7 @@ import { keepPlaces, onPreviewEnded, playPreview, stopPreview, togglePreview, us
 import { ExplorerSheet } from './ExplorerSheet';
 import { ExplorerStage } from './ExplorerStage';
 import { SongArtwork } from './SongArtwork';
+import { SongLink } from './SongLink';
 import { Icon } from './icons/Icon';
 import { VsBadge } from './VsBadge';
 
@@ -232,7 +233,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
                   <SongArtwork song={song} className="w-10 h-10 rounded" />
                   <span className="explorer-song-text">
                     <span className="explorer-song-title">{song.title}</span>
-                    <span className="explorer-song-artist">{song.artist}</span>
+                    <span className="explorer-song-artist"><span>{song.artist}</span><SongLink song={song} /></span>
                   </span>
                   {held.has(id) && <span className="explorer-held"><Icon name="lock" /> Locked</span>}
                   {crossed && <span className={`explorer-crossed is-${crossed}`}>{crossed === 'in' ? 'Into your ten' : 'Out of your ten'}</span>}

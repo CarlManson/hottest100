@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { FamilyMember } from '../types';
 import { useApp } from '../context/AppContext';
 import { SongArtwork } from './SongArtwork';
+import { SongRowText } from './SongRowText';
 import { ShareTop10Button } from './ShareTop10Button';
 import { MateAvatar } from './MateAvatar';
 import { Icon } from './icons/Icon';
@@ -22,6 +23,7 @@ interface PickRowProps {
 
 /** One song in a mate's list: rank (or crown), album art, title, artist, and where it landed */
 const PickRow: React.FC<PickRowProps> = ({ song, lead, position, tone, points }) => {
+  const [open, setOpen] = useState(false);
   const isTip = tone !== undefined;
   const scored = isTip ? points !== undefined : position !== undefined;
   const out = tone === 'out';
@@ -31,20 +33,17 @@ const PickRow: React.FC<PickRowProps> = ({ song, lead, position, tone, points })
     ? 'is-tip bg-yellow-50 border-2 border-yellow-300'
     : 'bg-gray-50';
   return (
-    <li className={`profile-pick-item ${isTip ? `profile-pick-item--tip winner-pick-${tone}` : ''} flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg ${look}`}>
+    <li className={`profile-pick-item ${isTip ? `profile-pick-item--tip winner-pick-${tone}` : ''} song-row flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg ${look}`}>
       <span className={`profile-pick-rank w-5 text-right text-xs sm:text-sm font-bold flex-shrink-0 ${isTip ? 'text-yellow-500' : 'text-gray-400'}`}>{lead}</span>
       <SongArtwork song={song} className="profile-pick-thumbnail w-10 h-10 sm:w-12 sm:h-12 rounded" />
-      <div className="profile-pick-info flex-1 min-w-0">
-        <div className={`profile-pick-title font-semibold text-xs sm:text-sm truncate ${out ? 'line-through text-gray-400' : ''}`}>{song.title}</div>
-        <div className="profile-pick-artist-row text-[10px] sm:text-xs text-gray-600 flex items-center gap-1">
-          <span className="profile-pick-artist truncate">{song.artist}</span>
-          {song.isAustralian && (
-            <span className="profile-pick-australian-badge bg-primary-500 text-white text-[10px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">
-              AUS
-            </span>
-          )}
-        </div>
-      </div>
+      <SongRowText
+        song={song}
+        open={open}
+        onToggle={() => setOpen(!open)}
+        className="profile-pick-info"
+        titleClassName={`profile-pick-title font-semibold text-xs sm:text-sm ${out ? 'line-through text-gray-400' : ''}`}
+        artistClassName="profile-pick-artist-row text-[10px] sm:text-xs text-gray-600"
+      />
       {position && (
         <div className={`profile-pick-position font-bold text-sm sm:text-lg flex-shrink-0 text-right ${scored ? 'text-green-600' : 'text-gray-400'}`}>
           #{position}

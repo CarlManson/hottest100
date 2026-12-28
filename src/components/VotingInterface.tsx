@@ -3,6 +3,8 @@ import { useCountdownSettings } from '../hooks/useCountdownSettings';
 import { useApp } from '../context/AppContext';
 import type { FamilyMember, Song } from '../types';
 import { SongArtwork } from './SongArtwork';
+import { SongLink } from './SongLink';
+import { SongRowText } from './SongRowText';
 import { useCountdown } from '../hooks/useCountdownSettings';
 import { SongsReleaseCountdown } from './SongsReleaseCountdown';
 import { TRIPLEJ_VOTING_CLOSES_AT, TRIPLEJ_VOTING_URL } from '../utils/songsRelease';
@@ -116,6 +118,9 @@ export const VotingInterface: React.FC<{
   const [scrollToPanel, setScrollToPanel] = useState(false);
   // A player lands straight on their own picks, once
   const [autoOpened, setAutoOpened] = useState(false);
+  /** The song row that's open, in the finder or the top 10 */
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const toggleRow = (row: string) => setOpenRow((now) => (now === row ? null : row));
 
   // Admin and Host look after every mate. A player sees (and the database lets them change)
   // only the mates their login added, themselves first.
@@ -875,7 +880,7 @@ export const VotingInterface: React.FC<{
                 return (
                   <div
                     key={song.id}
-                    className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg transition ${
+                    className={`song-row flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg transition ${
                       isSelected
                         ? 'bg-green-50 border-2 border-green-500'
                         : votesLocked
@@ -884,17 +889,7 @@ export const VotingInterface: React.FC<{
                     }`}
                   >
                     <SongArtwork song={song} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-xs sm:text-sm truncate">{song.title}</div>
-                      <div className="text-[10px] sm:text-xs text-gray-600 flex items-center gap-1">
-                        <span className="truncate">{song.artist}</span>
-                        {song.isAustralian && (
-                          <span className="bg-primary-500 text-white text-[10px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">
-                            AUS
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    <SongRowText song={song} open={openRow === `find ${song.id}`} onToggle={() => toggleRow(`find ${song.id}`)} titleClassName="font-semibold text-xs sm:text-sm" artistClassName="text-[10px] sm:text-xs text-gray-600" />
                     {songSort === 'popular' && (pickCounts.get(song.id) ?? 0) > 0 && (
                       <span className="song-pick-count" title="Mates who have it in their top 10">
                         {pickCounts.get(song.id)} {pickCounts.get(song.id) === 1 ? 'pick' : 'picks'}
@@ -947,20 +942,10 @@ export const VotingInterface: React.FC<{
                   return (
                     <div
                       key={vote.songId}
-                      className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-gray-800 hover:bg-gray-700 rounded-lg transition"
+                      className="song-row flex items-center gap-2 sm:gap-3 p-2 sm:p-3 text-white bg-gray-800 hover:bg-gray-700 rounded-lg transition"
                     >
                       <SongArtwork song={song} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
-                      <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-xs sm:text-sm truncate text-white">{song.title}</div>
-                        <div className="text-[10px] sm:text-xs text-gray-400 flex items-center gap-1">
-                          <span className="truncate">{song.artist}</span>
-                          {song.isAustralian && (
-                            <span className="bg-primary-500 text-white text-[10px] sm:text-xs font-bold px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">
-                              AUS
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                      <SongRowText song={song} open={openRow === `ten ${song.id}`} onToggle={() => toggleRow(`ten ${song.id}`)} titleClassName="font-semibold text-xs sm:text-sm text-white" artistClassName="text-[10px] sm:text-xs text-gray-400" />
                       {winnerPickAvailable && (
                         <WinnerPickButton
                           dark
@@ -1025,7 +1010,7 @@ export const VotingInterface: React.FC<{
                       <SongArtwork song={pick} className="w-10 h-10 sm:w-12 sm:h-12 rounded" />
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-xs sm:text-sm truncate text-white">{pick.title}</div>
-                        <div className="text-[10px] sm:text-xs text-gray-400 truncate">{pick.artist}</div>
+                        <div className="text-[10px] sm:text-xs text-gray-400 flex items-center gap-1"><span className="truncate">{pick.artist}</span><SongLink song={pick} /></div>
                       </div>
                       {!votesLocked && canEdit(selectedMember) && (
                         <button

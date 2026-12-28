@@ -38,7 +38,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             <Icon name="close" />
           </button>
         </div>
-        <p className="mt-1 text-sm text-gray-600">Last updated 25 December 2026</p>
+        <p className="mt-1 text-sm text-gray-600">Last updated 28 December 2026</p>
 
         <p className="mt-4 text-gray-700">
           The short version: we want your votes, not your life story. You pick a username and a password, you pick
@@ -96,6 +96,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             <li><strong>Anthropic</strong> makes the AI nicknames and write-ups. When someone taps generate, it gets that mate's name and song picks. It also stores our private backups, made with its Claude app.</li>
             <li><strong>Google</strong> supplies TV casting, and <strong>the ABC</strong> supplies the album art and song clips.</li>
             <li><strong>Your phone or browser maker</strong> (such as Apple or Google) delivers song alerts, if you turn them on.</li>
+            <li><strong>Spotify</strong> only hears from you if you tap a song's Spotify link. We send it nothing ourselves.</li>
           </ul>
           <p>Like any website, these services see your IP address when your device talks to them, and may keep their own logs.</p>
         </Section>

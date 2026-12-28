@@ -4,6 +4,7 @@ import type { Song } from '../types';
 import { stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
 import { splitSongTitle } from '../utils/songTitle';
 import { Icon } from './icons/Icon';
+import { SongLink } from './SongLink';
 
 interface StageProps {
   title: string;
@@ -88,7 +89,7 @@ export const ExplorerStage: React.FC<StageProps> = ({ title, status, autoPlay, u
   );
 };
 
-/** Big album art that adds the song when tapped, with a play button in the corner and how far through the clip it is */
+/** Big album art that adds the song when tapped, with a play button and a Spotify link in its corners, and how far through the clip it is */
 export const StageArt: React.FC<{ song: Song; onAdd: () => void }> = ({ song, onAdd }) => {
   const playing = usePreviewPlaying(song.previewUrl);
   const progress = usePreviewProgress(song.previewUrl);
@@ -100,6 +101,7 @@ export const StageArt: React.FC<{ song: Song; onAdd: () => void }> = ({ song, on
           ? <img src={song.thumbnail} alt="" draggable={false} onError={() => setBroken(true)} />
           : <span className="explorer-art-blank"><Icon name="music" /></span>}
       </button>
+      <SongLink song={song} />
       {song.previewUrl && (
         <>
           <button type="button" className="explorer-art-play" aria-label={`${playing ? 'Pause' : 'Play'} ${song.title}`} onClick={() => togglePreview(song.previewUrl!)}>
