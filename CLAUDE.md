@@ -191,6 +191,10 @@ See `PublicHome.tsx` for complete class reference. Custom SCSS can target these 
 - Once results exist, `HomeStage.tsx` replaces the hero: TV mode's `TvNowArt`/`TvNowPlaying`/`TvStandings` (podium only, `showField={false}`; steps come from `podiumSteps` in `src/utils/podium.ts`: the top three mates, each with their shared rank, so ties never leave a step empty, and `tv/index.html` repeats it)/`TvClimb` plus "the countdown in numbers" (`home-stats`). Base styles for those pieces are shared from `_tv.scss` (the `[data-display-mode=tv], .home-stage` block); TV's one-screen sizing stays TV-only. Below it, `home-live-grid`: leaderboard beside latest songs, Tipped to Win and Crowd Favourites (`MostPickedSongs` with `positions`; only songs with 2+ pickers, `MIN_CROWD_PICKS`, hidden when none)
 - See-through header on Home: when Home opens dark (timer or stage), `.app-shell.is-home:has(...)` in `_home.scss` lays the header and menu bar over the page. App.tsx measures `--home-header-h` / `--home-top` and sets `.is-scrolled`, when the menu bar goes solid and fixed. The install bar renders under the hero (`belowHero`)
 
+### Share picture (Facebook link previews)
+- The `og:` tags in `index.html` point at `public/share/fairest-100-2026.jpg` (the logo over the cover wall, Carl's choice, 28 Dec 2026), made by `scripts/build-share-image.py`. Rerun it each season under a new file name, as Facebook keeps old pictures, and check the covers up close: some have nudity
+- Never add `og:url`: Facebook would swap join links for it and lose the code
+
 ### Song List Countdown
 - `SongsReleaseCountdown.tsx` shows signed-in Admin/Host a text line, "Songs added in 1d 4h 12m", under the Home countdown timer and at the top of Mates & Picks. It hides once songs exist or the time passes.
 - The time is `SONGS_RELEASE_AT` in `src/utils/songsRelease.ts` (1 Dec 2026, 8:00 AM AWST). Update it each season.
