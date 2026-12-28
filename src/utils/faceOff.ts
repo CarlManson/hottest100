@@ -185,6 +185,22 @@ export function faceOffLevel(done: number, needed: number): { level: number; nam
   return { level, name: LEVELS[level].name };
 }
 
+/** How far ahead on weight the loser has to have been for an upset */
+const UPSET_LEAD = 0.5;
+
+/**
+ * Whether the last pick was a real surprise: both songs already had a couple of results, and those put the loser well
+ * ahead. Before that a song's number is mostly where it started in the list, so beating a higher one means nothing.
+ */
+function isUpset(ids: string[], duels: Duel[], placesApart: number): boolean {
+  const { winner, loser } = duels[duels.length - 1];
+  if (placesApart < 5) return false;
+  const earlier = countingDuels(ids, duels.slice(0, -1));
+  const known = (id: string) => earlier.filter((d) => d.winner === id || d.loser === id).length >= PLAY_ALL;
+  const w = weights(ids, earlier);
+  return known(winner) && known(loser) && w.get(loser)! - w.get(winner)! >= UPSET_LEAD;
+}
+
 export interface PickOutcome {
   /** Rank before and after the pick */
   winner: [number, number];
@@ -219,7 +235,7 @@ export function pickOutcome(ids: string[], duels: Duel[], locked: ReadonlySet<st
   // Early on nearly every win jumps the list, so these wait until places mean something
   else if (level.level > 0 && winner[1] === 1 && winner[0] !== 1) callout = 'New number 1!';
   else if (level.level > 0 && ids.length > TEN && winner[0] > TEN && winner[1] <= TEN) callout = 'Into your ten!';
-  else if (winner[0] - loser[0] >= 5) callout = 'Upset!';
+  else if (isUpset(ids, duels, winner[0] - loser[0])) callout = 'Upset!';
   else if (streak >= 3) callout = `${streak} in a row!`;
   return { winner, loser, callout };
 }
