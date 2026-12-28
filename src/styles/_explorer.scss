@@ -871,8 +871,13 @@ $corner-right: #4fd2ff;
     border: 1px solid rgb(255 255 255 / 0.45);
     border-radius: 999px;
     font-weight: 700;
-    &::before { content: ''; position: absolute; inset: -0.5rem; }
+    &::before { content: ''; position: absolute; inset: -0.5rem -0.25rem; }
+    &.is-on { border-color: $highlight; color: $highlight; }
 }
+// Face-off's rules: the line on My order, and the note in the popup when the list is too short for them
+.explorer-rules-line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; p { min-width: 0; font-size: 0.875rem; font-weight: 700; } button { flex-shrink: 0; } }
+.explorer-rules-note { font-size: 0.8125rem; opacity: 0.85; }
+.explorer-rules-short { padding: 0.625rem 0.75rem; border-radius: 0.5rem; background: #fff6d6; font-size: 0.875rem; }
 // --- Phones held sideways: everything on one screen, with the covers as big as the height allows ---
 @media (orientation: landscape) and (max-height: 500px) {
     // Taking out a song that keeps losing: the question on the left, saving it on Spotify on the right

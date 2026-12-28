@@ -1,4 +1,5 @@
 import { TEN } from './explorerList';
+import type { RuleBook } from './faceOffRules';
 
 /**
  * Face-off: ranks a list from "which of these two do you like more?". Nobody is knocked out. It runs for as long
@@ -58,15 +59,16 @@ export function weights(ids: string[], duels: Duel[]): Map<string, number> {
 
 /**
  * The order the results point to. Locked songs, and ones with no results yet, stay at the number they're at, and the
- * rest are sorted around them. Songs level on weight keep the order they were in.
+ * rest are sorted around them. Songs level on weight keep the order they were in. With rules, they then choose the ten.
  */
-export function rankByDuels(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE): string[] {
+export function rankByDuels(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE, rules?: RuleBook): string[] {
   const w = weights(ids, duels);
   const played = new Set(countingDuels(ids, duels).flatMap((d) => [d.winner, d.loser]));
   const moves = (id: string) => played.has(id) && !locked.has(id);
   const sorted = ids.filter(moves).sort((a, b) => w.get(b)! - w.get(a)!);
   let next = 0;
-  return ids.map((id) => (moves(id) ? sorted[next++] : id));
+  const ranking = ids.map((id) => (moves(id) ? sorted[next++] : id));
+  return rules ? rules.arrange(ranking, locked) : ranking;
 }
 
 /**
@@ -95,6 +97,8 @@ function toss(text: string): number {
 
 /** Every song plays this often before the close calls take over */
 const PLAY_ALL = 2;
+/** How far from mattering to count a song whose results can't change the ten, because of a rule */
+const NO_CHANCE = 3;
 /** After that, a song with fewer than about this share of the average number of games gets the next one */
 const CATCH_UP = 0.5;
 
@@ -105,9 +109,10 @@ const CATCH_UP = 0.5;
  * song that lost its first two games gets more chances. In simulations that found the same ten and put the rest of
  * the list in better order. The opponent is whoever has the
  * closest weight, leaning away from pairs that have met before. Locked songs sit out, and level ones are drawn at
- * random, so neighbours in the list don't keep meeting.
+ * random, so neighbours in the list don't keep meeting. With rules on, the close calls are the ones that decide who
+ * makes the ten under them: two songs by one artist, say.
  */
-export function nextPair(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE): [string, string] | null {
+export function nextPair(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE, rules?: RuleBook): [string, string] | null {
   const open = ids.filter((id) => !locked.has(id));
   if (open.length < 2) return null;
   const w = weights(ids, duels);
@@ -135,7 +140,9 @@ export function nextPair(ids: string[], duels: Duel[], locked: ReadonlySet<strin
     const spots = ids.slice(0, TEN).filter((id) => !locked.has(id)).length;
     const best = [...order].sort((a, b) => weight(b) - weight(a));
     const line = spots > 0 && best.length > spots ? (weight(best[spots - 1]) + weight(best[spots])) / 2 : null;
-    const interest = (id: string) => -(line === null ? 0 : Math.abs(weight(id) - line)) - Math.log(1 + played(id));
+    const ruled = rules?.distance(ids, best, locked, weight);
+    const fromLine = (id: string) => (ruled ? ruled(id) ?? NO_CHANCE : line === null ? 0 : Math.abs(weight(id) - line));
+    const interest = (id: string) => -fromLine(id) - Math.log(1 + played(id));
     const rested = order.filter((id) => !recent.has(id));
     first = (rested.length > 0 ? rested : order).reduce((best, id) => (interest(id) > interest(best) ? id : best));
   }
@@ -157,7 +164,7 @@ const LOSING_RUN = 3;
  * How many games in a row the loser of the last pick has lost, when it's time to ask whether to take it out of the
  * list: at each third one, and only for a song below the ten in a list with more than ten.
  */
-export function losingRun(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE): number | null {
+export function losingRun(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE, rules?: RuleBook): number | null {
   const last = duels.at(-1);
   if (!last || last.draw || ids.length <= TEN || locked.has(last.loser)) return null;
   let run = 0;
@@ -167,7 +174,7 @@ export function losingRun(ids: string[], duels: Duel[], locked: ReadonlySet<stri
     run += 1;
   }
   if (run === 0 || run % LOSING_RUN !== 0) return null;
-  return rankByDuels(ids, duels, locked).indexOf(last.loser) >= TEN ? run : null;
+  return rankByDuels(ids, duels, locked, rules).indexOf(last.loser) >= TEN ? run : null;
 }
 
 /** The levels on the way to a good order, by share of the picks needed. The last one never ends. */
@@ -226,10 +233,10 @@ export interface PickOutcome {
 }
 
 /** What one pick did, for the moment after it's made. `duels` includes the new one, last. */
-export function pickOutcome(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE): PickOutcome {
+export function pickOutcome(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE, rules?: RuleBook): PickOutcome {
   const duel = duels[duels.length - 1];
-  const before = rankByDuels(ids, duels.slice(0, -1), locked);
-  const after = rankByDuels(ids, duels, locked);
+  const before = rankByDuels(ids, duels.slice(0, -1), locked, rules);
+  const after = rankByDuels(ids, duels, locked, rules);
   const ranks = (id: string): [number, number] => [before.indexOf(id) + 1, after.indexOf(id) + 1];
   const winner = ranks(duel.winner);
   const loser = ranks(duel.loser);
