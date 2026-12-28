@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Fixed — Face-off calling early picks an upset
+- "Upset!" now waits until both songs have had at least two results, and the song that lost was clearly ahead on them. Before, it could show for any pick in the first round, going by where songs happened to start in the list
+
 ### Added — Hear the whole song on Spotify
 - In Song Explorer, Mates & Picks, a mate's top 10 and Crowd Favourites, tap a song's name to open its row. It shows the whole title and a button to hear the song on Spotify. In My list, tapping a song opens its popup, which has the button too
 - Listen through has the button in the top right of the cover

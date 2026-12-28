@@ -178,10 +178,16 @@ describe('face-off moments', () => {
   });
 
   it('says how far each song moved, and calls out the big ones', () => {
-    const upset = pickOutcome(songs(20), [duel('s9', 's2')]);
+    // Three wins against three losses, then the lower one wins
+    const form = ['s5', 's6', 's7'].flatMap((id) => [duel('s2', id), duel(id, 's9')]);
+    const upset = pickOutcome(songs(20), [...form, duel('s9', 's2')]);
     expect(upset.callout).toBe('Upset!');
-    expect(upset.winner[1]).toBeLessThan(upset.winner[0]);
-    expect(upset.loser[1]).toBeGreaterThan(upset.loser[0]);
+    const first = pickOutcome(songs(20), [duel('s9', 's2')]);
+    expect(first.winner[1]).toBeLessThan(first.winner[0]);
+    expect(first.loser[1]).toBeGreaterThan(first.loser[0]);
+    // Nobody knows which is better yet, however far apart they started
+    expect(pickOutcome(songs(20), [duel('s19', 's2')]).callout).toBeNull();
+    expect(pickOutcome(songs(20), [duel('s2', 's5'), duel('s2', 's6'), duel('s19', 's2')]).callout).toBeNull();
     // Past the first level, places mean something
     const warm = play(songs(20), [], 12);
     const order = rankByDuels(songs(20), warm);
