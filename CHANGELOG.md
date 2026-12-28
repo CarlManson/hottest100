@@ -7,7 +7,7 @@
 
 ### Added — Save a song to Spotify's Liked Songs
 - Open a song's row (or its popup in My list) and Spotify's small player is there. If you're logged in to Spotify in the same browser, its + saves the song without leaving the page. If not, the + opens the song on Spotify, as the links do
-- **Hide player** puts it away, and the device remembers. **Show player** brings it back
+- **Hide player** puts it away, and the device remembers. **Show player** brings it back. The "Hear it all on Spotify" button only shows when the player doesn't, as the player opens Spotify too
 - Only in Chrome and browsers built on it. Safari (every browser on an iPhone) and Firefox don't let logins reach a player inside another site, so they keep just the link
 
 ### Added — Face-off cheers
