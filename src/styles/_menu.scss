@@ -71,7 +71,8 @@
             .menu-link {
                 white-space: nowrap;
                 // The Admin's full bar only just fits on small laptops
-                @media (width < 74rem) { padding-inline: 0.5625rem; font-size: 0.9375rem; }
+                @media (width < 80rem) { padding-inline: 0.5625rem; font-size: 0.9375rem; }
+                @media (width < 68rem) { padding-inline: 0.4375rem; }
 
                 &.active, &.nav-tv-link {
                     border-radius: $menu-border-radius;
@@ -85,7 +86,7 @@
                 align-items: center;
                 gap: 0.5rem;
                 margin-left: auto;
-                @media (width < 74rem) { gap: 0.25rem; }
+                @media (width < 80rem) { gap: 0.25rem; }
             }
         }
     }

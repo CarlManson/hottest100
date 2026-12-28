@@ -12,7 +12,7 @@ const MIN_PARTY_MATES = 3;
 
 const emptyDraft: Draft = { name: '', emoji: '', memberIds: [], startIds: [] };
 
-/** Party management on the Mates & Picks page (stored in the `groups` tables) */
+/** Party management: the Parties page (Admin/Host) and the Mates & Picks page (stored in the `groups` tables) */
 export const PartyManager: React.FC = () => {
   const { groups, groupsAvailable, groupsClosedAvailable, groupsHiddenAvailable, familyMembers, saveGroup, removeGroup, setMateInGroup } = useApp();
   const { isStaff, isPlayer, userId } = useAuth();
@@ -186,7 +186,7 @@ export const PartyManager: React.FC = () => {
                 Mates ({draft.memberIds.length} selected{!isStaff && `, at least ${MIN_PARTY_MATES}`})
               </legend>
               {pickable.length === 0 ? (
-                <p className="text-sm text-gray-500">Add mates above first.</p>
+                <p className="text-sm text-gray-500">Add some on Mates & Picks first.</p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {pickable.map(m => (

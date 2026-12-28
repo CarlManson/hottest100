@@ -9,6 +9,7 @@ import { lazyScreen } from './utils/lazyScreen';
 // so visitors on a phone don't download the Admin and Host screens.
 const TVMode = lazyScreen(() => import('./components/TVMode'), 'TVMode');
 const VotingInterface = lazyScreen(() => import('./components/VotingInterface'), 'VotingInterface');
+const PartyManager = lazyScreen(() => import('./components/PartyManager'), 'PartyManager');
 const Explorer = lazyScreen(() => import('./components/Explorer'), 'Explorer');
 const CountdownEntry = lazyScreen(() => import('./components/CountdownEntry'), 'CountdownEntry');
 const Leaderboard = lazyScreen(() => import('./components/Leaderboard'), 'Leaderboard');
@@ -36,7 +37,7 @@ import { hasOwnPicks } from './utils/hasOwnPicks';
 
 /** Pages anyone can open without logging in */
 const isPublicTab = (tab: Tab) => tab === 'home' || tab === 'tv' || tab === 'explorer';
-type Tab = 'home' | 'tv' | 'explorer' | 'voting' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
+type Tab = 'home' | 'tv' | 'explorer' | 'voting' | 'parties' | 'countdown' | 'leaderboard' | 'detailed-breakdown' | 'settings' | 'archive';
 
 function AppContent() {
   const { archives, songs, countdownResults, hottest200Results, familyMembers, loading, refreshMates } = useApp();
@@ -107,7 +108,7 @@ function AppContent() {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#home`);
       return 'home';
     }
-    const validTabs: Tab[] = ['home', 'tv', 'explorer', 'voting', 'countdown', 'leaderboard', 'detailed-breakdown', 'settings', 'archive'];
+    const validTabs: Tab[] = ['home', 'tv', 'explorer', 'voting', 'parties', 'countdown', 'leaderboard', 'detailed-breakdown', 'settings', 'archive'];
     return validTabs.includes(hash as Tab) ? (hash as Tab) : 'home';
   };
 
@@ -134,9 +135,9 @@ function AppContent() {
     }
   }, [authReady, isAuthenticated, activeTab]);
 
-  // Players have no Settings or Countdown entry (the database refuses their writes there anyway)
+  // Players have no Settings, Parties or Countdown entry (their parties are on Mates & Picks)
   useEffect(() => {
-    if (isPlayer && (activeTab === 'settings' || activeTab === 'countdown')) {
+    if (isPlayer && (activeTab === 'settings' || activeTab === 'parties' || activeTab === 'countdown')) {
       setActiveTab('voting');
       updateHash('voting');
     }
@@ -223,6 +224,7 @@ function AppContent() {
     { tab: 'home', label: 'Home', show: true },
     { tab: 'explorer', label: 'Song Explorer', show: explorerAvailable === true && songs.length > 0 },
     { tab: 'voting', label: 'Mates & Picks', show: isAuthenticated },
+    { tab: 'parties', label: 'Parties', show: isStaff },
     { tab: 'countdown', label: 'Countdown', show: isStaff && showCountdownTab },
     { tab: 'leaderboard', label: 'Leaderboard', show: isAuthenticated && showLeaderboardTab },
     { tab: 'archive', label: 'Archive', show: isAuthenticated && hasArchives, right: true },
@@ -364,10 +366,12 @@ function AppContent() {
             <Explorer key={userId ?? 'visitor'} carried={guestCarry.carried} job={explorerJob} onJobTaken={explorerJobTaken} onLoginClick={() => { setLoginNext('explorer'); setShowLoginModal(true); }} />
           )}
           {activeTab === 'voting' && isAuthenticated && <VotingInterface explorerCarried={guestCarry.carried} onExplorer={(job) => { setExplorerJob(job); handleTabClick('explorer'); window.scrollTo(0, 0); }} />}
+          {/* The same party editor as on Mates & Picks */}
+          {activeTab === 'parties' && isStaff && <div className="parties-page max-w-6xl mx-auto p-3 sm:p-6"><PartyManager /></div>}
           {activeTab === 'countdown' && isStaff && <CountdownEntry />}
           {activeTab === 'leaderboard' && isAuthenticated && <Leaderboard />}
           {activeTab === 'detailed-breakdown' && isAuthenticated && <DetailedBreakdown />}
-          {activeTab === 'settings' && isStaff && <Settings />}
+          {activeTab === 'settings' && isStaff && <Settings onManageParties={() => { handleTabClick('parties'); window.scrollTo(0, 0); }} />}
           {activeTab === 'archive' && isAuthenticated && hasArchives && <Archive />}
           </Suspense>
         </main>

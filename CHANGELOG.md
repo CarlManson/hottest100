@@ -5,6 +5,12 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Changed — Parties is in the main menu
+- **Parties** is now its own page in the main menu, after Mates & Picks, instead of a tab in Settings. As before, only the Admin and Host get it; players still manage theirs on Mates & Picks
+- "Manage parties" in Settings → Players → Join links opens the new page
+- The Host's Settings now goes straight to the countdown date, as that's all that's left there
+- The menu bar tightens up a little on smaller laptops so the extra item fits
+
 ### Changed — Face-off rules only step in at the end
 - With a limit on songs by the same artist, all of an artist's songs now play on the same terms until the ten is worked out, so the one behind gets every chance to pass the one in front. Before, it could get slightly fewer matches
 - Places shown after a pick are on results alone; the rules show on My order
