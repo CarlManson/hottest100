@@ -110,16 +110,23 @@ export function ruleBook(rules: FaceOffRules, songById: ReadonlyMap<string, Song
       const shared = apart ? null : lineFor(ranking);
       const aussieLine = apart ? lineFor(ranking.filter((id) => facts(id).aussie)) : shared;
       const otherLine = apart ? lineFor(ranking.filter((id) => !facts(id).aussie)) : shared;
+      // An artist's songs are treated the same, whichever is ahead (Carl's call): each is measured against the line like
+      // any other song, and a close race for the artist's spot counts for both songs in it
+      const race = new Map<string, number>();
+      for (const id of ranking) {
+        if (chosen.has(id) || !full(id) || (rules.noCovers && facts(id).cover)) continue;
+        for (const rival of chosen) {
+          if (!facts(rival).artists.some((a) => facts(id).artists.includes(a))) continue;
+          const gap = Math.abs(weight(rival) - weight(id));
+          for (const song of [id, rival]) race.set(song, Math.min(gap, race.get(song) ?? Infinity));
+        }
+      }
       return (id) => {
         const f = facts(id);
         if (rules.noCovers && f.cover) return null;
-        if (!chosen.has(id) && full(id)) {
-          // It's up against its artist's songs in the ten, not the line
-          const rivals = [...chosen].filter((other) => facts(other).artists.some((a) => f.artists.includes(a)));
-          return rivals.length ? Math.min(...rivals.map((other) => Math.abs(weight(other) - weight(id)))) : null;
-        }
         const line = f.aussie ? aussieLine : otherLine;
-        return line === null ? null : Math.abs(weight(id) - line);
+        const distance = Math.min(line === null ? Infinity : Math.abs(weight(id) - line), race.get(id) ?? Infinity);
+        return distance === Infinity ? null : distance;
       };
     },
     keptOut: (ranking, locked) => {

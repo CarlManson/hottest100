@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Song } from '../types';
-import { nextPair, rankByDuels, type Duel } from './faceOff';
+import { losingRun, nextPair, pickOutcome, rankByDuels, type Duel } from './faceOff';
 import { artistsOf, type FaceOffRules, NO_RULES, ruleBook } from './faceOffRules';
 
 const none = new Set<string>();
@@ -50,6 +50,30 @@ describe('face-off rules', () => {
     expect(arrange({ noCovers: true }, list)).toEqual(['s3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's1', 's2']);
     expect(ruleBook({ ...NO_RULES, noCovers: true }, list.songs)!.met(list.ids, none)).toBe(false);
     expect(ruleBook({ ...NO_RULES, aussie: 'half' }, list.songs)!.met(list.ids, none)).toBe(false);
+  });
+
+  it('treats an artist\'s songs the same until the ten is chosen', () => {
+    const list = make(14, { s1: { artist: 'Drake' }, s4: { artist: 'Drake' } });
+    const book = ruleBook({ ...NO_RULES, perArtist: 1 }, list.songs)!;
+    const at = new Map(list.ids.map((id, i) => [id, 7 - i]));
+    const far = (ranking: string[]) => book.distance(ranking, ranking, none, (id) => at.get(id)!);
+    // The race for the artist's spot is as close for one as for the other
+    expect(far(list.ids)('s4')).toBe(far(list.ids)('s1'));
+
+    // Second best by its artist but well inside the ten on results: shown where its results put it, and never offered up
+    let n = 0;
+    const duel = (winner: string, loser: string): Duel => ({ id: `r${n++}`, winner, loser, draw: false, counts: true });
+    const form = list.ids.slice(4).flatMap((id) => [duel('s1', id), duel('s4', id)]);
+    const losses = ['s1', 's1', 's1'].map((id) => duel(id, 's4'));
+    const duels = [...form, ...losses];
+    expect(rankByDuels(list.ids, duels, none, book).indexOf('s4')).toBeGreaterThan(9);
+    expect(pickOutcome(list.ids, duels, none, book).loser[1]).toBeLessThanOrEqual(10);
+    expect(losingRun(list.ids, duels, none, book)).toBeNull();
+    // And it takes the spot once it's ahead
+    const passed = [...form, duel('s4', 's1'), duel('s4', 's1')];
+    const after = rankByDuels(list.ids, passed, none, book);
+    expect(after.indexOf('s4')).toBeLessThan(10);
+    expect(after.indexOf('s1')).toBeGreaterThan(9);
   });
 
   it('spends the close calls on songs that can still make the ten', () => {

@@ -174,7 +174,9 @@ export function losingRun(ids: string[], duels: Duel[], locked: ReadonlySet<stri
     run += 1;
   }
   if (run === 0 || run % LOSING_RUN !== 0) return null;
-  return rankByDuels(ids, duels, locked, rules).indexOf(last.loser) >= TEN ? run : null;
+  // Below the ten on its results as well as under the rules, so a song isn't offered up only because its artist has a better one
+  const below = (order: string[]) => order.indexOf(last.loser) >= TEN;
+  return below(rankByDuels(ids, duels, locked)) && below(rankByDuels(ids, duels, locked, rules)) ? run : null;
 }
 
 /** The levels on the way to a good order, by share of the picks needed. The last one never ends. */
@@ -232,11 +234,13 @@ export interface PickOutcome {
   callout: string | null;
 }
 
-/** What one pick did, for the moment after it's made. `duels` includes the new one, last. */
+/** What one pick did, for the moment after it's made: places are on results alone, before any rules. `duels` includes the new one, last. */
 export function pickOutcome(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE, rules?: RuleBook): PickOutcome {
   const duel = duels[duels.length - 1];
-  const before = rankByDuels(ids, duels.slice(0, -1), locked, rules);
-  const after = rankByDuels(ids, duels, locked, rules);
+  const before = rankByDuels(ids, duels.slice(0, -1), locked);
+  const after = rankByDuels(ids, duels, locked);
+  /** Where the winner ends up once the rules have had their say, so nothing is called out that My order won't show */
+  const ruled = rules ? rules.arrange(after, locked).indexOf(duel.winner) + 1 : after.indexOf(duel.winner) + 1;
   const ranks = (id: string): [number, number] => [before.indexOf(id) + 1, after.indexOf(id) + 1];
   const winner = ranks(duel.winner);
   const loser = ranks(duel.loser);
@@ -256,8 +260,8 @@ export function pickOutcome(ids: string[], duels: Duel[], locked: ReadonlySet<st
   if (level.level > faceOffLevel(done - 1, needed).level) callout = `${level.name}!`;
   else if (duel.draw) callout = 'Dead heat!';
   // Early on nearly every win jumps the list, so these wait until places mean something
-  else if (level.level > 0 && winner[1] === 1 && winner[0] !== 1) callout = 'New number 1!';
-  else if (level.level > 0 && ids.length > TEN && winner[0] > TEN && winner[1] <= TEN) callout = 'Into your ten!';
+  else if (level.level > 0 && winner[1] === 1 && winner[0] !== 1 && ruled === 1) callout = 'New number 1!';
+  else if (level.level > 0 && ids.length > TEN && winner[0] > TEN && winner[1] <= TEN && ruled <= TEN) callout = 'Into your ten!';
   else if (isUpset(ids, duels, winner[0] - loser[0])) callout = 'Upset!';
   else if (streak >= 3) callout = `${streak} in a row!`;
   else callout = cheerFor(duels, done <= open.length);
