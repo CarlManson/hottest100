@@ -1,9 +1,14 @@
 # Changelog
 
-## [Unreleased] - 2026-12-25
+## [Unreleased] - 2026-12-28
 
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
+
+### Added — Song Explorer: Listen through and Face-off with the phone sideways
+- **Listen through:** the cover fills the left side, about two and a half times as wide as it was, with the song and the buttons down the right. A swipe works anywhere but on a button
+- **Face-off:** the covers sit side by side, about half as big again, with each song's name on the outside
+- Nothing drops off the bottom of the screen any more, including the How it works steps. Turning the phone part way through keeps your place
 
 ### Added — The final commentary names everyone on zero
 - When the #1 lands (and at #101 after a Hottest 200), the line under the standings on Home and TV mode also names mates whose picks all missed, and mates who never picked a song
