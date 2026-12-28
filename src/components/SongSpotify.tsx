@@ -16,7 +16,7 @@ const SpotifyPlayer: React.FC<{ song: Song; track: string }> = ({ song, track })
   return (
     <div className="song-spotify__player">
       <iframe key={track} ref={frame} src={spotifyPlayerUrl(track)} title={`${song.title} on Spotify`} height="80" allow="autoplay; clipboard-write; encrypted-media" />
-      <p className="song-spotify__hint">Tap the + to save it. If you're not logged in to Spotify in this browser, it opens Spotify instead.</p>
+      <p className="song-spotify__hint">Tap the + to save it to your Liked Songs. If you're not logged in to Spotify in this browser, it opens Spotify instead.</p>
     </div>
   );
 };
@@ -30,7 +30,7 @@ export const SongSpotify: React.FC<{ song: Song; missing?: React.ReactNode }> = 
     <div className="song-spotify">
       <SongLink song={song} button />
       <button type="button" className="song-spotify__toggle" aria-expanded={on} onClick={() => setSpotifyPlayer(!on)}>
-        {on ? 'Hide player' : 'Save to Liked Songs'}
+        {on ? 'Hide player' : 'Show player'}
       </button>
       {on && <SpotifyPlayer song={song} track={track} />}
     </div>

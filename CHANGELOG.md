@@ -6,8 +6,8 @@
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
 ### Added — Save a song to Spotify's Liked Songs
-- Open a song's row (or its popup in My list) and tap **Save to Liked Songs** to show Spotify's small player there. If you're logged in to Spotify in the same browser, its + saves the song without leaving the page. If not, the + opens the song on Spotify, as the links do
-- The device remembers the player is on, so later songs show it straight away. **Hide player** turns it off again
+- Open a song's row (or its popup in My list) and Spotify's small player is there. If you're logged in to Spotify in the same browser, its + saves the song without leaving the page. If not, the + opens the song on Spotify, as the links do
+- **Hide player** puts it away, and the device remembers. **Show player** brings it back
 - Only in Chrome and browsers built on it. Safari (every browser on an iPhone) and Firefox don't let logins reach a player inside another site, so they keep just the link
 
 ### Added — Face-off cheers
