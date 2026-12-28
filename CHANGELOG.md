@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Added — Face-off cheers
+- Some winning songs now get a random cheer, such as "Banger!", "Pure gold!" or "Crowd goes wild!". About half do while the songs are on their first games, then about one in seven. Bigger moments (a new level, a new number 1, an upset, a streak) still come first
+
 ### Fixed — Face-off calling early picks an upset
 - "Upset!" now waits until both songs have had at least two results, and the song that lost was clearly ahead on them. Before, it could show for any pick in the first round, going by where songs happened to start in the list
 
