@@ -547,7 +547,7 @@ $green: #2fb36a;
     &-big { font-size: 1.75rem; font-weight: 900; line-height: 1.15; }
     &-tip { display: flex; align-items: center; justify-content: center; gap: 0.75rem; font-size: 0.875rem; font-weight: 600; text-align: center; opacity: 0.85; }
     &-song { min-width: 0; max-width: 100%; text-align: center; }
-    &-song-title { font-size: 1.375rem; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+    &-song-title { font-size: 1.375rem; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; small { display: block; font-size: 0.75em; text-wrap: balance; } } // small: "[Ft. …]" at the end
     &-song-artist { margin-top: 0.125rem; opacity: 0.85; overflow-wrap: anywhere; }
     &-rank { font-weight: 800; font-size: 0.875rem; opacity: 0.85; &.is-in { color: $highlight; opacity: 1; } }
     &-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; width: 100%; max-width: 30rem; margin: 0 auto; &.is-three { grid-template-columns: 1fr 1.8fr 1fr; .explorer-answer { padding-inline: 0.5rem; white-space: nowrap; } .icon { font-size: 1.5rem; } } }
@@ -879,7 +879,7 @@ $corner-right: #4fd2ff;
         grid-template: auto auto minmax(0, 1fr) auto auto auto / var(--art) minmax(0, 1fr);
         column-gap: 1.25rem;
         > *, .explorer-swipe-hint { grid-column: 2; max-width: none; z-index: 1; }
-        > .explorer-stage-header { grid-row: 1; h3 { font-size: clamp(0.875rem, 2.2vw, 1.25rem); white-space: nowrap; } }
+        > .explorer-stage-header { grid-row: 1; h3 { font-size: clamp(0.875rem, 2.2vw, 1.25rem); white-space: nowrap; } p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
         > .explorer-error { grid-row: 2; }
         > .explorer-stage-main { display: contents; }
         .explorer-swipe-hint { grid-row: 4; text-align: center; }

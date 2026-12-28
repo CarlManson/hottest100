@@ -5,6 +5,9 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Changed — Smaller bracketed text in Listen through
+- "[Ft. …]" and other square-bracket extras at the end of a title sit on their own line, a bit smaller than the song's name
+
 ### Added — Song Explorer: Listen through and Face-off with the phone sideways
 - **Listen through:** the cover fills the left side, about two and a half times as wide as it was, with the song and the buttons down the right. A swipe works anywhere but on a button
 - **Face-off:** the covers sit side by side, about half as big again, with each song's name on the outside

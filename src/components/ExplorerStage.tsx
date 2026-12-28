@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useBackGuard } from '../hooks/useBackGuard';
 import type { Song } from '../types';
 import { stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
+import { splitSongTitle } from '../utils/songTitle';
 import { Icon } from './icons/Icon';
 
 interface StageProps {
@@ -111,9 +112,12 @@ export const StageArt: React.FC<{ song: Song; onAdd: () => void }> = ({ song, on
   );
 };
 
-export const StageSongText: React.FC<{ song: Song }> = ({ song }) => (
-  <div className="explorer-stage-song">
-    <p className="explorer-stage-song-title">{song.title}</p>
-    <p className="explorer-stage-song-artist">{song.artist}{song.isAustralian && <span className="explorer-aus">AUS</span>}</p>
-  </div>
-);
+export const StageSongText: React.FC<{ song: Song }> = ({ song }) => {
+  const { main, extra } = splitSongTitle(song.title);
+  return (
+    <div className="explorer-stage-song">
+      <p className="explorer-stage-song-title">{main}{extra && <small>{song.title.slice(main.length)}</small>}</p>
+      <p className="explorer-stage-song-artist">{song.artist}{song.isAustralian && <span className="explorer-aus">AUS</span>}</p>
+    </div>
+  );
+};
