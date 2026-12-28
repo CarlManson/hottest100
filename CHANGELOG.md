@@ -5,6 +5,11 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Changed — Face-off rules only step in at the end
+- With a limit on songs by the same artist, all of an artist's songs now play on the same terms until the ten is worked out, so the one behind gets every chance to pass the one in front. Before, it could get slightly fewer matches
+- Places shown after a pick are on results alone; the rules show on My order
+- A song is no longer offered up for removal just because its artist has a better one
+
 ### Added — Rules for your ten in Face-off
 - A Rules button in Face-off and on My order, all off to start with: up to 2 songs or just 1 by the same artist, at least 5 Aussie songs or every Aussie song first, and leaving out Like A Versions
 - You still pick whichever song you like more. The rules only decide which songs make the ten, so switching one off puts things back to what your picks say
