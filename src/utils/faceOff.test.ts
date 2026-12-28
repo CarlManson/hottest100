@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countingDuels, faceOffLevel, losingRun, nextPair, pickOutcome, picksNeeded, rankByDuels, weights, type Duel } from './faceOff';
+import { CHEERS, countingDuels, faceOffLevel, losingRun, nextPair, pickOutcome, picksNeeded, rankByDuels, weights, type Duel } from './faceOff';
 
 const songs = (n: number) => Array.from({ length: n }, (_, i) => `s${i + 1}`);
 let next = 0;
@@ -186,15 +186,27 @@ describe('face-off moments', () => {
     expect(first.winner[1]).toBeLessThan(first.winner[0]);
     expect(first.loser[1]).toBeGreaterThan(first.loser[0]);
     // Nobody knows which is better yet, however far apart they started
-    expect(pickOutcome(songs(20), [duel('s19', 's2')]).callout).toBeNull();
-    expect(pickOutcome(songs(20), [duel('s2', 's5'), duel('s2', 's6'), duel('s19', 's2')]).callout).toBeNull();
+    expect(pickOutcome(songs(20), [duel('s19', 's2')]).callout).not.toBe('Upset!');
+    expect(pickOutcome(songs(20), [duel('s2', 's5'), duel('s2', 's6'), duel('s19', 's2')]).callout).not.toBe('Upset!');
     // Past the first level, places mean something
     const warm = play(songs(20), [], 12);
     const order = rankByDuels(songs(20), warm);
     expect(pickOutcome(songs(20), [...warm, duel(order[1], order[0])]).callout).toBe('New number 1!');
     expect(pickOutcome(songs(20), [...warm, duel(order[10], order[9])]).callout).toBe('Into your ten!');
     expect(pickOutcome(songs(20), [duel('s3', 's4', { draw: true })]).callout).toBe('Dead heat!');
-    expect(pickOutcome(songs(20), [duel('s4', 's5')]).callout).toBeNull();
     expect(pickOutcome(songs(20), [duel('s4', 's5'), duel('s4', 's6'), duel('s4', 's7')]).callout).toBe('3 in a row!');
+  });
+
+  it('cheers some of the other wins, more of them early on, and rarely the same way twice running', () => {
+    const all = play(songs(40), [], 160);
+    const said = all.map((_, i) => pickOutcome(songs(40), all.slice(0, i + 1)).callout).map((c) => (c && CHEERS.includes(c) ? c : null));
+    const early = said.slice(0, 40).filter(Boolean).length;
+    expect(early).toBeGreaterThan(8);
+    expect(early).toBeLessThan(32);
+    const later = said.slice(40).filter(Boolean).length;
+    expect(later).toBeGreaterThan(3);
+    expect(later).toBeLessThan(40);
+    const cheers = said.filter(Boolean);
+    expect(cheers.filter((c, i) => i > 0 && c === cheers[i - 1]).length).toBeLessThan(3);
   });
 });

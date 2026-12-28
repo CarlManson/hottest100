@@ -201,6 +201,22 @@ function isUpset(ids: string[], duels: Duel[], placesApart: number): boolean {
   return known(winner) && known(loser) && w.get(loser)! - w.get(winner)! >= UPSET_LEAD;
 }
 
+/** Cheers for the winner when nothing bigger happened. Short, and true of any song: nothing about where it sits */
+export const CHEERS = [
+  'Banger!', 'Ripper!', 'What a tune!', 'Pure gold!', 'Belter!', 'Crowd goes wild!', 'Unreal!', 'Goosebumps!',
+  'Turn it up!', 'Certified hit!', 'Too good!', 'Absolute heat!', 'Anthem!', 'Chef\'s kiss!', 'Magnificent!', 'Iconic!',
+];
+/** The share of picks that get one: plenty while the songs are still on their first games, then now and then */
+const CHEER_EARLY = 0.5;
+const CHEER_LATER = 0.15;
+
+/** A cheer for this pick, or null. Always the same one for the same pick, and rarely the same one twice running */
+function cheerFor(duels: Duel[], early: boolean): string | null {
+  if (toss(`${duels[duels.length - 1].id} cheer`) >= (early ? CHEER_EARLY : CHEER_LATER)) return null;
+  const start = Math.floor(toss(duels[0].id) * CHEERS.length);
+  return CHEERS[(start + duels.length * 5) % CHEERS.length];
+}
+
 export interface PickOutcome {
   /** Rank before and after the pick */
   winner: [number, number];
@@ -237,5 +253,6 @@ export function pickOutcome(ids: string[], duels: Duel[], locked: ReadonlySet<st
   else if (level.level > 0 && ids.length > TEN && winner[0] > TEN && winner[1] <= TEN) callout = 'Into your ten!';
   else if (isUpset(ids, duels, winner[0] - loser[0])) callout = 'Upset!';
   else if (streak >= 3) callout = `${streak} in a row!`;
+  else callout = cheerFor(duels, done <= open.length);
   return { winner, loser, callout };
 }
