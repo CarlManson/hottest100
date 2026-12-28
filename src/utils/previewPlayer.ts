@@ -12,6 +12,7 @@ let heardUrl: string | null = null;
 const listeners = new Set<() => void>();
 const endedListeners = new Set<(url: string) => void>();
 const heardListeners = new Set<(url: string) => void>();
+const startedListeners = new Set<() => void>();
 
 /** Where each clip got to before another took over, while someone's comparing them (keepPlaces). Null = not keeping */
 let places: Map<string, { time: number; progress: number }> | null = null;
@@ -30,7 +31,7 @@ function getAudio(): HTMLAudioElement {
     audio = new Audio();
     audio.preload = 'none';
     audio.addEventListener('loadedmetadata', () => { if (startAt > 0) audio!.currentTime = startAt; startAt = 0; });
-    audio.addEventListener('playing', () => { playing = true; emit(); });
+    audio.addEventListener('playing', () => { playing = true; emit(); startedListeners.forEach((l) => l()); });
     audio.addEventListener('pause', () => { playing = false; emit(); });
     audio.addEventListener('ended', () => {
       playing = false;
@@ -92,6 +93,12 @@ export function keepPlaces() {
   const mine = new Map<string, { time: number; progress: number }>();
   places = mine;
   return () => { if (places === mine) places = null; };
+}
+
+/** Runs whenever a clip starts playing. Returns the clean-up. */
+export function onPreviewStarted(listener: () => void) {
+  startedListeners.add(listener);
+  return () => { startedListeners.delete(listener); };
 }
 
 /** Runs when a clip plays right to the end. Returns the clean-up. */

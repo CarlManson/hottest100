@@ -1,0 +1,38 @@
+import React, { useEffect, useRef } from 'react';
+import { useSpotifyTrack } from '../hooks/useSpotifyTrack';
+import type { Song } from '../types';
+import { onPreviewStarted } from '../utils/previewPlayer';
+import { canSaveInPlayer, pauseSpotify, setSpotifyPlayer, spotifyPlayerUrl, stopClipForSpotify, useSpotifyPlayer } from '../utils/spotifyPlayer';
+import { SongLink } from './SongLink';
+
+/** Spotify's own player for one song. It and our clips stop each other */
+const SpotifyPlayer: React.FC<{ song: Song; track: string }> = ({ song, track }) => {
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const stopListening = stopClipForSpotify();
+    const stopPausing = onPreviewStarted(() => pauseSpotify(frame.current));
+    return () => { stopListening(); stopPausing(); };
+  }, []);
+  return (
+    <div className="song-spotify__player">
+      <iframe key={track} ref={frame} src={spotifyPlayerUrl(track)} title={`${song.title} on Spotify`} height="80" allow="autoplay; clipboard-write; encrypted-media" />
+      <p className="song-spotify__hint">Tap the + to save it. If you're not logged in to Spotify in this browser, it opens Spotify instead.</p>
+    </div>
+  );
+};
+
+/** The Spotify part of a song's open row or popup: the link, and a player that can save it to Liked Songs */
+export const SongSpotify: React.FC<{ song: Song; missing?: React.ReactNode }> = ({ song, missing }) => {
+  const track = useSpotifyTrack(song);
+  const on = useSpotifyPlayer();
+  if (!track || !canSaveInPlayer()) return <SongLink song={song} button missing={missing} />;
+  return (
+    <div className="song-spotify">
+      <SongLink song={song} button />
+      <button type="button" className="song-spotify__toggle" aria-expanded={on} onClick={() => setSpotifyPlayer(!on)}>
+        {on ? 'Hide player' : 'Save to Liked Songs'}
+      </button>
+      {on && <SpotifyPlayer song={song} track={track} />}
+    </div>
+  );
+};
