@@ -3,7 +3,7 @@
 -- Run in the Supabase SQL Editor AFTER supabase-add-restricted-links.sql. Safe to run more than once.
 -- Undo with supabase-remove-hidden-parties.sql (every party goes back to being visible).
 --
--- groups.hidden: switched on by the Admin or Host (Settings → Parties, or Mates & Picks). Then:
+-- groups.hidden: switched on by the Admin or Host (Parties in the menu, or Mates & Picks). Then:
 --   * The party, its mates, their picks, tips, pictures and AI write-ups are only handed out to logins
 --     with a mate in the party, the login that made it, and the Admin and Host. Everyone else, and
 --     anyone logged out (Home, TV mode, Cast, fairest100.au/tv), gets nothing back for them.
