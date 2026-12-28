@@ -96,7 +96,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             <li><strong>Anthropic</strong> makes the AI nicknames and write-ups. When someone taps generate, it gets that mate's name and song picks. It also stores our private backups, made with its Claude app.</li>
             <li><strong>Google</strong> supplies TV casting, and <strong>the ABC</strong> supplies the album art and song clips.</li>
             <li><strong>Your phone or browser maker</strong> (such as Apple or Google) delivers song alerts, if you turn them on.</li>
-            <li><strong>Spotify</strong> only hears from you if you tap a song's Spotify link or turn on its player. The player then loads from Spotify each time you open a song, until you hide it, and Spotify can tell it's you if you're logged in there. We send it nothing ourselves.</li>
+            <li><strong>Spotify</strong> only hears from you if you open a song's row or tap its Spotify link. In some browsers an open row loads Spotify's player, unless you've hidden it, and Spotify can tell it's you if you're logged in there. We send it nothing ourselves.</li>
           </ul>
           <p>Like any website, these services see your IP address when your device talks to them, and may keep their own logs.</p>
         </Section>
@@ -104,7 +104,7 @@ export const PrivacyModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         <Section title="On your device">
           <p>
             We don't use cookies. Your browser remembers a few things so the site works, like keeping you logged in, which
-            mate you are, which party you're looking at, any Song Explorer list you made without logging in, and whether you turned on Spotify's player. Clearing your browser's data for this site wipes them.
+            mate you are, which party you're looking at, any Song Explorer list you made without logging in, and whether you've hidden Spotify's player. Clearing your browser's data for this site wipes them.
           </p>
         </Section>
 

@@ -3,22 +3,22 @@ import { stopPreview } from './previewPlayer';
 
 /**
  * Spotify's own small player, whose + saves a song to Liked Songs without leaving the page. That only works for people
- * logged in to Spotify in this browser, which no website can check, so people turn the player on themselves
- * (remembered on the device). For anyone else its + just opens the song on Spotify, like our links do.
+ * logged in to Spotify in this browser, which no website can check. For anyone else its + just opens the song on Spotify,
+ * like our links do. So it shows for everyone until they hide it (remembered on the device).
  */
 const PLAYER_KEY = 'hottest100_spotify_player';
 const SPOTIFY = 'https://open.spotify.com';
 
-let on = false;
-try { on = localStorage.getItem(PLAYER_KEY) === 'on'; } catch { /* storage blocked: off until they turn it on */ }
+let on = true;
+try { on = localStorage.getItem(PLAYER_KEY) !== 'off'; } catch { /* storage blocked: on until they hide it */ }
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 export function setSpotifyPlayer(next: boolean) {
   on = next;
   try {
-    if (next) localStorage.setItem(PLAYER_KEY, 'on');
-    else localStorage.removeItem(PLAYER_KEY);
+    if (next) localStorage.removeItem(PLAYER_KEY);
+    else localStorage.setItem(PLAYER_KEY, 'off');
   } catch { /* storage blocked: still works until the page is closed */ }
   listeners.forEach((l) => l());
 }
