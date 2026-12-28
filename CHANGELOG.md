@@ -5,6 +5,12 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Added — Rules for your ten in Face-off
+- A Rules button in Face-off and on My order, all off to start with: up to 2 songs or just 1 by the same artist, at least 5 Aussie songs or every Aussie song first, and leaving out Like A Versions
+- You still pick whichever song you like more. The rules only decide which songs make the ten, so switching one off puts things back to what your picks say
+- Collabs count for every artist on them, locked songs stay at their number, and My order says why a song was kept out. If My list is too short for the rules, the last spots go to the next best songs
+- With rules on, Face-off spends its close calls on the songs that can still make the ten. Rules are remembered on the device
+
 ### Added — Save a song on Spotify before Face-off takes it out
 - When Face-off asks to take out a song that keeps losing, the question now has Spotify's player (or the Spotify link, where the player can't show), so you can save the song before it goes. Songs with no Spotify link don't show it
 

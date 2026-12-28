@@ -10,6 +10,7 @@ import type { FamilyMember, Song } from '../types';
 import { addSongs, bringIn, type BringInWay, cutSongs, EMPTY_LIST, holdLocks, locksOf, moveSong, removeSong, sameList, TEN, toggleLock, topTen, uncutSongs, voteChanges } from '../utils/explorerList';
 import { isWaiting, setWaiting } from '../utils/explorerGuest';
 import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
+import { ruleBook, savedRules } from '../utils/faceOffRules';
 import { onPreviewHeard } from '../utils/previewPlayer';
 import { SongArtwork } from './SongArtwork';
 import { SongSpotify } from './SongSpotify';
@@ -257,8 +258,8 @@ export const Explorer: React.FC<{
   useEffect(() => {
     if (!canPlay || loadState !== 'ready' || facingOff || !isWaiting(userId)) return;
     setWaiting(userId, false);
-    change((l) => ({ ...l, songs: rankByDuels(l.songs, duels, new Set(l.locked)) }));
-  }, [canPlay, loadState, facingOff, userId, duels, change, known]);
+    change((l) => ({ ...l, songs: rankByDuels(l.songs, duels, new Set(l.locked), ruleBook(savedRules(), songById)) }));
+  }, [canPlay, loadState, facingOff, userId, duels, change, known, songById]);
 
   // Clips played from the list count as heard too. Listen through waits for an answer, so closing it part way
   // through a song brings that song back next time

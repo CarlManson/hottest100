@@ -4,7 +4,9 @@ import { useAutoPlay } from '../hooks/useAutoPlay';
 import type { Song } from '../types';
 import { sameIds, TEN } from '../utils/explorerList';
 import { countingDuels, faceOffLevel, LEVELS_TO_ENCORE, losingRun, nextPair, pickOutcome, picksNeeded, rankByDuels, type Duel, type PickOutcome } from '../utils/faceOff';
+import { type FaceOffRules, type KeptOut, ruleBook, rulesOn, savedRules, saveRules } from '../utils/faceOffRules';
 import { keepPlaces, onPreviewEnded, playPreview, stopPreview, togglePreview, usePreviewPlaying, usePreviewProgress } from '../utils/previewPlayer';
+import { ExplorerRules } from './ExplorerRules';
 import { ExplorerSheet } from './ExplorerSheet';
 import { ExplorerStage } from './ExplorerStage';
 import { SongArtwork } from './SongArtwork';
@@ -33,6 +35,8 @@ interface Props {
 /** How long the result of a pick stays up before the next pair, longer when there's something to shout about */
 const REVEAL_MS = 650;
 const CALLOUT_MS = 1100;
+
+const KEPT_OUT: Record<KeptOut, string> = { artist: 'Same artist', aussie: 'Aussies first', cover: 'Like A Version' };
 
 interface Reveal {
   left: Song;
@@ -92,7 +96,12 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
   const [wentBack, setWentBack] = useState(false);
   const [resetting, setResetting] = useState(false);
 
-  const pair = useMemo(() => nextPair(ids, duels, held), [ids, duels, held]);
+  const [rules, setRulesState] = useState(savedRules);
+  const [ruling, setRuling] = useState(false);
+  /** The rules have changed since the list was last put in order, so it needs it even without a new pick */
+  const [rulesMoved, setRulesMoved] = useState(false);
+  const book = useMemo(() => ruleBook(rules, songById), [rules, songById]);
+  const pair = useMemo(() => nextPair(ids, duels, held, book), [ids, duels, held, book]);
   const open = useMemo(() => ids.filter((id) => !held.has(id)), [ids, held]);
   const done = useMemo(() => countingDuels(open, duels).length, [open, duels]);
   const needed = picksNeeded(open);
@@ -115,7 +124,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
     setRecent([...recent, duel.id]);
     onWaiting(true);
     const all = [...duels, duel];
-    setReveal({ left, right, winner: draw ? null : winner.id, outcome: pickOutcome(ids, all, held), losses: losingRun(ids, all, held) });
+    setReveal({ left, right, winner: draw ? null : winner.id, outcome: pickOutcome(ids, all, held, book), losses: losingRun(ids, all, held, book) });
     navigator.vibrate?.(draw ? 10 : 20);
   };
   const back = () => {
@@ -124,7 +133,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
     removeDuel(last);
     if (takenOut[last]) onPutBack(takenOut[last].id, takenOut[last].rank);
     setRecent(recent.slice(0, -1));
-    if (recent.length === 1) onWaiting(false);
+    if (recent.length === 1 && !rulesMoved) onWaiting(false);
   };
 
   const loser = reveal?.asking ? (reveal.winner === reveal.left.id ? reveal.right : reveal.left) : undefined;
@@ -136,21 +145,41 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
     setReveal(null);
   };
 
-  /** Puts My list in the order the picks point to. Nothing moves without a new pick. */
+  /** Puts My list in the order the picks and rules point to. Nothing moves without a new pick or a change of rules. */
   const reorder = () => {
-    const after = recent.length > 0 ? rankByDuels(ids, duels, held) : ids;
+    const after = recent.length > 0 || rulesMoved ? rankByDuels(ids, duels, held, book) : ids;
     if (!sameIds(after, ids)) onReorder(after);
     onWaiting(false);
     setRecent([]);
+    setRulesMoved(false);
     return after;
   };
+  const setRules = (next: FaceOffRules) => {
+    setRulesState(next);
+    saveRules(next);
+    if (!result) {
+      setRulesMoved(true);
+      onWaiting(true);
+      return;
+    }
+    // On My order, show what the new rules do straight away, starting from the order it opened with
+    const after = rankByDuels(result.before, duels, held, ruleBook(next, songById));
+    if (!sameIds(after, ids)) onReorder(after);
+    setResult({ ...result, after });
+    setWentBack(false);
+  };
+  const names = rulesOn(rules);
+  const met = useMemo(() => !book || book.met(rankByDuels(ids, duels, held), held), [book, ids, duels, held]);
+  const rulesSheet = ruling && (
+    <ExplorerRules rules={rules} onChange={setRules} met={met} onClose={() => setRuling(false)} />
+  );
   const showOrder = () => {
     stopPreview();
     setReveal(null);
     setWentBack(false);
     setResult({ before: ids, after: reorder() });
   };
-  /** Forgets every pick. My list stays in the order it's in, and locked songs stay locked */
+  /** Forgets every pick (the rules stay). My list stays in the order it's in, and locked songs stay locked */
   const reset = () => {
     stopPreview();
     forgetDuels();
@@ -207,6 +236,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
     const was = new Map(result.before.map((id, i) => [id, i + 1]));
     const champion = songById.get((wentBack ? result.before : result.after)[0]);
     const moved = !sameIds(result.before, result.after);
+    const keptOut = !wentBack && book ? book.keptOut(rankByDuels(result.before, duels, held), held) : null;
     const goBack = () => {
       // The picks still count, so a slip here doesn't throw a long session away. Starting again forgets them
       onReorder(result.before);
@@ -221,6 +251,11 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
             <div><p><Icon name="crown" /> Your number 1</p><strong>{champion.title}</strong><span>{champion.artist}</span></div>
           </div>
         )}
+        <div className="explorer-rules-line">
+          <p>{names.length === 0 ? 'No rules on' : wentBack ? 'Your old order, without the rules' : names.join(' · ')}</p>
+          <button type="button" className="explorer-secondary is-small" onClick={() => setRuling(true)}><Icon name="sliders" /> Rules</button>
+        </div>
+        {!wentBack && !met && <p className="explorer-rules-note">Not enough songs in My list for {names.length === 1 ? 'this rule' : 'these rules'}, so the last spots go to the next best.</p>}
         <ol className="explorer-result">
           {(wentBack ? result.before : result.after).map((id, i) => {
             const song = songById.get(id);
@@ -238,7 +273,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
                     <span className="explorer-song-artist"><span>{song.artist}</span><SongLink song={song} /></span>
                   </span>
                   {held.has(id) && <span className="explorer-held"><Icon name="lock" /> Locked</span>}
-                  {crossed && <span className={`explorer-crossed is-${crossed}`}>{crossed === 'in' ? 'Into your ten' : 'Out of your ten'}</span>}
+                  {keptOut?.has(id) ? <span className="explorer-crossed is-out">{KEPT_OUT[keptOut.get(id)!]}</span> : crossed && <span className={`explorer-crossed is-${crossed}`}>{crossed === 'in' ? 'Into your ten' : 'Out of your ten'}</span>}
                   {from !== rank && (
                     <span className={`explorer-move ${from > rank ? 'is-up' : 'is-down'}`}>
                       <span role="img" aria-label={from > rank ? 'Up' : 'Down'}>{from > rank ? '▲' : '▼'}</span>{Math.abs(from - rank)}
@@ -259,6 +294,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
         </div>
       </ExplorerStage>
       {resetSheet}
+      {rulesSheet}
       </>
     );
   }
@@ -308,6 +344,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
             <p>{ready
               ? 'Your order\'s in good shape. Every extra pick sharpens it.'
               : recent.length === 0 ? <><span className="is-touch">Tap</span><span className="is-keys">Click</span> the one you like more. Nothing gets cut unless you say so.</> : 'Stop any time. Your picks are saved.'}<span className="is-keys"> Arrow keys work too: left, right, or down for too close.</span></p>
+            <button type="button" className={`explorer-face-reset${names.length ? ' is-on' : ''}`} onClick={() => { stopPreview(); setRuling(true); }}>Rules{names.length > 0 && `: ${names.length} on`}</button>
             {duels.length > 0 && <button type="button" className="explorer-face-reset" onClick={() => { stopPreview(); setResetting(true); }}>Reset</button>}
           </div>
           <div className="explorer-stage-foot">
@@ -321,6 +358,7 @@ export const ExplorerFaceOff: React.FC<Props> = ({ ids, held, songById, progress
       )}
     </ExplorerStage>
     {resetSheet}
+    {rulesSheet}
     {loserSheet}
     </>
   );
