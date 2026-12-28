@@ -27,15 +27,16 @@ const pairKey = (a: string, b: string) => (a < b ? `${a} ${b}` : `${b} ${a}`);
  * Each song's weight: they all start level, pushed up by wins and down by losses. A win over a song with more weight
  * pushes harder than one over a song with less. (A Bradley-Terry fit.) Where a song sits in the list has no say:
  * that's mostly the order they were added in, and it used to cost a song that started last up to 20 places.
+ * A song taken out of the list still counts as someone the others beat or lost to.
  */
 export function weights(ids: string[], duels: Duel[]): Map<string, number> {
-  const place = new Map(ids.map((id, i) => [id, i]));
-  const games = duels
-    .filter((d) => d.counts && place.has(d.winner) && place.has(d.loser))
-    .map((d) => ({ a: place.get(d.winner)!, b: place.get(d.loser)!, score: d.draw ? 0.5 : 1 }));
-  const w = ids.map(() => 0);
+  const played = countingDuels(ids, duels);
+  const everyone = [...new Set([...ids, ...played.flatMap((d) => [d.winner, d.loser])])];
+  const place = new Map(everyone.map((id, i) => [id, i]));
+  const games = played.map((d) => ({ a: place.get(d.winner)!, b: place.get(d.loser)!, score: d.draw ? 0.5 : 1 }));
+  const w = everyone.map(() => 0);
   // One song at a time (Newton steps), a few passes over the list; it settles quickly
-  const mine: { other: number; score: number }[][] = ids.map(() => []);
+  const mine: { other: number; score: number }[][] = everyone.map(() => []);
   for (const { a, b, score } of games) {
     mine[a].push({ other: b, score });
     mine[b].push({ other: a, score: 1 - score });
@@ -75,10 +76,13 @@ export function rankByDuels(ids: string[], duels: Duel[], locked: ReadonlySet<st
  */
 export const picksNeeded = (ids: string[]) => ids.length * 2;
 
-/** The results the order is worked out from: still counting, and between two songs in the list */
+/**
+ * The results the order is worked out from: still counting, and with at least one song in the list. A game against a
+ * song that has since been taken out was still played, so taking one out never loses progress.
+ */
 export function countingDuels(ids: string[], duels: Duel[]): Duel[] {
   const inList = new Set(ids);
-  return duels.filter((d) => d.counts && inList.has(d.winner) && inList.has(d.loser));
+  return duels.filter((d) => d.counts && (inList.has(d.winner) || inList.has(d.loser)));
 }
 
 /** A number from 0 to 1 that's always the same for the same text: a coin toss that doesn't change when the page redraws */
@@ -144,6 +148,26 @@ export function nextPair(ids: string[], duels: Duel[], locked: ReadonlySet<strin
   const second = order.filter((id) => id !== first).reduce((best, id) => (cost(id) < cost(best) ? id : best));
   // Swap sides now and then, so the higher song isn't always on the same one
   return duels.length % 2 ? [second, first] : [first, second];
+}
+
+/** Losses in a row before a song is offered up to take out, and again after this many more */
+const LOSING_RUN = 3;
+
+/**
+ * How many games in a row the loser of the last pick has lost, when it's time to ask whether to take it out of the
+ * list: at each third one, and only for a song below the ten in a list with more than ten.
+ */
+export function losingRun(ids: string[], duels: Duel[], locked: ReadonlySet<string> = NONE): number | null {
+  const last = duels.at(-1);
+  if (!last || last.draw || ids.length <= TEN || locked.has(last.loser)) return null;
+  let run = 0;
+  for (const d of [...duels].reverse()) {
+    if (!d.counts || (d.winner !== last.loser && d.loser !== last.loser)) continue;
+    if (d.draw || d.loser !== last.loser) break;
+    run += 1;
+  }
+  if (run === 0 || run % LOSING_RUN !== 0) return null;
+  return rankByDuels(ids, duels, locked).indexOf(last.loser) >= TEN ? run : null;
 }
 
 /** The levels on the way to a good order, by share of the picks needed. The last one never ends. */

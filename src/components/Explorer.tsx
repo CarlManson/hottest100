@@ -627,6 +627,8 @@ export const Explorer: React.FC<{
           songById={songById}
           progress={progress}
           onReorder={(ids) => change((l) => ({ ...l, songs: ids }))}
+          onTakeOut={(id) => change((l) => removeSong(l, id))}
+          onPutBack={(id, rank) => change((l) => moveSong(addSongs(l, [id]), id, rank))}
           onWaiting={(waiting) => setWaiting(userId, waiting)}
           onClose={() => setFacingOff(false)}
         />
