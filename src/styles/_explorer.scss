@@ -411,7 +411,7 @@ $green: #2fb36a;
     &-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
     &-title { font-size: 1.25rem; font-weight: 900; }
     // Always in reach, however long the list above is
-    &-actions { position: sticky; bottom: 0; display: flex; gap: 0.625rem; margin-top: 1rem; padding: 0.5rem 0; background: white; > * { flex: 1; } }
+    &-actions { position: sticky; bottom: 0; display: flex; gap: 0.625rem; margin-top: 1rem; padding: 0.5rem 0; background: white; box-shadow: 0 0.5rem white; > * { flex: 1; } }
     form:not(.explorer-move-number) > .explorer-cta { width: 100%; margin-top: 0.75rem; }
 }
 .explorer-paste-hint { display: block; font-size: 0.9375rem; color: var(--color-gray-700); margin-bottom: 0.75rem; }
@@ -861,6 +861,7 @@ $corner-right: #4fd2ff;
 
 .explorer-move-link { margin-bottom: 1rem; &:empty { display: none; } }
 .explorer-loser { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.explorer-loser-save { margin-top: 0.75rem; > p { margin-bottom: 0.5rem; } &:empty { display: none; } }
 .explorer-face-reset { align-self: center; }
 // Beside the tip in Face-off: small, but still a full-size thing to tap
 .explorer-stage-tip .explorer-face-reset {
@@ -874,6 +875,14 @@ $corner-right: #4fd2ff;
 }
 // --- Phones held sideways: everything on one screen, with the covers as big as the height allows ---
 @media (orientation: landscape) and (max-height: 500px) {
+    // Taking out a song that keeps losing: the question on the left, saving it on Spotify on the right
+    .explorer-sheet:has(.explorer-loser-save > *) {
+        max-width: 46rem;
+        .explorer-sheet-body { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto; column-gap: 1.5rem; padding-block: 0.75rem; }
+        .explorer-sheet-header, .explorer-sheet-actions { grid-column: 1 / -1; }
+        .explorer-sheet-actions { margin-top: 0.5rem; }
+        .explorer-loser-save { grid-area: 2 / 2 / 4 / 3; margin-top: 0; }
+    }
     .explorer-stage-body { gap: 0.5rem; max-width: 64rem; padding: calc(0.625rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(0.625rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left)); }
 
     // Listen through: the cover fills the left side, with the song and the buttons down the right.
