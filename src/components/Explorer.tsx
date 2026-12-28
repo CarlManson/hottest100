@@ -12,6 +12,8 @@ import { isWaiting, setWaiting } from '../utils/explorerGuest';
 import { MIN_FACE_OFF, rankByDuels } from '../utils/faceOff';
 import { onPreviewHeard } from '../utils/previewPlayer';
 import { SongArtwork } from './SongArtwork';
+import { SongLink } from './SongLink';
+import { SongRowText } from './SongRowText';
 import { ExplorerBringIn } from './ExplorerBringIn';
 import { ExplorerCopy } from './ExplorerCopy';
 import { ExplorerFaceOff } from './ExplorerFaceOff';
@@ -115,6 +117,8 @@ export const Explorer: React.FC<{
   const [facingOff, setFacingOff] = useState(false);
   const [listening, setListening] = useState<{ songs: Song[]; newCount: number } | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
+  /** The row that's open under All songs */
+  const [openId, setOpenId] = useState<string | null>(null);
   const panelsRef = useRef<HTMLDivElement>(null);
 
   const songById = useMemo(() => new Map(songs.map((s) => [s.id, s])), [songs]);
@@ -407,15 +411,9 @@ export const Explorer: React.FC<{
               const together = locked || rank ? 1 : artistSwipe(song).length;
               return (
                 <li key={song.id} data-swipe-id={song.id} data-swipe-stuck={rank ? '' : undefined} data-swipe-group={together > 1 ? `${song.artist}${isRejected ? ' (rejected)' : ''}` : undefined} data-swipe-count={together > 1 ? `${together} songs` : undefined} className={`explorer-song${rank ? ' is-saved' : isRejected ? ' is-rejected' : ''}`}>
-                  <div className="explorer-song-row">
+                  <div className="explorer-song-row song-row">
                     <SongArtwork song={song} className="w-11 h-11 rounded" />
-                    <span className="explorer-song-text">
-                      <span className="explorer-song-title">{song.title}</span>
-                      <span className="explorer-song-artist">
-                        {song.artist}
-                        {song.isAustralian && <span className="explorer-aus">AUS</span>}
-                      </span>
-                    </span>
+                    <SongRowText song={song} open={openId === song.id} onToggle={() => setOpenId(openId === song.id ? null : song.id)} className="explorer-song-text" titleClassName="explorer-song-title" artistClassName="explorer-song-artist" />
                     {sort === 'popular' && !!pickCounts.get(song.id) && (
                       <span className="song-pick-count">{pickCounts.get(song.id)} {pickCounts.get(song.id) === 1 ? 'pick' : 'picks'}</span>
                     )}
@@ -646,28 +644,39 @@ export const Explorer: React.FC<{
         />
       )}
       {moving && movingRank && (
-        <ExplorerSheet title="Move song" onClose={() => setMovingId(null)}>
-          <p className="explorer-paste-hint"><strong>{moving.title}</strong> by {moving.artist} is number {movingRank} of {list.songs.length}.</p>
-          <div className="explorer-move-options">
-            <button type="button" className="explorer-secondary" disabled={movingRank === 1} onClick={() => moveTo(1)}>To the top</button>
-            {canLock && <button type="button" className="explorer-secondary" onClick={() => { onLock(moving.id); setMovingId(null); }}><Icon name="lock" /> Lock it at number {movingRank}</button>}
-            {movingRank > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN)}>Into my ten, at number 10</button>}
-            {movingRank <= TEN && list.songs.length > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN + 1)}>Just under the line</button>}
-            <button type="button" className="explorer-secondary" disabled={movingRank === list.songs.length} onClick={() => moveTo(list.songs.length)}>To the bottom</button>
-            <button type="button" className="explorer-secondary" onClick={() => { onRemove(moving.id); setMovingId(null); }}><Icon name="close" /> Take it out of my list</button>
-          </div>
-          <form
-            className="explorer-move-number"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const rank = Number(new FormData(e.currentTarget).get('rank'));
-              if (rank) moveTo(rank);
-            }}
-          >
-            <label htmlFor="explorer-move-rank">To number</label>
-            <input id="explorer-move-rank" name="rank" type="number" inputMode="numeric" min={1} max={list.songs.length} required />
-            <button type="submit" className="explorer-cta">Move</button>
-          </form>
+        <ExplorerSheet title={moving.title} onClose={() => setMovingId(null)}>
+          <p className="explorer-paste-hint">By <strong>{moving.artist}</strong>. {held.has(moving.id) ? 'Locked at' : 'It\'s'} number {movingRank} of {list.songs.length}.</p>
+          <p className="explorer-move-link"><SongLink song={moving} button /></p>
+          {!locked && held.has(moving.id) && (
+            <div className="explorer-move-options">
+              <button type="button" className="explorer-secondary" onClick={() => { onLock(moving.id); setMovingId(null); }}><Icon name="lock" /> Unlock it</button>
+              <button type="button" className="explorer-secondary" onClick={() => { onRemove(moving.id); setMovingId(null); }}><Icon name="close" /> Take it out of my list</button>
+            </div>
+          )}
+          {!locked && !held.has(moving.id) && (
+            <>
+              <div className="explorer-move-options">
+                <button type="button" className="explorer-secondary" disabled={movingRank === 1} onClick={() => moveTo(1)}>To the top</button>
+                {canLock && <button type="button" className="explorer-secondary" onClick={() => { onLock(moving.id); setMovingId(null); }}><Icon name="lock" /> Lock it at number {movingRank}</button>}
+                {movingRank > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN)}>Into my ten, at number 10</button>}
+                {movingRank <= TEN && list.songs.length > TEN && <button type="button" className="explorer-secondary" onClick={() => moveTo(TEN + 1)}>Just under the line</button>}
+                <button type="button" className="explorer-secondary" disabled={movingRank === list.songs.length} onClick={() => moveTo(list.songs.length)}>To the bottom</button>
+                <button type="button" className="explorer-secondary" onClick={() => { onRemove(moving.id); setMovingId(null); }}><Icon name="close" /> Take it out of my list</button>
+              </div>
+              <form
+                className="explorer-move-number"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const rank = Number(new FormData(e.currentTarget).get('rank'));
+                  if (rank) moveTo(rank);
+                }}
+              >
+                <label htmlFor="explorer-move-rank">To number</label>
+                <input id="explorer-move-rank" name="rank" type="number" inputMode="numeric" min={1} max={list.songs.length} required />
+                <button type="submit" className="explorer-cta">Move</button>
+              </form>
+            </>
+          )}
         </ExplorerSheet>
       )}
     </div>

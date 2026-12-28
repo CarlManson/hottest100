@@ -5,6 +5,13 @@
 ### Action needed
 - Nothing right now. Every SQL file this version needs has been run (`supabase-add-countdown-reminder.sql` on 27 Dec 2026)
 
+### Added — Hear the whole song on Spotify
+- In Song Explorer, Mates & Picks, a mate's top 10 and Crowd Favourites, tap a song's name to open its row. It shows the whole title and a button to hear the song on Spotify. In My list, tapping a song opens its popup, which has the button too
+- Listen through has the button in the top right of the cover
+- Face-off's order shows a small link beside the artist's name. Tapping a link stops the clip
+- During the countdown, Home always shows the link for the song playing now
+- The links come from triple j, which has one for 968 of the 1,016 songs. The rest, mostly Like A Versions, show no link
+
 ### Added — Face-off offers to take out songs that keep losing
 - When a song below your ten loses three in a row, and you have more than ten songs, Face-off asks if you want to take it out of My list. Keep it and it only asks again after three more losses in a row. Back returns a song you've just taken out
 - Taking a song out never loses progress: the picks you made with it still count, so there are fewer left to a good order

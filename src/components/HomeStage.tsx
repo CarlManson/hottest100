@@ -9,6 +9,7 @@ import { TvNowArt, TvNowPlaying, TvClimb, TvStandings } from './TvLive';
 import { GroupMenu } from './GroupMenu';
 import { LiveStreamPlayer } from './LiveStreamPlayer';
 import { Icon } from './icons/Icon';
+import { SongLink } from './SongLink';
 
 // Home's live stage, in TV mode's style: the song playing now over its album art with a huge
 // position number, the podium, the climb to #1 and the countdown in numbers. No boxes or headings.
@@ -178,6 +179,7 @@ export const HomeStage: React.FC<HomeStageProps> = ({
                 pickedBy={pickers.get(featuredSong.id)}
                 myMateId={myMateId}
               >
+                <div className="home-stage__link"><SongLink song={featuredSong} /></div>
                 {tipLine && (
                   <div className="tv-now__callout">
                     <Icon name="crown" /> {tipLine}

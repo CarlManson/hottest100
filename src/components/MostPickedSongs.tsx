@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { FamilyMember, Song } from '../types';
 import { SongArtwork } from './SongArtwork';
+import { SongRowText } from './SongRowText';
 import { Icon } from './icons/Icon';
 
 /** A song needs this many mates' picks to count as a crowd favourite */
@@ -17,6 +18,7 @@ interface MostPickedSongsProps {
 }
 
 export const MostPickedSongs: React.FC<MostPickedSongsProps> = ({ songs, familyMembers, limit = 10, positions, allDone = false }) => {
+  const [openId, setOpenId] = useState<string | null>(null);
   const ranked = useMemo(() => {
     const pickers = new Map<string, string[]>();
     for (const member of familyMembers) {
@@ -46,15 +48,17 @@ export const MostPickedSongs: React.FC<MostPickedSongsProps> = ({ songs, familyM
       </p>
       <div className={`grid grid-cols-1 ${positions ? '' : 'lg:grid-cols-2'} gap-2`}>
         {ranked.map(({ song, names }, index) => (
-          <div key={song.id} className="flex items-center gap-3 p-2 sm:p-3 rounded-lg bg-gray-50">
+          <div key={song.id} className="song-row flex items-center gap-3 p-2 sm:p-3 rounded-lg bg-gray-50">
             <div className="font-black text-primary-500 w-6 text-center flex-shrink-0">{index + 1}</div>
             <SongArtwork song={song} className="w-10 h-10 rounded" />
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-xs sm:text-sm truncate">{song.title}</div>
-              <div className="text-[10px] sm:text-xs text-gray-600 truncate" title={names.join(', ')}>
-                {song.artist} · {names.join(', ')}
-              </div>
-            </div>
+            <SongRowText
+              song={song}
+              note={names.join(', ')}
+              open={openId === song.id}
+              onToggle={() => setOpenId(openId === song.id ? null : song.id)}
+              titleClassName="font-semibold text-xs sm:text-sm"
+              artistClassName="text-[10px] sm:text-xs text-gray-600"
+            />
             <div className="text-right flex-shrink-0">
               <div className="font-bold text-sm sm:text-base text-gray-800">{names.length}</div>
               {positions ? (

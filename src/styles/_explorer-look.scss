@@ -102,7 +102,7 @@ $cyan: #4fd2ff;
     &-rank { font-family: $display-font; font-size: 1.125rem; color: $cyan; }
     &-rejected { color: #ff9aa8; }
 }
-.is-explorer .explorer-aus { background: $yellow; color: $ink; }
+.is-explorer :is(.explorer-aus, .aus-tag) { background: $yellow; color: $ink; }
 
 // Listen through, a poster strip to match Face-off's
 .is-explorer .explorer-listen {
